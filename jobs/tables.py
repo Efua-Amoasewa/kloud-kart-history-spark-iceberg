@@ -14,6 +14,10 @@ COMMON_PROPERTIES = {
     "format-version": "2",
     "write.parquet.compression-codec": settings.PARQUET_COMPRESSION,
     "write.target-file-size-bytes": str(settings.TARGET_FILE_SIZE_BYTES),
+    # Each task writes its own files. Iceberg's default ("hash") sends every
+    # row of a partition to one task, and a month is one partition, so one
+    # task wrote the whole month while three CPUs idled (runtime_report.md).
+    "write.distribution-mode": settings.WRITE_DISTRIBUTION_MODE,
     # Keep removed files' history readable for time travel until maintenance
     # expires old snapshots on purpose (jobs/maintain_tables.py).
     "history.expire.max-snapshot-age-ms": str(30 * 24 * 3600 * 1000),   # 30 days
@@ -209,9 +213,25 @@ ALL_DDL = [EVENTS_DDL, ORDER_LINES_DDL, PRODUCTS_DDL, PROMOTIONS_DDL, QUARANTINE
            PROMO_PERFORMANCE_DDL]
 
 
+TABLES_WITH_COMMON_PROPERTIES = [
+    settings.EVENTS_TABLE, settings.ORDER_LINES_TABLE, settings.PRODUCTS_TABLE,
+    settings.PROMOTIONS_TABLE, settings.QUARANTINE_TABLE, settings.RECONCILIATION_TABLE,
+    settings.CORRECTIONS_LOG_TABLE, settings.HOURLY_ACTIVITY_TABLE,
+    settings.PROMO_PERFORMANCE_TABLE,
+]
+
+
 def create_all(spark):
-    """Create the namespaces and every table that does not exist yet."""
+    """
+    Create the namespaces and every table that does not exist yet, then make
+    sure existing tables carry the current common properties (a metadata-only
+    change: no data file is rewritten and no snapshot is added).
+    """
     for namespace in (settings.CURATED_NS, settings.AUDIT_NS, settings.MARTS_NS):
         spark.sql(f"CREATE NAMESPACE IF NOT EXISTS {namespace}")
     for ddl in ALL_DDL:
         spark.sql(ddl)
+    current = ", ".join(f"'{key}' = '{value}'" for key, value in COMMON_PROPERTIES.items()
+                        if key != "format-version")
+    for table in TABLES_WITH_COMMON_PROPERTIES:
+        spark.sql(f"ALTER TABLE {table} SET TBLPROPERTIES ({current})")
