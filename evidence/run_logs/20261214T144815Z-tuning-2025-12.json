@@ -1,0 +1,42 @@
+{
+  "run_id": "20261214T144815Z-tuning-2025-12",
+  "command": "/home/jovyan/work/jobs/measure_tuning.py --month 2025-12 --quiet",
+  "cohort": "cohort_1",
+  "job": "measure_tuning",
+  "dataset": "history",
+  "month": "2025-12",
+  "started_at": "2026-12-14T14:48:15+00:00",
+  "finished_at": "2026-12-14T14:50:53+00:00",
+  "status": "failed",
+  "environment": {
+    "python": "3.13.14",
+    "pyspark": "4.1.2",
+    "os": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+    "cpu_model": "Intel(R) Core(TM) i7-10510U CPU @ 1.80GHz",
+    "cpus_visible": 8,
+    "spark_master": "local[4]",
+    "shuffle_partitions": 16,
+    "adaptive_execution": true
+  },
+  "stages": [
+    {
+      "stage": "locate_dataset",
+      "seconds": 0.0,
+      "status": "ok",
+      "counts": {}
+    },
+    {
+      "stage": "start_spark",
+      "seconds": 7.2,
+      "status": "ok",
+      "counts": {}
+    },
+    {
+      "stage": "step_spark_defaults",
+      "seconds": 143.3,
+      "status": "failed",
+      "counts": {},
+      "error": "HTTPError: HTTP Error 404: Not Found"
+    }
+  ]
+}

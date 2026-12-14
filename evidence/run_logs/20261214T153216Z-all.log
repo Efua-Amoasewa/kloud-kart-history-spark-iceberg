@@ -1,0 +1,9 @@
+2026-12-14 15:32:16,965 INFO run 20261214T153216Z-all started: dataset=history cohort=cohort_1
+2026-12-14 15:32:16,966 INFO stage plan: started
+2026-12-14 15:32:16,984 INFO stage plan: ok in 0.0s 
+2026-12-14 15:32:16,984 INFO stage locate_dataset: started
+2026-12-14 15:32:17,000 INFO stage locate_dataset: ok in 0.0s 
+2026-12-14 15:32:17,000 INFO stage check_raw_contracts: started
+2026-12-14 15:32:23,745 INFO stage check_raw_contracts: ok in 6.7s {'files_checked': 9254, 'unrecognised_folders': 0}
+2026-12-14 15:32:23,747 INFO stage start_spark: started
+2026-12-14 15:32:24,236 INFO NumExpr defaulting to 8 threads.
