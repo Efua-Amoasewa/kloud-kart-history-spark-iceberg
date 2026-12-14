@@ -52,8 +52,39 @@ class Month:
     def next(self):
         return Month(self.next_first_day.year, self.next_first_day.month)
 
+    @property
+    def months(self):
+        """A month is a period of one month (see Period)."""
+        return [self]
+
     def __str__(self):
         return f"{self.year:04d}-{self.month:02d}"
+
+
+class Period:
+    """
+    Consecutive months processed together, e.g. a quarter in a full rebuild.
+    It has the same first_day / next_first_day / months interface as Month,
+    so every stage accepts either.
+    """
+
+    def __init__(self, months):
+        if not months:
+            raise ValueError("a period needs at least one month")
+        self.months = list(months)
+        self.first_day = self.months[0].first_day
+        self.next_first_day = self.months[-1].next_first_day
+
+    def __str__(self):
+        if len(self.months) == 1:
+            return str(self.months[0])
+        return f"{self.months[0]}..{self.months[-1]}"
+
+
+def periods_of(months, months_per_period):
+    """Consecutive months grouped into periods of months_per_period (last may be shorter)."""
+    return [Period(months[index:index + months_per_period])
+            for index in range(0, len(months), months_per_period)]
 
 
 def history_months():
@@ -84,12 +115,13 @@ def legacy_event_files(root, month=None):
     """
     Legacy clickstream files (folders year=YYYY/month=MM, by arrival month).
 
-    With a month, returns that month's folder and the next one, because
-    late events land in the folder of the month they arrived in.
+    With a month (or a Period), returns its months' folders and the next
+    month's, because late events land in the folder of the month they arrived in.
     """
     wanted = None
     if month is not None:
-        wanted = {(month.year, month.month), (month.next().year, month.next().month)}
+        covered = list(month.months) + [month.months[-1].next()]
+        wanted = {(each.year, each.month) for each in covered}
     files = []
     for year_dir in sorted((root / settings.CLICKSTREAM_DIR).iterdir()):
         year_match = LEGACY_FOLDER.match(year_dir.name)
@@ -109,8 +141,8 @@ def platform_event_files(root, month=None):
     """
     Platform clickstream files (folders ingest_date=YYYY-MM-DD, by arrival day).
 
-    With a month, returns its days plus settings.LATE_ARRIVAL_DAYS of the next
-    month, where that month's late events arrive.
+    With a month (or a Period), returns its days plus settings.LATE_ARRIVAL_DAYS
+    after it, where its late events arrive.
     """
     files = []
     for day_dir in sorted((root / settings.CLICKSTREAM_DIR).iterdir()):
@@ -146,6 +178,41 @@ def order_export_folders(root, month=None):
         target = platform if export_day >= settings.PLATFORM_ORDER_EXPORTS_FROM else legacy
         target.extend(_parquet_files(export_dir))
     return legacy, platform
+
+
+def edge_event_files(root):
+    """
+    Clickstream files that can hold events from outside the history window.
+
+    An event reaches the export on or after the day it happened, and at most
+    settings.LATE_ARRIVAL_DAYS later. So an event from before the history can
+    only be in a folder that arrived before the history's first day plus that
+    lag, and an event from after it only in a folder that arrived after the
+    last day. Every other folder is skipped. The full-rebuild reconciliation
+    would fail loudly if this reasoning were ever wrong.
+    """
+    early_limit = settings.HISTORY_START + dt.timedelta(days=settings.LATE_ARRIVAL_DAYS)
+    late_start = settings.HISTORY_END + dt.timedelta(days=1)
+    files = []
+    for folder in (root / settings.CLICKSTREAM_DIR).iterdir():
+        platform_match = PLATFORM_FOLDER.match(folder.name)
+        if platform_match:
+            arrived = dt.date.fromisoformat(platform_match.group(1))
+            if arrived < early_limit or arrived >= late_start:
+                files.extend(_parquet_files(folder))
+            continue
+        year_match = LEGACY_FOLDER.match(folder.name)
+        if not year_match:
+            continue
+        for month_dir in folder.iterdir():
+            month_match = LEGACY_MONTH_FOLDER.match(month_dir.name)
+            if not month_match:
+                continue
+            first = dt.date(int(year_match.group(1)), int(month_match.group(1)), 1)
+            arrived_month = Month(first.year, first.month)
+            if first < early_limit or arrived_month.next_first_day > late_start:
+                files.extend(_parquet_files(month_dir))
+    return sorted(files)
 
 
 def unexpected_folders(root):
