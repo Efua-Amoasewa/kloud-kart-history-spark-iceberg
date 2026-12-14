@@ -101,7 +101,8 @@ def run(args):
             run_stage(run_log, "reconcile_totals", stages.reconcile_totals, spark, root)
         run_stage(run_log, "apply_finance_corrections", stages.apply_finance_corrections,
                   spark, root, run_id)
-        run_stage(run_log, "hourly_activity", stages.build_hourly_activity, spark, months)
+        run_stage(run_log, "hourly_activity", stages.build_hourly_activity, spark, months,
+                  args.all)
         run_stage(run_log, "promo_performance", stages.build_promo_performance, spark)
     except Exception:
         run_log.finish("failed")

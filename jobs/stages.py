@@ -8,6 +8,8 @@ what the next stage needs: nothing is passed through module globals or
 re-read from disk behind the caller's back.
 """
 
+import datetime as dt
+
 import pyarrow.parquet as pq
 from pyspark.sql import Observation
 from pyspark.sql import functions as F
@@ -176,8 +178,11 @@ def build_month_events(spark, root, month, products, run_id):
     """One month of curated events, replaced atomically."""
     legacy_files = raw_sources.legacy_event_files(root, month)
     platform_files = raw_sources.platform_event_files(root, month)
-    legacy = transform_events.read_legacy(spark, legacy_files) if legacy_files else None
-    platform = transform_events.read_platform(spark, platform_files) if platform_files else None
+    period = (month.first_day, month.next_first_day)
+    legacy = (transform_events.read_legacy(spark, legacy_files, *period)
+              if legacy_files else None)
+    platform = (transform_events.read_platform(spark, platform_files, *period)
+                if platform_files else None)
     unified = transform_events.unify(legacy, platform)
     labelled = transform_events.label_problems(transform_events.add_category(unified, products))
     month_rows = transform_events.in_window(labelled, month.first_day, month.next_first_day)
@@ -220,8 +225,11 @@ def build_month_events(spark, root, month, products, run_id):
 def build_month_order_lines(spark, root, month, products, run_id):
     """One month of curated order lines (by corrected order time), replaced atomically."""
     legacy_files, platform_files = raw_sources.order_export_folders(root, month)
-    legacy = transform_orders.read_legacy(spark, legacy_files) if legacy_files else None
-    platform = transform_orders.read_platform(spark, platform_files) if platform_files else None
+    period = (month.first_day, month.next_first_day)
+    legacy = (transform_orders.read_legacy(spark, legacy_files, *period)
+              if legacy_files else None)
+    platform = (transform_orders.read_platform(spark, platform_files, *period)
+                if platform_files else None)
     clocked = transform_orders.correct_gateway_clock(transform_orders.unify(legacy, platform))
     month_rows = transform_orders.in_window(clocked, month.first_day,
                                             month.next_first_day).persist()
@@ -267,19 +275,33 @@ def quarantine_outside_history(spark, root, products, run_id):
     brief's window, so they are kept in quarantine with that reason rather
     than silently left out. Full rebuilds only.
     """
+    # Filtering on the raw timestamps, in their own types, lets Spark skip
+    # every Parquet row group whose min/max times lie inside the history:
+    # almost all of them. The exact test is outside_history() below.
+    history_end = settings.HISTORY_END + dt.timedelta(days=1)
     legacy_files = raw_sources.legacy_event_files(root)
     platform_files = raw_sources.platform_event_files(root)
-    legacy = transform_events.read_legacy(spark, legacy_files) if legacy_files else None
-    platform = transform_events.read_platform(spark, platform_files) if platform_files else None
+    legacy = (transform_events.read_legacy(spark, legacy_files).filter(
+        ~transform_events.raw_time_filter("event_ts", settings.HISTORY_START, history_end,
+                                          zoned=False)) if legacy_files else None)
+    platform = (transform_events.read_platform(spark, platform_files).filter(
+        ~transform_events.raw_time_filter("event_ts", settings.HISTORY_START, history_end,
+                                          zoned=True)) if platform_files else None)
     events = transform_events.add_category(transform_events.unify(legacy, platform), products)
     write_quarantine(spark, outside_history(events, "event_ts"), "events", "ALL",
                      F.col("event_id"), run_id)
 
+    # Order times move by at most the gateway error, so only lines recorded
+    # within that margin of either end of the history can end up outside it.
+    inner_start = settings.HISTORY_START + dt.timedelta(days=1)
+    inner_end = settings.HISTORY_END
     legacy_order_files, platform_order_files = raw_sources.order_export_folders(root)
-    legacy_lines = (transform_orders.read_legacy(spark, legacy_order_files)
-                    if legacy_order_files else None)
-    platform_lines = (transform_orders.read_platform(spark, platform_order_files)
-                      if platform_order_files else None)
+    legacy_lines = (transform_orders.read_legacy(spark, legacy_order_files).filter(
+        ~transform_orders.near_period(inner_start, inner_end))
+        if legacy_order_files else None)
+    platform_lines = (transform_orders.read_platform(spark, platform_order_files).filter(
+        ~transform_orders.near_period(inner_start, inner_end))
+        if platform_order_files else None)
     lines = transform_orders.correct_gateway_clock(
         transform_orders.unify(legacy_lines, platform_lines))
     write_quarantine(spark, outside_history(lines, "order_ts"), "order_lines", "ALL",
@@ -333,8 +355,18 @@ def apply_finance_corrections(spark, root, run_id):
     return corrections.apply(spark, root, run_id)
 
 
-def build_hourly_activity(spark, months):
-    """Hourly activity for the months just rebuilt, replaced month by month."""
+def build_hourly_activity(spark, months, every_month):
+    """
+    Hourly activity for the months just rebuilt. A full rebuild computes it
+    in one pass over both tables and replaces the table in one commit; a
+    single-month run replaces only its month.
+    """
+    if every_month:
+        activity = marts.hourly_activity(spark.table(settings.EVENTS_TABLE),
+                                         spark.table(settings.ORDER_LINES_TABLE))
+        activity.writeTo(settings.HOURLY_ACTIVITY_TABLE).overwrite(F.lit(True))
+        return {"hourly_rows_written": latest_added_records(spark,
+                                                            settings.HOURLY_ACTIVITY_TABLE)}
     rows_written = 0
     for month in months:
         events = spark.table(settings.EVENTS_TABLE).filter(month_condition("event_ts", month))
