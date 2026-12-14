@@ -28,16 +28,35 @@ CURATED_EVENT_COLUMNS = [
 PESEWAS_PER_CEDI = 100
 
 
-def read_legacy(spark, files):
-    """Legacy clickstream files, read with their explicit schema."""
-    return (spark.read.schema(schemas.LEGACY_EVENTS_SCHEMA).parquet(*files)
-            .withColumn("source_file", F.col("_metadata.file_path")))
+def raw_time_filter(column, start_day, end_day, zoned):
+    """
+    [start_day, end_day) on a raw timestamp column, written in the column's own
+    type so Spark can push it into the Parquet reader and skip row groups whose
+    min/max times cannot match. zoned=False for the legacy no-zone clock.
+    """
+    target = "timestamp" if zoned else "timestamp_ntz"
+    return ((F.col(column) >= F.lit(start_day).cast(target))
+            & (F.col(column) < F.lit(end_day).cast(target)))
 
 
-def read_platform(spark, files):
-    """Platform clickstream files, read with their explicit schema."""
-    return (spark.read.schema(schemas.PLATFORM_EVENTS_SCHEMA).parquet(*files)
-            .withColumn("source_file", F.col("_metadata.file_path")))
+def read_legacy(spark, files, start_day=None, end_day=None):
+    """
+    Legacy clickstream files, read with their explicit schema; with a period,
+    only rows inside it (the exact same rows in_window keeps, since legacy
+    wall-clock time is UTC).
+    """
+    frame = spark.read.schema(schemas.LEGACY_EVENTS_SCHEMA).parquet(*files)
+    if start_day is not None:
+        frame = frame.filter(raw_time_filter("event_ts", start_day, end_day, zoned=False))
+    return frame.withColumn("source_file", F.col("_metadata.file_path"))
+
+
+def read_platform(spark, files, start_day=None, end_day=None):
+    """Platform clickstream files, read with their explicit schema (optionally one period)."""
+    frame = spark.read.schema(schemas.PLATFORM_EVENTS_SCHEMA).parquet(*files)
+    if start_day is not None:
+        frame = frame.filter(raw_time_filter("event_ts", start_day, end_day, zoned=True))
+    return frame.withColumn("source_file", F.col("_metadata.file_path"))
 
 
 def event_type_lookup():

@@ -28,14 +28,35 @@ CURATED_ORDER_COLUMNS = [
 PLATFORM_CUSTOMER_PATTERN = r"^C(\d{7})$"
 
 
-def read_legacy(spark, files):
-    return (spark.read.schema(schemas.LEGACY_ORDERS_SCHEMA).parquet(*files)
-            .withColumn("source_file", F.col("_metadata.file_path")))
+def near_period(start_day, end_day):
+    """
+    Recorded order times that can belong to [start_day, end_day) once the
+    gateway clock error is removed: the period widened by the error's size on
+    each side. Written on the raw no-zone column, so Spark pushes it into the
+    Parquet reader and skips row groups (whole monthly exports, mostly) whose
+    min/max order times are elsewhere. in_window() still decides exactly.
+    """
+    margin = F.expr(f"INTERVAL {settings.GATEWAY_SHIFT_SECONDS} SECONDS")
+    start = F.lit(start_day).cast("timestamp_ntz") - margin
+    end = F.lit(end_day).cast("timestamp_ntz") + margin
+    return (F.col("order_ts") >= start) & (F.col("order_ts") < end)
 
 
-def read_platform(spark, files):
-    return (spark.read.schema(schemas.PLATFORM_ORDERS_SCHEMA).parquet(*files)
-            .withColumn("source_file", F.col("_metadata.file_path")))
+def read_with(spark, schema, files, start_day, end_day):
+    frame = spark.read.schema(schema).parquet(*files)
+    if start_day is not None:
+        frame = frame.filter(near_period(start_day, end_day))
+    return frame.withColumn("source_file", F.col("_metadata.file_path"))
+
+
+def read_legacy(spark, files, start_day=None, end_day=None):
+    """Legacy order exports (numeric customer ids), optionally near one period."""
+    return read_with(spark, schemas.LEGACY_ORDERS_SCHEMA, files, start_day, end_day)
+
+
+def read_platform(spark, files, start_day=None, end_day=None):
+    """Platform order exports ("C0001234" customer ids), optionally near one period."""
+    return read_with(spark, schemas.PLATFORM_ORDERS_SCHEMA, files, start_day, end_day)
 
 
 def unify(legacy, platform):
