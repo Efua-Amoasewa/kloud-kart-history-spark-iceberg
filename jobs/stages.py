@@ -37,7 +37,10 @@ def latest_added_records(spark, table):
 
 
 def month_condition(column, month):
-    """Spark condition: column falls inside the month (used for atomic overwrites)."""
+    """
+    Spark condition: column falls inside the month or Period (used for atomic
+    overwrites: everything matching it is replaced in one commit).
+    """
     return ((F.col(column) >= F.lit(month.first_day).cast("timestamp"))
             & (F.col(column) < F.lit(month.next_first_day).cast("timestamp")))
 
@@ -61,26 +64,34 @@ def rollback(spark, table, snapshot_id):
               f"'{table.split('.', 1)[1]}', {snapshot_id})")
 
 
-def write_quarantine(spark, rows, source, period, key_column, run_id):
+def write_quarantine(spark, rows, source, periods, key_column, run_id, time_column=None):
     """
-    Replace the quarantine rows of one source and period with `rows`.
-    rows=None means the period has no quarantined rows: old ones are cleared
-    without reading the month again.
+    Replace the quarantine rows of one source for the given periods with `rows`.
+
+    periods: the month labels ("2026-02") the run covers, or ["ALL"] for
+    rows that belong to no month. Each quarantined row is filed under the
+    month of its own time_column, so a quarter-sized full-rebuild batch and a
+    later single-month rerun replace exactly the same rows.
+    rows=None means there are no quarantined rows: old ones are cleared
+    without reading the period again.
     """
+    labels = ", ".join(f"'{label}'" for label in periods)
     if rows is None:
         spark.sql(f"DELETE FROM {settings.QUARANTINE_TABLE} "
-                  f"WHERE source = '{source}' AND period = '{period}'")
+                  f"WHERE source = '{source}' AND period IN ({labels})")
         return
+    period_column = (F.date_format(time_column, "yyyy-MM") if time_column
+                     else F.lit(periods[0]))
     quarantined = rows.select(
         F.lit(source).alias("source"),
-        F.lit(period).alias("period"),
+        period_column.alias("period"),
         "quarantine_reason",
         key_column.alias("row_key"),
         "source_file",
         F.to_json(F.struct(*[c for c in rows.columns if c != "quarantine_reason"]))
          .alias("raw_row"),
         F.lit(run_id).alias("run_id"))
-    condition = (F.col("source") == source) & (F.col("period") == period)
+    condition = (F.col("source") == source) & F.col("period").isin(*periods)
     quarantined.writeTo(settings.QUARANTINE_TABLE).overwrite(condition)
 
 
@@ -166,7 +177,7 @@ def load_reference(spark, root, run_id):
     promotions = reference.curated_promotions(parsed)
     reference.write_reference(products, promotions)
     bad = parsed.filter(F.col("quarantine_reason").isNotNull())
-    write_quarantine(spark, bad, "promotions", "ALL", F.col("promo_code"), run_id)
+    write_quarantine(spark, bad, "promotions", ["ALL"], F.col("promo_code"), run_id)
     counts = {"products": products.count(),
               "promotions": spark.table(settings.PROMOTIONS_TABLE).count(),
               "promotions_quarantined": bad.count()}
@@ -174,8 +185,11 @@ def load_reference(spark, root, run_id):
     return products, counts
 
 
-def build_month_events(spark, root, month, products, run_id):
-    """One month of curated events, replaced atomically."""
+def build_period_events(spark, root, month, products, run_id):
+    """
+    One month (or a Period of months) of curated events, replaced in one
+    atomic commit. `month` is a raw_sources.Month or raw_sources.Period.
+    """
     legacy_files = raw_sources.legacy_event_files(root, month)
     platform_files = raw_sources.platform_event_files(root, month)
     period = (month.first_day, month.next_first_day)
@@ -217,13 +231,17 @@ def build_month_events(spark, root, month, products, run_id):
         rollback(spark, settings.EVENTS_TABLE, previous_snapshot)
         raise
     bad_rows = month_rows.filter(~is_valid) if counts["quarantined"] else None
-    write_quarantine(spark, bad_rows, "events", str(month), F.col("event_id"), run_id)
+    write_quarantine(spark, bad_rows, "events", [str(m) for m in month.months],
+                     F.col("event_id"), run_id, time_column="event_ts")
     record_counts(spark, "events", str(month), counts, run_id)
     return counts
 
 
-def build_month_order_lines(spark, root, month, products, run_id):
-    """One month of curated order lines (by corrected order time), replaced atomically."""
+def build_period_order_lines(spark, root, month, products, run_id):
+    """
+    One month (or Period) of curated order lines, by corrected order time,
+    replaced in one atomic commit.
+    """
     legacy_files, platform_files = raw_sources.order_export_folders(root, month)
     period = (month.first_day, month.next_first_day)
     legacy = (transform_orders.read_legacy(spark, legacy_files, *period)
@@ -247,7 +265,8 @@ def build_month_order_lines(spark, root, month, products, run_id):
     curated.writeTo(settings.ORDER_LINES_TABLE).overwrite(month_condition("order_ts", month))
     written = latest_added_records(spark, settings.ORDER_LINES_TABLE)
     key = F.concat_ws(":", "order_id", "line_no")
-    write_quarantine(spark, quarantined, "order_lines", str(month), key, run_id)
+    write_quarantine(spark, quarantined, "order_lines", [str(m) for m in month.months],
+                     key, run_id, time_column="order_ts")
     labelled.unpersist()
     month_rows.unpersist()
     counts = {"raw_in_period": raw_in_period,
@@ -279,8 +298,9 @@ def quarantine_outside_history(spark, root, products, run_id):
     # every Parquet row group whose min/max times lie inside the history:
     # almost all of them. The exact test is outside_history() below.
     history_end = settings.HISTORY_END + dt.timedelta(days=1)
-    legacy_files = raw_sources.legacy_event_files(root)
-    platform_files = raw_sources.platform_event_files(root)
+    edge_files = set(raw_sources.edge_event_files(root))
+    legacy_files = [f for f in raw_sources.legacy_event_files(root) if f in edge_files]
+    platform_files = [f for f in raw_sources.platform_event_files(root) if f in edge_files]
     legacy = (transform_events.read_legacy(spark, legacy_files).filter(
         ~transform_events.raw_time_filter("event_ts", settings.HISTORY_START, history_end,
                                           zoned=False)) if legacy_files else None)
@@ -288,7 +308,7 @@ def quarantine_outside_history(spark, root, products, run_id):
         ~transform_events.raw_time_filter("event_ts", settings.HISTORY_START, history_end,
                                           zoned=True)) if platform_files else None)
     events = transform_events.add_category(transform_events.unify(legacy, platform), products)
-    write_quarantine(spark, outside_history(events, "event_ts"), "events", "ALL",
+    write_quarantine(spark, outside_history(events, "event_ts"), "events", ["ALL"],
                      F.col("event_id"), run_id)
 
     # Order times move by at most the gateway error, so only lines recorded
@@ -304,7 +324,7 @@ def quarantine_outside_history(spark, root, products, run_id):
         if platform_order_files else None)
     lines = transform_orders.correct_gateway_clock(
         transform_orders.unify(legacy_lines, platform_lines))
-    write_quarantine(spark, outside_history(lines, "order_ts"), "order_lines", "ALL",
+    write_quarantine(spark, outside_history(lines, "order_ts"), "order_lines", ["ALL"],
                      F.concat_ws(":", "order_id", "line_no"), run_id)
     return {source: outside_count(spark, source) for source in ("events", "order_lines")}
 
@@ -368,7 +388,7 @@ def build_hourly_activity(spark, months, every_month):
         return {"hourly_rows_written": latest_added_records(spark,
                                                             settings.HOURLY_ACTIVITY_TABLE)}
     rows_written = 0
-    for month in months:
+    for month in [each for period in months for each in period.months]:
         events = spark.table(settings.EVENTS_TABLE).filter(month_condition("event_ts", month))
         lines = spark.table(settings.ORDER_LINES_TABLE).filter(month_condition("order_ts", month))
         activity = marts.hourly_activity(events, lines)

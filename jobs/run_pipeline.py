@@ -66,13 +66,23 @@ def months_to_build(args):
     return [month]
 
 
-def build_months(run_log, spark, root, months, products, run_id):
-    """Events then order lines, month by month (one atomic commit each)."""
-    for month in months:
-        run_stage(run_log, f"events_{month}", stages.build_month_events,
-                  spark, root, month, products, run_id)
-        run_stage(run_log, f"order_lines_{month}", stages.build_month_order_lines,
-                  spark, root, month, products, run_id)
+def periods_to_build(args, months):
+    """
+    A full rebuild works FULL_REBUILD_MONTHS_PER_BATCH months per commit, to
+    spread each Spark job's fixed costs over more rows; a single-month run is
+    one period of one month. Both go through the same stage functions.
+    """
+    size = settings.FULL_REBUILD_MONTHS_PER_BATCH if args.all else 1
+    return raw_sources.periods_of(months, size)
+
+
+def build_periods(run_log, spark, root, periods, products, run_id):
+    """Events then order lines, period by period (one atomic commit each)."""
+    for period in periods:
+        run_stage(run_log, f"events_{period}", stages.build_period_events,
+                  spark, root, period, products, run_id)
+        run_stage(run_log, f"order_lines_{period}", stages.build_period_order_lines,
+                  spark, root, period, products, run_id)
 
 
 def run(args):
@@ -94,14 +104,15 @@ def run(args):
         run_stage(run_log, "create_tables", stages.create_tables, spark)
         products, _ = run_stage(run_log, "load_reference", stages.load_reference,
                                 spark, root, run_id)
-        build_months(run_log, spark, root, months, products, run_id)
+        periods = periods_to_build(args, months)
+        build_periods(run_log, spark, root, periods, products, run_id)
         if args.all:
             run_stage(run_log, "quarantine_outside_history", stages.quarantine_outside_history,
                       spark, root, products, run_id)
             run_stage(run_log, "reconcile_totals", stages.reconcile_totals, spark, root)
         run_stage(run_log, "apply_finance_corrections", stages.apply_finance_corrections,
                   spark, root, run_id)
-        run_stage(run_log, "hourly_activity", stages.build_hourly_activity, spark, months,
+        run_stage(run_log, "hourly_activity", stages.build_hourly_activity, spark, periods,
                   args.all)
         run_stage(run_log, "promo_performance", stages.build_promo_performance, spark)
     except Exception:

@@ -128,10 +128,13 @@ BASELINE_WEEKS_EACH_SIDE = 4
 # ------------------------------------------------------------- Spark tuning
 # Starting values. runtime_report.md records the before/after measurements
 # that settle each one; the comments are updated to the measured result.
+# A full rebuild commits this many months at a time (a single-month run is
+# always one month). Fewer, larger jobs spread Spark's fixed per-job costs.
+FULL_REBUILD_MONTHS_PER_BATCH = 3
 SPARK_MASTER = "local[4]"            # the container is pinned to 4 CPUs
 SHUFFLE_PARTITIONS = 16              # Spark's default is 200
 ADAPTIVE_EXECUTION = True
-MAX_PARTITION_BYTES = "128m"
+MAX_PARTITION_BYTES = "16m"          # 128m gave 4-5 tasks a month on 4 CPUs (evidence/tuning/)
 TARGET_FILE_SIZE_BYTES = 128 * 1024 * 1024   # Iceberg write.target-file-size-bytes
 PARQUET_COMPRESSION = "zstd"
 # Iceberg write distribution: "none" lets every task write its own files.
