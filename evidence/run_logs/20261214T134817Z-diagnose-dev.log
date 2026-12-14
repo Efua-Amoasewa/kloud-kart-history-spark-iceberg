@@ -1,0 +1,44 @@
+2026-12-14 13:48:17,745 INFO stage locate_dataset: started
+2026-12-14 13:48:17,763 INFO stage locate_dataset: ok in 0.0s /home/jovyan/data/dev
+2026-12-14 13:48:17,767 INFO stage start_spark: started
+2026-12-14 13:48:18,398 INFO NumExpr defaulting to 8 threads.
+2026-12-14 13:48:29,832 INFO stage start_spark: ok in 12.0s <pyspark.sql.session.SparkSession object at 0x70830acc4440>
+2026-12-14 13:48:29,841 INFO stage read_raw: started
+2026-12-14 13:50:46,273 INFO stage read_raw: ok in 136.4s {'legacy_events': DataFrame[event_id: string, session_id: string, customer_id: bigint, product_id: int, event_type: string, event_ts: timestamp_ntz, price_ghs: double, device: string, city: string, referrer: string, order_id: string, source_file: string], 'platform_events': DataFrame[event_id: string, session_id: string, customer_id: bigint, product_id: int, event_type: string, event_ts: timestamp, price_pesewas: bigint, device: string, city: string, referrer: string, order_id: string, app_version: string, source_file: string], 'legacy_orders': DataFrame[order_id: string, line_no: int, customer_id: bigint, product_id: int, quantity: int, unit_price_ghs: decimal(12,2), discount_ghs: decimal(12,2), promo_code: string, order_ts: timestamp_ntz, channel: string, city: string, status: string, exported_at: timestamp_ntz, source_file: string], 'platform_orders': DataFrame[order_id: string, line_no: int, customer_id: string, product_id: int, quantity: int, unit_price_ghs: decimal(12,2), discount_ghs: decimal(12,2), promo_code: string, order_ts: timestamp_ntz, channel: string, city: string, status: string, exported_at: timestamp_ntz, source_file: string], 'events': DataFrame[event_id: string, session_id: string, customer_id: bigint, is_anonymous: boolean, product_id: int, event_type_raw: string, event_ts: timestamp, price_ghs: decimal(12,2), device: string, city: string, referrer: string, order_id: string, app_version: string, source_system: string, source_file: string, event_type: string, event_date: date], 'orders': DataFrame[order_id: string, line_no: int, customer_id: bigint, product_id: int, quantity: int, unit_price_ghs: decimal(12,2), discount_ghs: decimal(12,2), promo_code: string, order_ts: timestamp_ntz, channel: string, city: string, status: string, exported_at: timestamp_ntz, source_file: string, source_system: string], 'products': DataFrame[product_id: int, product_name: string, category: string, subcategory: string, brand: string, list_price_ghs: decimal(12,2), launched_on: date]}
+2026-12-14 13:50:46,289 INFO stage raw_volumes: started
+2026-12-14 13:51:17,260 INFO stage raw_volumes: ok in 31.0s {'rows': 4}
+2026-12-14 13:51:17,261 INFO stage event_type_vocabulary: started
+2026-12-14 13:51:41,264 INFO stage event_type_vocabulary: ok in 24.0s {'rows': 10}
+2026-12-14 13:51:41,268 INFO stage duplicate_event_ids: started
+2026-12-14 13:52:53,252 INFO stage duplicate_event_ids: ok in 72.0s {'rows': 14}
+2026-12-14 13:52:53,253 INFO stage arrival_lag: started
+2026-12-14 13:53:07,840 INFO stage arrival_lag: ok in 14.6s {'rows': 8}
+2026-12-14 13:53:07,842 INFO stage legacy_month_spill: started
+2026-12-14 13:53:10,037 INFO stage legacy_month_spill: ok in 2.2s {'rows': 2}
+2026-12-14 13:53:10,041 INFO stage reexported_order_lines: started
+2026-12-14 13:53:15,581 INFO stage reexported_order_lines: ok in 5.5s {'rows': 6}
+2026-12-14 13:53:15,583 INFO stage gateway_clock_offset: started
+2026-12-14 13:53:39,034 INFO stage gateway_clock_offset: ok in 23.4s {'rows': 72}
+2026-12-14 13:53:39,036 INFO stage pending_by_day_of_month: started
+2026-12-14 13:53:40,252 INFO stage pending_by_day_of_month: ok in 1.2s {'rows': 31}
+2026-12-14 13:53:40,255 INFO stage customer_id_formats: started
+2026-12-14 13:53:58,210 INFO stage customer_id_formats: ok in 17.9s {'rows': 6}
+2026-12-14 13:53:58,217 INFO stage price_units: started
+2026-12-14 13:54:29,258 INFO stage price_units: ok in 31.0s {'rows': 2}
+2026-12-14 13:54:29,259 INFO stage hour_of_day_by_system: started
+2026-12-14 13:54:43,564 INFO stage hour_of_day_by_system: ok in 14.3s {'rows': 48}
+2026-12-14 13:54:43,572 INFO stage events_per_day: started
+2026-12-14 13:54:56,338 INFO stage events_per_day: ok in 12.7s {'rows': 729}
+2026-12-14 13:54:56,341 INFO stage files_per_folder: started
+2026-12-14 13:55:07,551 INFO stage files_per_folder: ok in 11.2s {'rows': 457}
+2026-12-14 13:55:07,554 INFO stage bulk_buyers: started
+2026-12-14 13:55:09,631 INFO stage bulk_buyers: ok in 2.1s {'rows': 1}
+2026-12-14 13:55:09,632 INFO stage zero_price_lines: started
+2026-12-14 13:55:10,549 INFO stage zero_price_lines: ok in 0.9s {'rows': 1}
+2026-12-14 13:55:10,576 INFO stage product_skew: started
+2026-12-14 13:55:26,497 INFO stage product_skew: ok in 15.9s {'rows': 10}
+2026-12-14 13:55:26,499 INFO stage outside_history: started
+2026-12-14 13:55:41,617 INFO stage outside_history: ok in 15.1s {'rows': 4}
+2026-12-14 13:55:41,625 INFO stage cities: started
+2026-12-14 13:55:42,306 INFO stage cities: ok in 0.6s {'rows': 10}
+2026-12-14 13:55:42,362 INFO Closing down clientserver connection

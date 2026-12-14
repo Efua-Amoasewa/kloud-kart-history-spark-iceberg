@@ -1,0 +1,206 @@
+2026-12-14 13:56:48,397 INFO run 20261214T135648Z-all started: dataset=dev cohort=cohort_1
+2026-12-14 13:56:48,398 INFO stage plan: started
+2026-12-14 13:56:48,427 INFO stage plan: ok in 0.0s 
+2026-12-14 13:56:48,431 INFO stage locate_dataset: started
+2026-12-14 13:56:48,457 INFO stage locate_dataset: ok in 0.0s 
+2026-12-14 13:56:48,458 INFO stage check_raw_contracts: started
+2026-12-14 13:56:54,118 INFO stage check_raw_contracts: ok in 5.6s {'files_checked': 9223, 'unrecognised_folders': 0}
+2026-12-14 13:56:54,120 INFO stage start_spark: started
+2026-12-14 13:56:54,648 INFO NumExpr defaulting to 8 threads.
+2026-12-14 13:57:08,473 INFO stage start_spark: ok in 14.3s 
+2026-12-14 13:57:08,475 INFO stage create_tables: started
+2026-12-14 13:57:18,342 INFO stage create_tables: ok in 9.9s 
+2026-12-14 13:57:18,343 INFO stage load_reference: started
+2026-12-14 13:57:37,259 INFO stage load_reference: ok in 18.9s {'products': 1200, 'promotions': 74, 'promotions_quarantined': 0}
+2026-12-14 13:57:37,301 INFO stage events_2024-10: started
+2026-12-14 13:57:55,366 INFO stage events_2024-10: ok in 18.0s {'raw_in_period': 65105, 'quarantined': 0, 'duplicates_removed': 0, 'written': 65105}
+2026-12-14 13:57:55,370 INFO stage order_lines_2024-10: started
+2026-12-14 13:58:04,610 INFO stage order_lines_2024-10: ok in 9.2s {'raw_in_period': 2890, 'superseded_by_reexport': 0, 'quarantined': 0, 'written': 2890}
+2026-12-14 13:58:04,611 INFO stage events_2024-11: started
+2026-12-14 13:58:12,657 INFO stage events_2024-11: ok in 8.0s {'raw_in_period': 69379, 'quarantined': 0, 'duplicates_removed': 0, 'written': 69379}
+2026-12-14 13:58:12,659 INFO stage order_lines_2024-11: started
+2026-12-14 13:58:17,587 INFO stage order_lines_2024-11: ok in 4.9s {'raw_in_period': 3228, 'superseded_by_reexport': 0, 'quarantined': 0, 'written': 3228}
+2026-12-14 13:58:17,589 INFO stage events_2024-12: started
+2026-12-14 13:58:24,856 INFO stage events_2024-12: ok in 7.3s {'raw_in_period': 99500, 'quarantined': 0, 'duplicates_removed': 0, 'written': 99500}
+2026-12-14 13:58:24,858 INFO stage order_lines_2024-12: started
+2026-12-14 13:58:29,584 INFO stage order_lines_2024-12: ok in 4.7s {'raw_in_period': 4717, 'superseded_by_reexport': 0, 'quarantined': 0, 'written': 4717}
+2026-12-14 13:58:29,585 INFO stage events_2025-01: started
+2026-12-14 13:58:36,069 INFO stage events_2025-01: ok in 6.5s {'raw_in_period': 66927, 'quarantined': 0, 'duplicates_removed': 0, 'written': 66927}
+2026-12-14 13:58:36,070 INFO stage order_lines_2025-01: started
+2026-12-14 13:58:40,980 INFO stage order_lines_2025-01: ok in 4.9s {'raw_in_period': 3114, 'superseded_by_reexport': 0, 'quarantined': 0, 'written': 3114}
+2026-12-14 13:58:40,981 INFO stage events_2025-02: started
+2026-12-14 13:58:46,534 INFO stage events_2025-02: ok in 5.5s {'raw_in_period': 67682, 'quarantined': 0, 'duplicates_removed': 0, 'written': 67682}
+2026-12-14 13:58:46,535 INFO stage order_lines_2025-02: started
+2026-12-14 13:58:50,236 INFO stage order_lines_2025-02: ok in 3.7s {'raw_in_period': 3226, 'superseded_by_reexport': 0, 'quarantined': 0, 'written': 3226}
+2026-12-14 13:58:50,240 INFO stage events_2025-03: started
+2026-12-14 13:58:55,310 INFO stage events_2025-03: ok in 5.1s {'raw_in_period': 75008, 'quarantined': 0, 'duplicates_removed': 0, 'written': 75008}
+2026-12-14 13:58:55,311 INFO stage order_lines_2025-03: started
+2026-12-14 13:58:58,653 INFO stage order_lines_2025-03: ok in 3.3s {'raw_in_period': 3534, 'superseded_by_reexport': 0, 'quarantined': 0, 'written': 3534}
+2026-12-14 13:58:58,654 INFO stage events_2025-04: started
+2026-12-14 13:59:03,308 INFO stage events_2025-04: ok in 4.6s {'raw_in_period': 76400, 'quarantined': 0, 'duplicates_removed': 0, 'written': 76400}
+2026-12-14 13:59:03,309 INFO stage order_lines_2025-04: started
+2026-12-14 13:59:06,731 INFO stage order_lines_2025-04: ok in 3.4s {'raw_in_period': 3597, 'superseded_by_reexport': 0, 'quarantined': 0, 'written': 3597}
+2026-12-14 13:59:06,734 INFO stage events_2025-05: started
+2026-12-14 13:59:11,511 INFO stage events_2025-05: ok in 4.8s {'raw_in_period': 80625, 'quarantined': 0, 'duplicates_removed': 0, 'written': 80625}
+2026-12-14 13:59:11,512 INFO stage order_lines_2025-05: started
+2026-12-14 13:59:15,054 INFO stage order_lines_2025-05: ok in 3.5s {'raw_in_period': 3920, 'superseded_by_reexport': 0, 'quarantined': 0, 'written': 3920}
+2026-12-14 13:59:15,056 INFO stage events_2025-06: started
+2026-12-14 13:59:19,234 INFO stage events_2025-06: ok in 4.2s {'raw_in_period': 78220, 'quarantined': 0, 'duplicates_removed': 0, 'written': 78220}
+2026-12-14 13:59:19,236 INFO stage order_lines_2025-06: started
+2026-12-14 13:59:22,353 INFO stage order_lines_2025-06: ok in 3.1s {'raw_in_period': 3735, 'superseded_by_reexport': 0, 'quarantined': 0, 'written': 3735}
+2026-12-14 13:59:22,361 INFO stage events_2025-07: started
+2026-12-14 14:00:09,245 INFO stage events_2025-07: ok in 46.9s {'raw_in_period': 80018, 'quarantined': 0, 'duplicates_removed': 0, 'written': 80018}
+2026-12-14 14:00:09,248 INFO stage order_lines_2025-07: started
+2026-12-14 14:00:12,471 INFO stage order_lines_2025-07: ok in 3.2s {'raw_in_period': 3668, 'superseded_by_reexport': 0, 'quarantined': 0, 'written': 3668}
+2026-12-14 14:00:12,494 INFO stage events_2025-08: started
+2026-12-14 14:01:12,422 INFO stage events_2025-08: ok in 59.9s {'raw_in_period': 83750, 'quarantined': 0, 'duplicates_removed': 0, 'written': 83750}
+2026-12-14 14:01:12,426 INFO stage order_lines_2025-08: started
+2026-12-14 14:01:15,472 INFO stage order_lines_2025-08: ok in 3.0s {'raw_in_period': 3984, 'superseded_by_reexport': 0, 'quarantined': 0, 'written': 3984}
+2026-12-14 14:01:15,486 INFO stage events_2025-09: started
+2026-12-14 14:02:08,244 INFO stage events_2025-09: ok in 52.7s {'raw_in_period': 83265, 'quarantined': 0, 'duplicates_removed': 0, 'written': 83265}
+2026-12-14 14:02:08,245 INFO stage order_lines_2025-09: started
+2026-12-14 14:02:11,282 INFO stage order_lines_2025-09: ok in 3.0s {'raw_in_period': 3937, 'superseded_by_reexport': 0, 'quarantined': 0, 'written': 3937}
+2026-12-14 14:02:11,286 INFO stage events_2025-10: started
+2026-12-14 14:02:30,975 INFO stage events_2025-10: ok in 19.7s {'raw_in_period': 90342, 'quarantined': 0, 'duplicates_removed': 0, 'written': 90342}
+2026-12-14 14:02:30,980 INFO stage order_lines_2025-10: started
+2026-12-14 14:02:33,901 INFO stage order_lines_2025-10: ok in 2.9s {'raw_in_period': 4195, 'superseded_by_reexport': 0, 'quarantined': 0, 'written': 4195}
+2026-12-14 14:02:33,903 INFO stage events_2025-11: started
+2026-12-14 14:02:38,118 INFO stage events_2025-11: ok in 4.2s {'raw_in_period': 93531, 'quarantined': 0, 'duplicates_removed': 0, 'written': 93531}
+2026-12-14 14:02:38,119 INFO stage order_lines_2025-11: started
+2026-12-14 14:02:40,965 INFO stage order_lines_2025-11: ok in 2.8s {'raw_in_period': 8592, 'superseded_by_reexport': 4296, 'quarantined': 0, 'written': 4296}
+2026-12-14 14:02:40,968 INFO stage events_2025-12: started
+2026-12-14 14:02:47,087 INFO stage events_2025-12: ok in 6.1s {'raw_in_period': 136291, 'quarantined': 0, 'duplicates_removed': 0, 'written': 136291}
+2026-12-14 14:02:47,088 INFO stage order_lines_2025-12: started
+2026-12-14 14:02:49,856 INFO stage order_lines_2025-12: ok in 2.8s {'raw_in_period': 6523, 'superseded_by_reexport': 0, 'quarantined': 0, 'written': 6523}
+2026-12-14 14:02:49,857 INFO stage events_2026-01: started
+2026-12-14 14:02:55,873 INFO stage events_2026-01: ok in 6.0s {'raw_in_period': 90302, 'quarantined': 0, 'duplicates_removed': 0, 'written': 90302}
+2026-12-14 14:02:55,875 INFO stage order_lines_2026-01: started
+2026-12-14 14:02:58,562 INFO stage order_lines_2026-01: ok in 2.7s {'raw_in_period': 4198, 'superseded_by_reexport': 0, 'quarantined': 0, 'written': 4198}
+2026-12-14 14:02:58,563 INFO stage events_2026-02: started
+2026-12-14 14:03:04,455 INFO stage events_2026-02: ok in 5.9s {'raw_in_period': 96603, 'quarantined': 0, 'duplicates_removed': 8242, 'written': 88361}
+2026-12-14 14:03:04,456 INFO stage order_lines_2026-02: started
+2026-12-14 14:03:07,635 INFO stage order_lines_2026-02: ok in 3.2s {'raw_in_period': 4287, 'superseded_by_reexport': 0, 'quarantined': 0, 'written': 4287}
+2026-12-14 14:03:07,637 INFO stage events_2026-03: started
+2026-12-14 14:03:12,935 INFO stage events_2026-03: ok in 5.3s {'raw_in_period': 99302, 'quarantined': 0, 'duplicates_removed': 0, 'written': 99302}
+2026-12-14 14:03:12,936 INFO stage order_lines_2026-03: started
+2026-12-14 14:03:16,109 INFO stage order_lines_2026-03: ok in 3.2s {'raw_in_period': 4520, 'superseded_by_reexport': 0, 'quarantined': 0, 'written': 4520}
+2026-12-14 14:03:16,118 INFO stage events_2026-04: started
+2026-12-14 14:03:21,737 INFO stage events_2026-04: ok in 5.6s {'raw_in_period': 100495, 'quarantined': 0, 'duplicates_removed': 0, 'written': 100495}
+2026-12-14 14:03:21,738 INFO stage order_lines_2026-04: started
+2026-12-14 14:03:24,575 INFO stage order_lines_2026-04: ok in 2.8s {'raw_in_period': 4809, 'superseded_by_reexport': 0, 'quarantined': 0, 'written': 4809}
+2026-12-14 14:03:24,577 INFO stage events_2026-05: started
+2026-12-14 14:03:29,397 INFO stage events_2026-05: ok in 4.8s {'raw_in_period': 104270, 'quarantined': 0, 'duplicates_removed': 0, 'written': 104270}
+2026-12-14 14:03:29,398 INFO stage order_lines_2026-05: started
+2026-12-14 14:03:32,477 INFO stage order_lines_2026-05: ok in 3.1s {'raw_in_period': 4931, 'superseded_by_reexport': 0, 'quarantined': 0, 'written': 4931}
+2026-12-14 14:03:32,481 INFO stage events_2026-06: started
+2026-12-14 14:03:38,180 INFO stage events_2026-06: ok in 5.7s {'raw_in_period': 102320, 'quarantined': 0, 'duplicates_removed': 0, 'written': 102320}
+2026-12-14 14:03:38,181 INFO stage order_lines_2026-06: started
+2026-12-14 14:03:41,351 INFO stage order_lines_2026-06: ok in 3.2s {'raw_in_period': 4829, 'superseded_by_reexport': 0, 'quarantined': 0, 'written': 4829}
+2026-12-14 14:03:41,352 INFO stage events_2026-07: started
+2026-12-14 14:03:46,491 INFO stage events_2026-07: ok in 5.1s {'raw_in_period': 107420, 'quarantined': 0, 'duplicates_removed': 0, 'written': 107420}
+2026-12-14 14:03:46,494 INFO stage order_lines_2026-07: started
+2026-12-14 14:03:48,682 INFO stage order_lines_2026-07: ok in 2.2s {'raw_in_period': 5073, 'superseded_by_reexport': 0, 'quarantined': 0, 'written': 5073}
+2026-12-14 14:03:48,684 INFO stage events_2026-08: started
+2026-12-14 14:03:53,793 INFO stage events_2026-08: ok in 5.1s {'raw_in_period': 111326, 'quarantined': 0, 'duplicates_removed': 0, 'written': 111326}
+2026-12-14 14:03:53,795 INFO stage order_lines_2026-08: started
+2026-12-14 14:03:56,691 INFO stage order_lines_2026-08: ok in 2.9s {'raw_in_period': 5283, 'superseded_by_reexport': 0, 'quarantined': 0, 'written': 5283}
+2026-12-14 14:03:56,692 INFO stage events_2026-09: started
+2026-12-14 14:04:02,316 INFO stage events_2026-09: ok in 5.6s {'raw_in_period': 106946, 'quarantined': 0, 'duplicates_removed': 0, 'written': 106946}
+2026-12-14 14:04:02,318 INFO stage order_lines_2026-09: started
+2026-12-14 14:04:05,397 INFO stage order_lines_2026-09: ok in 3.1s {'raw_in_period': 5233, 'superseded_by_reexport': 0, 'quarantined': 0, 'written': 5233}
+2026-12-14 14:04:05,399 INFO stage quarantine_outside_history: started
+2026-12-14 14:05:32,232 INFO stage quarantine_outside_history: ok in 86.8s {'events_outside_history': 46}
+2026-12-14 14:05:32,233 INFO stage reconcile_totals: started
+2026-12-14 14:05:37,380 INFO stage reconcile_totals: ok in 5.1s {'raw_event_rows': 2165073, 'event_rows_in_months': 2165027, 'event_rows_outside_history': 46, 'raw_order_line_rows': 106023, 'order_line_rows_in_months': 106023}
+2026-12-14 14:05:37,381 INFO stage apply_finance_corrections: started
+2026-12-14 14:05:40,798 ERROR stage apply_finance_corrections: FAILED after 3.4s
+Traceback (most recent call last):
+  File "/home/jovyan/work/jobs/runlog.py", line 124, in run_stage
+    result = function(*args)
+  File "/home/jovyan/work/jobs/stages.py", line 240, in apply_finance_corrections
+    return corrections.apply(spark, root, run_id)
+           ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^
+  File "/home/jovyan/work/jobs/corrections.py", line 153, in apply
+    merge_corrections(spark, classified)
+    ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "/home/jovyan/work/jobs/corrections.py", line 116, in merge_corrections
+    spark.sql(f"""
+    ~~~~~~~~~^^^^^
+        MERGE INTO {settings.ORDER_LINES_TABLE} t
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    ...<2 lines>...
+        WHEN MATCHED THEN UPDATE SET {", ".join(set_clauses)}
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+    """)
+    ^^^^
+  File "/usr/local/spark/python/lib/pyspark.zip/pyspark/sql/session.py", line 1816, in sql
+    return DataFrame(self._jsparkSession.sql(sqlQuery, litArgs), self)
+                     ~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^
+  File "/usr/local/spark/python/lib/py4j-0.10.9.9-src.zip/py4j/java_gateway.py", line 1362, in __call__
+    return_value = get_return_value(
+        answer, self.gateway_client, self.target_id, self.name)
+  File "/usr/local/spark/python/lib/pyspark.zip/pyspark/errors/exceptions/captured.py", line 269, in deco
+    raise converted from None
+pyspark.errors.exceptions.captured.AnalysisException: [INVALID_NON_DETERMINISTIC_EXPRESSIONS] The operator expects a deterministic expression, but the actual expression is "((order_id = order_id) AND (line_no = line_no))", "exists(order_id, line_no)". SQLSTATE: 42K0E; line 2 pos 8;
+ReplaceData RelationV2[order_id#119369, line_no#119370, customer_id#119371L, product_id#119372, category#119373, quantity#119374, unit_price_ghs#119375, gross_ghs#119376, discount_ghs_recorded#119377, discount_ghs#119378, net_revenue_ghs#119379, promo_code#119380, order_ts#119381, order_ts_recorded#119382, order_date#119383, clock_corrected#119384, channel#119385, city#119386, status#119387, status_is_final#119388, exported_at#119389, source_system#119390, source_file#119391] lake.curated.order_lines
+:  +- Filter ((outer(order_id#119369) = order_id#119482) AND (outer(line_no#119370) = line_no#119499))
+:     +- SubqueryAlias c
+:        +- SubqueryAlias corrections_to_apply
+:           +- View (`corrections_to_apply`, [order_id#119482, line_no#119499, new_discount#119500, reason#119485, raised_on#119501])
+:              +- Project [order_id#119482, line_no_int#119488 AS line_no#119499, discount#119489 AS new_discount#119500, reason#119485, raised_on_date#119490 AS raised_on#119501]
+:                 +- Filter (outcome#119498 = applied)
+:                    +- Project [order_id#119482, line_no_int#119488, line_no#119483, correct_discount_ghs#119484, reason#119485, raised_on#119486, file_row#119487L, discount#119489, raised_on_date#119490, valid#119491, amounts_for_line#119493, copy_no#119494, gross_ghs#118788, current_discount#119496, current_reason#119497, CASE WHEN NOT valid#119491 THEN invalid WHEN (amounts_for_line#119493 > 1) THEN conflicting WHEN (copy_no#119494 > 1) THEN duplicate_row WHEN isnull(gross_ghs#118788) THEN no_matching_line WHEN (discount#119489 > gross_ghs#118788) THEN above_line_value WHEN (discount#119489 = current_discount#119496) THEN already_applied ELSE applied END AS outcome#119498]
+:                       +- Project [order_id#119482, line_no_int#119488, line_no#119483, correct_discount_ghs#119484, reason#119485, raised_on#119486, file_row#119487L, discount#119489, raised_on_date#119490, valid#119491, amounts_for_line#119493, copy_no#119494, gross_ghs#118788, current_discount#119496, current_reason#119497]
+:                          +- Join LeftOuter, ((order_id#119482 = order_id#118781) AND (line_no_int#119488 = line_no_int#119495))
+:                             :- Project [order_id#119482, line_no#119483, correct_discount_ghs#119484, reason#119485, raised_on#119486, file_row#119487L, line_no_int#119488, discount#119489, raised_on_date#119490, valid#119491, amounts_for_line#119493, copy_no#119494]
+:                             :  +- Project [order_id#119482, line_no#119483, correct_discount_ghs#119484, reason#119485, raised_on#119486, file_row#119487L, line_no_int#119488, discount#119489, raised_on_date#119490, valid#119491, amounts_for_line#119493, copy_no#119494, copy_no#119494]
+:                             :     +- Window [row_number() windowspecdefinition(order_id#119482, line_no_int#119488, discount#119489, file_row#119487L ASC NULLS FIRST, specifiedwindowframe(RowFrame, unboundedpreceding$(), currentrow$())) AS copy_no#119494], [order_id#119482, line_no_int#119488, discount#119489], [file_row#119487L ASC NULLS FIRST]
+:                             :        +- Project [order_id#119482, line_no#119483, correct_discount_ghs#119484, reason#119485, raised_on#119486, file_row#119487L, line_no_int#119488, discount#119489, raised_on_date#119490, valid#119491, amounts_for_line#119493]
+:                             :           +- Project [order_id#119482, line_no#119483, correct_discount_ghs#119484, reason#119485, raised_on#119486, file_row#119487L, line_no_int#119488, discount#119489, raised_on_date#119490, valid#119491, amounts_for_line#119493]
+:                             :              +- Project [order_id#119482, line_no#119483, correct_discount_ghs#119484, reason#119485, raised_on#119486, file_row#119487L, line_no_int#119488, discount#119489, raised_on_date#119490, valid#119491, _we0#119492, size(_we0#119492, false) AS amounts_for_line#119493]
+:                             :                 +- Window [collect_set(discount#119489, 0, 0) windowspecdefinition(order_id#119482, line_no_int#119488, specifiedwindowframe(RowFrame, unboundedpreceding$(), unboundedfollowing$())) AS _we0#119492], [order_id#119482, line_no_int#119488]
+:                             :                    +- Project [order_id#119482, line_no#119483, correct_discount_ghs#119484, reason#119485, raised_on#119486, file_row#119487L, line_no_int#119488, discount#119489, raised_on_date#119490, valid#119491]
+:                             :                       +- Project [order_id#119482, line_no#119483, correct_discount_ghs#119484, reason#119485, raised_on#119486, file_row#119487L, line_no_int#119488, discount#119489, raised_on_date#119490, ((((RLIKE(order_id#119482, ^KK-\d+$) AND isnotnull(line_no_int#119488)) AND isnotnull(discount#119489)) AND (discount#119489 >= cast(cast(0 as decimal(1,0)) as decimal(12,2)))) AND isnotnull(raised_on_date#119490)) AS valid#119491]
+:                             :                          +- Project [order_id#119482, line_no#119483, correct_discount_ghs#119484, reason#119485, raised_on#119486, file_row#119487L, line_no_int#119488, discount#119489, to_date(raised_on#119486, Some(yyyy-MM-dd), Some(UTC), true) AS raised_on_date#119490]
+:                             :                             +- Project [order_id#119482, line_no#119483, correct_discount_ghs#119484, reason#119485, raised_on#119486, file_row#119487L, line_no_int#119488, try_cast(correct_discount_ghs#119484 as decimal(12,2)) AS discount#119489]
+:                             :                                +- Project [order_id#119482, line_no#119483, correct_discount_ghs#119484, reason#119485, raised_on#119486, file_row#119487L, try_cast(line_no#119483 as int) AS line_no_int#119488]
+:                             :                                   +- Project [order_id#119482, line_no#119483, correct_discount_ghs#119484, reason#119485, raised_on#119486, monotonically_increasing_id() AS file_row#119487L]
+:                             :                                      +- Relation [order_id#119482,line_no#119483,correct_discount_ghs#119484,reason#119485,raised_on#119486] csv
+:                             +- Project [order_id#118781, line_no#118782 AS line_no_int#119495, gross_ghs#118788, discount_ghs#118790 AS current_discount#119496, cast(null as string) AS current_reason#119497]
+:                                +- SubqueryAlias lake.curated.order_lines
+:                                   +- TableReference[order_id#118781, line_no#118782, customer_id#118783L, product_id#118784, category#118785, quantity#118786, unit_price_ghs#118787, gross_ghs#118788, discount_ghs_recorded#118789, discount_ghs#118790, net_revenue_ghs#118791, promo_code#118792, order_ts#118793, order_ts_recorded#118794, order_date#118795, clock_corrected#118796, channel#118797, city#118798, status#118799, status_is_final#118800, exported_at#118801, source_system#118802, source_file#118803] lake.curated.order_lines
++- MergeRows[__row_operation#119403, order_id#119404, line_no#119405, customer_id#119406L, product_id#119407, category#119408, quantity#119409, unit_price_ghs#119410, gross_ghs#119411, discount_ghs_recorded#119412, discount_ghs#119413, net_revenue_ghs#119414, promo_code#119415, order_ts#119416, order_ts_recorded#119417, order_date#119418, clock_corrected#119419, channel#119420, city#119421, status#119422, status_is_final#119423, exported_at#119424, source_system#119425, source_file#119426, _file#119427]
+   +- Join LeftOuter, ((order_id#119369 = order_id#118770) AND (line_no#119370 = line_no#119343)), leftHint=(strategy=no_broadcast_and_replication)
+      :- Project [order_id#119369, line_no#119370, customer_id#119371L, product_id#119372, category#119373, quantity#119374, unit_price_ghs#119375, gross_ghs#119376, discount_ghs_recorded#119377, discount_ghs#119378, net_revenue_ghs#119379, promo_code#119380, order_ts#119381, order_ts_recorded#119382, order_date#119383, clock_corrected#119384, channel#119385, city#119386, status#119387, status_is_final#119388, exported_at#119389, source_system#119390, source_file#119391, _file#119396, true AS __row_from_target#119399, ... 1 more fields]
+      :  +- RelationV2[order_id#119369, line_no#119370, customer_id#119371L, product_id#119372, category#119373, quantity#119374, unit_price_ghs#119375, gross_ghs#119376, discount_ghs_recorded#119377, discount_ghs#119378, net_revenue_ghs#119379, promo_code#119380, order_ts#119381, order_ts_recorded#119382, order_date#119383, clock_corrected#119384, channel#119385, city#119386, status#119387, status_is_final#119388, exported_at#119389, source_system#119390, source_file#119391, _file#119396] lake.curated.order_lines
+      +- Project [order_id#118770, line_no#119343, new_discount#119344, reason#118773, raised_on#119345, true AS __row_from_source#119401]
+         +- SubqueryAlias c
+            +- SubqueryAlias corrections_to_apply
+               +- View (`corrections_to_apply`, [order_id#118770, line_no#119343, new_discount#119344, reason#118773, raised_on#119345])
+                  +- Project [order_id#118770, line_no_int#118777 AS line_no#119343, discount#118778 AS new_discount#119344, reason#118773, raised_on_date#118779 AS raised_on#119345]
+                     +- Filter (outcome#118817 = applied)
+                        +- Project [order_id#118770, line_no_int#118777, line_no#118771, correct_discount_ghs#118772, reason#118773, raised_on#118774, file_row#118776L, discount#118778, raised_on_date#118779, valid#118780, amounts_for_line#118812, copy_no#118815, gross_ghs#118788, current_discount#118805, current_reason#118806, CASE WHEN NOT valid#118780 THEN invalid WHEN (amounts_for_line#118812 > 1) THEN conflicting WHEN (copy_no#118815 > 1) THEN duplicate_row WHEN isnull(gross_ghs#118788) THEN no_matching_line WHEN (discount#118778 > gross_ghs#118788) THEN above_line_value WHEN (discount#118778 = current_discount#118805) THEN already_applied ELSE applied END AS outcome#118817]
+                           +- Project [order_id#118770, line_no_int#118777, line_no#118771, correct_discount_ghs#118772, reason#118773, raised_on#118774, file_row#118776L, discount#118778, raised_on_date#118779, valid#118780, amounts_for_line#118812, copy_no#118815, gross_ghs#118788, current_discount#118805, current_reason#118806]
+                              +- Join LeftOuter, ((order_id#118770 = order_id#118781) AND (line_no_int#118777 = line_no_int#118804))
+                                 :- Project [order_id#118770, line_no#118771, correct_discount_ghs#118772, reason#118773, raised_on#118774, file_row#118776L, line_no_int#118777, discount#118778, raised_on_date#118779, valid#118780, amounts_for_line#118812, copy_no#118815]
+                                 :  +- Project [order_id#118770, line_no#118771, correct_discount_ghs#118772, reason#118773, raised_on#118774, file_row#118776L, line_no_int#118777, discount#118778, raised_on_date#118779, valid#118780, amounts_for_line#118812, copy_no#118815, copy_no#118815]
+                                 :     +- Window [row_number() windowspecdefinition(order_id#118770, line_no_int#118777, discount#118778, file_row#118776L ASC NULLS FIRST, specifiedwindowframe(RowFrame, unboundedpreceding$(), currentrow$())) AS copy_no#118815], [order_id#118770, line_no_int#118777, discount#118778], [file_row#118776L ASC NULLS FIRST]
+                                 :        +- Project [order_id#118770, line_no#118771, correct_discount_ghs#118772, reason#118773, raised_on#118774, file_row#118776L, line_no_int#118777, discount#118778, raised_on_date#118779, valid#118780, amounts_for_line#118812]
+                                 :           +- Project [order_id#118770, line_no#118771, correct_discount_ghs#118772, reason#118773, raised_on#118774, file_row#118776L, line_no_int#118777, discount#118778, raised_on_date#118779, valid#118780, amounts_for_line#118812]
+                                 :              +- Project [order_id#118770, line_no#118771, correct_discount_ghs#118772, reason#118773, raised_on#118774, file_row#118776L, line_no_int#118777, discount#118778, raised_on_date#118779, valid#118780, _we0#118814, size(_we0#118814, false) AS amounts_for_line#118812]
+                                 :                 +- Window [collect_set(discount#118778, 0, 0) windowspecdefinition(order_id#118770, line_no_int#118777, specifiedwindowframe(RowFrame, unboundedpreceding$(), unboundedfollowing$())) AS _we0#118814], [order_id#118770, line_no_int#118777]
+                                 :                    +- Project [order_id#118770, line_no#118771, correct_discount_ghs#118772, reason#118773, raised_on#118774, file_row#118776L, line_no_int#118777, discount#118778, raised_on_date#118779, valid#118780]
+                                 :                       +- Project [order_id#118770, line_no#118771, correct_discount_ghs#118772, reason#118773, raised_on#118774, file_row#118776L, line_no_int#118777, discount#118778, raised_on_date#118779, ((((RLIKE(order_id#118770, ^KK-\d+$) AND isnotnull(line_no_int#118777)) AND isnotnull(discount#118778)) AND (discount#118778 >= cast(cast(0 as decimal(1,0)) as decimal(12,2)))) AND isnotnull(raised_on_date#118779)) AS valid#118780]
+                                 :                          +- Project [order_id#118770, line_no#118771, correct_discount_ghs#118772, reason#118773, raised_on#118774, file_row#118776L, line_no_int#118777, discount#118778, to_date(raised_on#118774, Some(yyyy-MM-dd), Some(UTC), true) AS raised_on_date#118779]
+                                 :                             +- Project [order_id#118770, line_no#118771, correct_discount_ghs#118772, reason#118773, raised_on#118774, file_row#118776L, line_no_int#118777, try_cast(correct_discount_ghs#118772 as decimal(12,2)) AS discount#118778]
+                                 :                                +- Project [order_id#118770, line_no#118771, correct_discount_ghs#118772, reason#118773, raised_on#118774, file_row#118776L, try_cast(line_no#118771 as int) AS line_no_int#118777]
+                                 :                                   +- Project [order_id#118770, line_no#118771, correct_discount_ghs#118772, reason#118773, raised_on#118774, monotonically_increasing_id() AS file_row#118776L]
+                                 :                                      +- Relation [order_id#118770,line_no#118771,correct_discount_ghs#118772,reason#118773,raised_on#118774] csv
+                                 +- Project [order_id#118781, line_no#118782 AS line_no_int#118804, gross_ghs#118788, discount_ghs#118790 AS current_discount#118805, cast(null as string) AS current_reason#118806]
+                                    +- SubqueryAlias lake.curated.order_lines
+                                       +- SubqueryAlias lake.curated.order_lines
+                                          +- RelationV2[order_id#118781, line_no#118782, customer_id#118783L, product_id#118784, category#118785, quantity#118786, unit_price_ghs#118787, gross_ghs#118788, discount_ghs_recorded#118789, discount_ghs#118790, net_revenue_ghs#118791, promo_code#118792, order_ts#118793, order_ts_recorded#118794, order_date#118795, clock_corrected#118796, channel#118797, city#118798, status#118799, status_is_final#118800, exported_at#118801, source_system#118802, source_file#118803] lake.curated.order_lines
+
+
+2026-12-14 14:05:40,810 ERROR run 20261214T135648Z-all FAILED; see /home/jovyan/work/evidence/run_logs/20261214T135648Z-all.json
+2026-12-14 14:05:40,835 INFO Closing down clientserver connection
