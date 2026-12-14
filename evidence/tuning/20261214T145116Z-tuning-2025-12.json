@@ -1,0 +1,156 @@
+{
+  "run_id": "20261214T145116Z-tuning-2025-12",
+  "month": "2025-12",
+  "steps": [
+    {
+      "step": "spark_defaults",
+      "distribution": "hash",
+      "seconds": 122.2,
+      "rows_written": 6785351,
+      "write_stage": {
+        "stage_id": 26,
+        "name": "append at NativeMethodAccessorImpl.java:0",
+        "tasks": 4,
+        "median_task_ms": 1540,
+        "slowest_task_ms": 1542,
+        "shuffle_write_mib": 0.0,
+        "spill_mib": 0.0,
+        "input_mib": 0.0
+      },
+      "busiest_stage": {
+        "stage_id": 9,
+        "name": "count at NativeMethodAccessorImpl.java:0",
+        "tasks": 4,
+        "median_task_ms": 49992,
+        "slowest_task_ms": 52484,
+        "shuffle_write_mib": 0.0,
+        "spill_mib": 0.0,
+        "input_mib": 14.8
+      },
+      "spark_settings": {
+        "spark.sql.shuffle.partitions": "200",
+        "spark.sql.adaptive.enabled": "true"
+      }
+    },
+    {
+      "step": "adaptive_off",
+      "distribution": "hash",
+      "seconds": 100.2,
+      "rows_written": 6785351,
+      "write_stage": {
+        "stage_id": 39,
+        "name": "append at NativeMethodAccessorImpl.java:0",
+        "tasks": 4,
+        "median_task_ms": 251,
+        "slowest_task_ms": 256,
+        "shuffle_write_mib": 0.0,
+        "spill_mib": 0.0,
+        "input_mib": 0.0
+      },
+      "busiest_stage": {
+        "stage_id": 29,
+        "name": "count at NativeMethodAccessorImpl.java:0",
+        "tasks": 4,
+        "median_task_ms": 35447,
+        "slowest_task_ms": 37700,
+        "shuffle_write_mib": 0.0,
+        "spill_mib": 0.0,
+        "input_mib": 14.8
+      },
+      "spark_settings": {
+        "spark.sql.shuffle.partitions": "200",
+        "spark.sql.adaptive.enabled": "false"
+      }
+    },
+    {
+      "step": "shuffle_16",
+      "distribution": "hash",
+      "seconds": 92.2,
+      "rows_written": 6785351,
+      "write_stage": {
+        "stage_id": 59,
+        "name": "append at NativeMethodAccessorImpl.java:0",
+        "tasks": 4,
+        "median_task_ms": 261,
+        "slowest_task_ms": 308,
+        "shuffle_write_mib": 0.0,
+        "spill_mib": 0.0,
+        "input_mib": 0.0
+      },
+      "busiest_stage": {
+        "stage_id": 42,
+        "name": "count at NativeMethodAccessorImpl.java:0",
+        "tasks": 4,
+        "median_task_ms": 35792,
+        "slowest_task_ms": 38227,
+        "shuffle_write_mib": 0.0,
+        "spill_mib": 0.0,
+        "input_mib": 14.8
+      },
+      "spark_settings": {
+        "spark.sql.shuffle.partitions": "16",
+        "spark.sql.adaptive.enabled": "true"
+      }
+    },
+    {
+      "step": "distribution_none",
+      "distribution": "none",
+      "seconds": 86.3,
+      "rows_written": 6785351,
+      "write_stage": {
+        "stage_id": 76,
+        "name": "append at NativeMethodAccessorImpl.java:0",
+        "tasks": 4,
+        "median_task_ms": 206,
+        "slowest_task_ms": 210,
+        "shuffle_write_mib": 0.0,
+        "spill_mib": 0.0,
+        "input_mib": 0.0
+      },
+      "busiest_stage": {
+        "stage_id": 62,
+        "name": "count at NativeMethodAccessorImpl.java:0",
+        "tasks": 4,
+        "median_task_ms": 39254,
+        "slowest_task_ms": 41454,
+        "shuffle_write_mib": 0.0,
+        "spill_mib": 0.0,
+        "input_mib": 14.8
+      },
+      "spark_settings": {
+        "spark.sql.shuffle.partitions": "16",
+        "spark.sql.adaptive.enabled": "true"
+      }
+    },
+    {
+      "step": "distribution_range",
+      "distribution": "range",
+      "seconds": 101.0,
+      "rows_written": 6785351,
+      "write_stage": {
+        "stage_id": 98,
+        "name": "append at NativeMethodAccessorImpl.java:0",
+        "tasks": 4,
+        "median_task_ms": 172,
+        "slowest_task_ms": 172,
+        "shuffle_write_mib": 0.0,
+        "spill_mib": 0.0,
+        "input_mib": 0.0
+      },
+      "busiest_stage": {
+        "stage_id": 79,
+        "name": "count at NativeMethodAccessorImpl.java:0",
+        "tasks": 4,
+        "median_task_ms": 36670,
+        "slowest_task_ms": 39062,
+        "shuffle_write_mib": 0.0,
+        "spill_mib": 0.0,
+        "input_mib": 14.8
+      },
+      "spark_settings": {
+        "spark.sql.shuffle.partitions": "16",
+        "spark.sql.adaptive.enabled": "true"
+      }
+    }
+  ]
+}

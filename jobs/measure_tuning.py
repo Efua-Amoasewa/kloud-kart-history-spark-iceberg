@@ -1,0 +1,138 @@
+"""
+measure_tuning.py -- the before/after tuning steps in runtime_report.md.
+
+    spark-submit /home/jovyan/work/jobs/measure_tuning.py --month 2025-12
+
+Rebuilds one month of curated events under a sequence of configurations,
+changing one thing at a time, and records for each: wall time, and from the
+Spark UI's REST API the number of tasks in the write stage, the slowest and
+median task, shuffle written and spill. Those figures are what show *why* a
+configuration is faster (more tasks doing work in parallel, less spill),
+not just that it is.
+
+The month is rebuilt in place with the pipeline's own stage function, so the
+table ends up exactly as a normal run would leave it. December 2025 is the
+default because it is the busiest month (the run-up to Christmas).
+"""
+
+import argparse
+import datetime as dt
+import json
+import time
+import urllib.request
+from pathlib import Path
+
+import raw_sources
+import reference
+import settings
+import stages
+from runlog import RunLog, new_run_id, run_stage
+from spark_session import build_spark
+
+EVIDENCE_DIR = Path(settings.WORK_ROOT) / "evidence" / "tuning"
+
+# (step name, Spark settings, Iceberg write distribution for curated.events).
+# Each step changes one thing from the step before it.
+STEPS = [
+    ("spark_defaults", {"spark.sql.shuffle.partitions": "200",
+                        "spark.sql.adaptive.enabled": "true"}, "hash"),
+    ("adaptive_off", {"spark.sql.shuffle.partitions": "200",
+                      "spark.sql.adaptive.enabled": "false"}, "hash"),
+    ("shuffle_16", {"spark.sql.shuffle.partitions": "16",
+                    "spark.sql.adaptive.enabled": "true"}, "hash"),
+    ("distribution_none", {"spark.sql.shuffle.partitions": "16",
+                           "spark.sql.adaptive.enabled": "true"}, "none"),
+    ("distribution_range", {"spark.sql.shuffle.partitions": "16",
+                            "spark.sql.adaptive.enabled": "true"}, "range"),
+]
+
+
+def rest(spark, path):
+    base = spark.sparkContext.uiWebUrl.replace("0.0.0.0", "127.0.0.1")
+    app_id = spark.sparkContext.applicationId
+    return json.loads(urllib.request.urlopen(f"{base}/api/v1/applications/{app_id}{path}").read())
+
+
+def parse_ui_time(text):
+    """Spark UI timestamps look like 2026-12-14T14:51:30.123GMT; returns milliseconds."""
+    moment = dt.datetime.strptime(text.replace("GMT", ""), "%Y-%m-%dT%H:%M:%S.%f")
+    return moment.timestamp() * 1000
+
+
+def stage_ids(spark):
+    """Ids of stages that actually ran (skipped stages have no task data)."""
+    return {stage["stageId"] for stage in rest(spark, "/stages?status=complete")}
+
+
+def stage_report(spark, stage_id):
+    """Tasks, task-time spread, shuffle and spill of one completed stage."""
+    stage = rest(spark, f"/stages/{stage_id}")[0]
+    attempt = stage["attemptId"]
+    duration_ms = 0
+    if stage.get("completionTime") and stage.get("firstTaskLaunchedTime"):
+        duration_ms = (parse_ui_time(stage["completionTime"])
+                       - parse_ui_time(stage["firstTaskLaunchedTime"]))
+    summary = rest(spark, f"/stages/{stage_id}/{attempt}/taskSummary?quantiles=0.5,1.0")
+    run_times = summary.get("executorRunTime", [0, 0])
+    return {"stage_id": stage_id, "name": stage["name"][:60], "tasks": stage["numTasks"],
+            "duration_ms": duration_ms, "description": (stage.get("description") or "")[:80],
+            "median_task_ms": round(run_times[0]), "slowest_task_ms": round(run_times[1]),
+            "shuffle_write_mib": round(stage["shuffleWriteBytes"] / 2**20, 1),
+            "spill_mib": round(stage["diskBytesSpilled"] / 2**20, 1),
+            "input_mib": round(stage["inputBytes"] / 2**20, 1)}
+
+
+def run_step(spark, root, month, products, run_id, name, distribution):
+    """Rebuild the month's events under the current settings and measure it."""
+    spark.sql(f"ALTER TABLE {settings.EVENTS_TABLE} SET TBLPROPERTIES "
+              f"('write.distribution-mode' = '{distribution}')")
+    before = stage_ids(spark)
+    started = time.perf_counter()
+    counts = stages.build_month_events(spark, root, month, products, f"{run_id}-{name}")
+    seconds = time.perf_counter() - started
+    new_stages = sorted(stage_ids(spark) - before)
+    reports = [stage_report(spark, stage_id) for stage_id in new_stages]
+    return {"step": name, "distribution": distribution, "seconds": round(seconds, 1),
+            "rows_written": counts["written"], "stages": reports}
+
+
+def parse_args(argv=None):
+    parser = argparse.ArgumentParser(description="Before/after tuning on one month.")
+    parser.add_argument("--month", default="2025-12")
+    parser.add_argument("--dataset", default=settings.DEFAULT_DATASET)
+    parser.add_argument("--steps", nargs="*", default=None,
+                        help="run only these steps (default: all, in order)")
+    parser.add_argument("--quiet", action="store_true")
+    return parser.parse_args(argv)
+
+
+def run(args):
+    run_id = new_run_id(f"tuning-{args.month}")
+    run_log = RunLog(run_id, {"job": "measure_tuning", "dataset": args.dataset,
+                              "month": args.month}, quiet=args.quiet)
+    month = raw_sources.Month.parse(args.month)
+    results = {"run_id": run_id, "month": args.month, "steps": []}
+    try:
+        root = run_stage(run_log, "locate_dataset", raw_sources.dataset_root, args.dataset)
+        spark = run_stage(run_log, "start_spark", build_spark, f"kk-{run_id}", args.dataset)
+        products = reference.check_products(reference.read_products(spark, root)).cache()
+        chosen = [step for step in STEPS if args.steps is None or step[0] in args.steps]
+        for name, conf, distribution in chosen:
+            for key, value in conf.items():
+                spark.conf.set(key, value)
+            outcome = run_stage(run_log, f"step_{name}", run_step, spark, root, month,
+                                products, run_id, name, distribution)
+            outcome["spark_settings"] = conf
+            results["steps"].append(outcome)
+    except Exception:
+        run_log.finish("failed")
+        raise
+    EVIDENCE_DIR.mkdir(parents=True, exist_ok=True)
+    (EVIDENCE_DIR / f"{run_id}.json").write_text(json.dumps(results, indent=2),
+                                                 encoding="utf-8")
+    run_log.finish("succeeded")
+    return results
+
+
+if __name__ == "__main__":
+    run(parse_args())
