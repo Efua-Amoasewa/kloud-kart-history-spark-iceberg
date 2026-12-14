@@ -1,0 +1,137 @@
+"""
+runlog.py -- how every job records what it did.
+
+Each job run writes two files to evidence/run_logs/:
+    <run_id>.log   everything the job printed, with timestamps
+    <run_id>.json  status, each stage's timing and counts, errors, and the
+                   machine and software it ran on
+
+A stage that fails is recorded with its error and re-raised with its name
+attached, so neither the log nor the console can hide where a run stopped.
+"""
+
+import datetime as dt
+import json
+import logging
+import os
+import platform
+import sys
+import time
+import traceback
+from pathlib import Path
+
+import pyspark
+
+import settings
+
+
+class StageError(RuntimeError):
+    """A stage failed; the message starts with the stage's name."""
+
+
+def utc_now():
+    return dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")
+
+
+def new_run_id(label):
+    """Sortable, unique per second: 20261214T151500Z-all."""
+    return dt.datetime.now(dt.timezone.utc).strftime("%Y%m%dT%H%M%SZ") + f"-{label}"
+
+
+def cpu_model():
+    """The CPU model as Linux reports it inside the container."""
+    try:
+        with open("/proc/cpuinfo", encoding="utf-8") as cpuinfo:
+            for line in cpuinfo:
+                if line.startswith("model name"):
+                    return line.split(":", 1)[1].strip()
+    except OSError:
+        pass
+    return platform.processor() or platform.machine()
+
+
+def environment():
+    """Machine and software facts recorded with every run's timings."""
+    return {
+        "python": platform.python_version(),
+        "pyspark": pyspark.__version__,
+        "os": platform.platform(),
+        "cpu_model": cpu_model(),
+        "cpus_visible": os.cpu_count(),
+        "spark_master": settings.SPARK_MASTER,
+        "shuffle_partitions": settings.SHUFFLE_PARTITIONS,
+        "adaptive_execution": settings.ADAPTIVE_EXECUTION,
+    }
+
+
+class RunLog:
+    """Collects stage results and rewrites the JSON file after every stage."""
+
+    def __init__(self, run_id, details, log_dir=settings.RUN_LOG_DIR, quiet=False):
+        log_dir = Path(log_dir)
+        log_dir.mkdir(parents=True, exist_ok=True)
+        self.json_path = log_dir / f"{run_id}.json"
+        self.logger = configure_logging(log_dir / f"{run_id}.log", quiet, run_id)
+        self.record = {"run_id": run_id, "command": " ".join(sys.argv),
+                       "cohort": settings.COHORT, **details,
+                       "started_at": utc_now(), "finished_at": None, "status": "running",
+                       "environment": environment(), "stages": []}
+        self.save()
+
+    def add_stage(self, name, seconds, counts, status, error=None):
+        entry = {"stage": name, "seconds": round(seconds, 1), "status": status,
+                 "counts": counts}
+        if error:
+            entry["error"] = error
+        self.record["stages"].append(entry)
+        self.save()
+
+    def finish(self, status):
+        self.record["status"] = status
+        self.record["finished_at"] = utc_now()
+        self.save()
+
+    def total_seconds(self):
+        return sum(stage["seconds"] for stage in self.record["stages"])
+
+    def save(self):
+        self.json_path.write_text(json.dumps(self.record, indent=2, default=str),
+                                  encoding="utf-8")
+
+
+def configure_logging(log_path, quiet, run_id):
+    """Log to the run's .log file always, and to the console unless quiet."""
+    handlers = [logging.FileHandler(log_path, encoding="utf-8")]
+    if not quiet:
+        handlers.append(logging.StreamHandler(sys.stdout))
+    logging.basicConfig(level=logging.INFO, handlers=handlers, force=True,
+                        format="%(asctime)s %(levelname)s %(message)s")
+    return logging.getLogger(run_id)
+
+
+def run_stage(run_log, name, function, *args):
+    """
+    Run one stage: time it, log its counts, and on failure record the error
+    and re-raise it with the stage's name attached. Returns the stage's result.
+
+    A stage may return a dict of counts, or a (value, counts) tuple when the
+    next stage needs the value.
+    """
+    logger = run_log.logger
+    logger.info("stage %s: started", name)
+    started = time.perf_counter()
+    try:
+        result = function(*args)
+    except Exception as error:
+        seconds = time.perf_counter() - started
+        run_log.add_stage(name, seconds, {}, "failed",
+                          error=f"{type(error).__name__}: {error}")
+        logger.error("stage %s: FAILED after %.1fs\n%s", name, seconds, traceback.format_exc())
+        raise StageError(f"stage '{name}' failed: {error}") from error
+    seconds = time.perf_counter() - started
+    counts = result[1] if isinstance(result, tuple) else result
+    if not isinstance(counts, dict):
+        counts = {}   # the stage returned a value (a session, a path), not counts
+    run_log.add_stage(name, seconds, counts, "ok")
+    logger.info("stage %s: ok in %.1fs %s", name, seconds, counts or "")
+    return result
