@@ -5,15 +5,14 @@ Built-in Spark functions only (no Python UDFs on the hot path). Each step is
 a named function so the orchestrator, the tests and a reader can follow the
 same order:
 
-    read_legacy / read_platform  ->  unify  ->  label_problems
-        ->  split valid / quarantined  ->  drop_exact_resends
+    read_legacy / read_platform  ->  unify  ->  add_category  ->  label_problems
+        ->  split valid / quarantined  ->  repeated_event_ids / drop_exact_resends
 
 Every row that does not reach the curated table leaves with a reason
 (quarantine) or is counted as a duplicate, so the reconciliation can account
 for every raw row.
 """
 
-from pyspark.sql import Window
 from pyspark.sql import functions as F
 
 import schemas
@@ -135,19 +134,35 @@ def in_window(events, start_day, end_day):
                          & (F.col("event_ts") < F.lit(end_day).cast("timestamp")))
 
 
-def drop_exact_resends(events):
+def repeated_event_ids(events):
+    """
+    Event ids that occur more than once, with the file whose copy is kept
+    (the earliest, so reruns are deterministic) and how many copies go.
+
+    Only the id and file name are shuffled, not whole rows, and the result
+    is small (thousands of ids in the cohort's history), so it is broadcast.
+    """
+    return (events.groupBy("event_id")
+            .agg(F.count(F.lit(1)).alias("copies"),
+                 F.min("source_file").alias("kept_file"))
+            .filter(F.col("copies") > 1))
+
+
+def drop_exact_resends(events, repeated):
     """
     Keep one row per event_id.
 
     The platform re-sent three days of February 2026 in a later folder
-    (data_findings.md F-01). Copies are identical, so which one is kept does
-    not change any value; the earliest source file is kept so reruns are
-    deterministic.
+    (data_findings.md F-01). Copies are identical except for the file they
+    came from, so keeping the copy from the earliest file changes no value.
+    `repeated` comes from repeated_event_ids(); rows whose id is not in it
+    pass straight through.
     """
-    first_copy = Window.partitionBy("event_id").orderBy("source_file")
-    return (events.withColumn("copy_no", F.row_number().over(first_copy))
-            .filter(F.col("copy_no") == 1)
-            .drop("copy_no"))
+    keep = F.col("kept_file").isNull() | (F.col("source_file") == F.col("kept_file"))
+    return (events.join(F.broadcast(repeated.select("event_id", "kept_file")),
+                        on="event_id", how="left")
+            .filter(keep)
+            .drop("kept_file"))
 
 
 def curated_columns(events):
