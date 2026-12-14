@@ -1,0 +1,15 @@
+event_date,copies,distinct_contents,folders,count
+2026-02-09,2,1,ingest_date=2026-02-12 + ingest_date=2026-02-16,1
+2026-02-09,2,1,ingest_date=2026-02-10 + ingest_date=2026-02-16,1
+2026-02-10,2,1,ingest_date=2026-02-11 + ingest_date=2026-02-16,283
+2026-02-10,2,1,ingest_date=2026-02-12 + ingest_date=2026-02-16,33
+2026-02-10,2,1,ingest_date=2026-02-13 + ingest_date=2026-02-16,6
+2026-02-10,2,1,ingest_date=2026-02-10 + ingest_date=2026-02-16,2085
+2026-02-11,2,1,ingest_date=2026-02-11 + ingest_date=2026-02-16,2571
+2026-02-11,2,1,ingest_date=2026-02-14 + ingest_date=2026-02-16,11
+2026-02-11,2,1,ingest_date=2026-02-12 + ingest_date=2026-02-16,258
+2026-02-11,2,1,ingest_date=2026-02-13 + ingest_date=2026-02-16,44
+2026-02-12,2,1,ingest_date=2026-02-12 + ingest_date=2026-02-16,2603
+2026-02-12,2,1,ingest_date=2026-02-15 + ingest_date=2026-02-16,9
+2026-02-12,2,1,ingest_date=2026-02-13 + ingest_date=2026-02-16,284
+2026-02-12,2,1,ingest_date=2026-02-14 + ingest_date=2026-02-16,53
