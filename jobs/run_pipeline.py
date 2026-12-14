@@ -1,0 +1,99 @@
+"""
+run_pipeline.py -- build Kloud Kart's curated history, all of it or one month.
+
+    # full rebuild of the two-year history
+    spark-submit /home/jovyan/work/jobs/run_pipeline.py --all
+
+    # reprocess one month only; every other month is left untouched
+    spark-submit /home/jovyan/work/jobs/run_pipeline.py --month 2026-02
+
+    # the same against the small development copy
+    spark-submit /home/jovyan/work/jobs/run_pipeline.py --all --dataset dev
+
+Stages run in a fixed order, each timed and logged by runlog.run_stage, so the
+run log in evidence/run_logs/ always says how far a run got. A full rebuild
+processes the months one by one with exactly the code a single-month run
+uses, so reprocessing a month cannot drift from a rebuild
+(decisions/ADR-001-processing-engine-and-run-shape.md).
+"""
+
+import argparse
+
+import raw_sources
+import settings
+import stages
+from runlog import RunLog, new_run_id, run_stage
+from spark_session import build_spark
+
+
+def parse_args(argv=None):
+    parser = argparse.ArgumentParser(
+        description="Build the curated Kloud Kart history (all months, or one).")
+    which = parser.add_mutually_exclusive_group(required=True)
+    which.add_argument("--all", action="store_true", help="rebuild the whole history")
+    which.add_argument("--month", help="reprocess one month only, e.g. 2026-02")
+    parser.add_argument("--dataset", default=settings.DEFAULT_DATASET,
+                        help="generated dataset folder under /home/jovyan/data "
+                             "(history or dev)")
+    parser.add_argument("--quiet", action="store_true",
+                        help="write progress to the run log only, not the console")
+    return parser.parse_args(argv)
+
+
+def months_to_build(args):
+    """Every history month for --all, or the one month asked for."""
+    if args.all:
+        return raw_sources.history_months()
+    month = raw_sources.Month.parse(args.month)
+    history_starts = [m.first_day for m in raw_sources.history_months()]
+    if month.first_day not in history_starts:
+        raise ValueError(f"{args.month} is outside the history "
+                         f"({settings.HISTORY_START} to {settings.HISTORY_END})")
+    return [month]
+
+
+def build_months(run_log, spark, root, months, products, run_id):
+    """Events then order lines, month by month (one atomic commit each)."""
+    for month in months:
+        run_stage(run_log, f"events_{month}", stages.build_month_events,
+                  spark, root, month, products, run_id)
+        run_stage(run_log, f"order_lines_{month}", stages.build_month_order_lines,
+                  spark, root, month, products, run_id)
+
+
+def run(args):
+    label = "all" if args.all else f"month-{args.month}"
+    run_id = new_run_id(label)
+    run_log = RunLog(run_id, {"job": "run_pipeline", "dataset": args.dataset,
+                              "mode": label}, quiet=args.quiet)
+    run_log.logger.info("run %s started: dataset=%s cohort=%s",
+                        run_id, args.dataset, settings.COHORT)
+    try:
+        months = run_stage(run_log, "plan", months_to_build, args)
+        root = run_stage(run_log, "locate_dataset", raw_sources.dataset_root, args.dataset)
+        run_stage(run_log, "check_raw_contracts", stages.check_raw_contracts, root, months)
+        spark = run_stage(run_log, "start_spark", build_spark, f"kk-{run_id}")
+        run_stage(run_log, "create_tables", stages.create_tables, spark)
+        products, _ = run_stage(run_log, "load_reference", stages.load_reference,
+                                spark, root, run_id)
+        build_months(run_log, spark, root, months, products, run_id)
+        if args.all:
+            run_stage(run_log, "quarantine_outside_history", stages.quarantine_outside_history,
+                      spark, root, products, run_id)
+            run_stage(run_log, "reconcile_totals", stages.reconcile_totals, spark, root)
+        run_stage(run_log, "apply_finance_corrections", stages.apply_finance_corrections,
+                  spark, root, run_id)
+        run_stage(run_log, "hourly_activity", stages.build_hourly_activity, spark, months)
+        run_stage(run_log, "promo_performance", stages.build_promo_performance, spark)
+    except Exception:
+        run_log.finish("failed")
+        run_log.logger.error("run %s FAILED; see %s", run_id, run_log.json_path)
+        raise
+    run_log.finish("succeeded")
+    run_log.logger.info("run %s succeeded in %.1fs; log %s",
+                        run_id, run_log.total_seconds(), run_log.json_path)
+    return run_log.record
+
+
+if __name__ == "__main__":
+    run(parse_args())
