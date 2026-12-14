@@ -1,0 +1,197 @@
+"""
+measure_layout.py -- file-layout experiments behind ADR-002 and runtime_report.md.
+
+    spark-submit /home/jovyan/work/jobs/measure_layout.py
+
+Copies the last three months of curated events (the window Adwoa now asks
+about) into experiment tables that differ in one layout choice at a time:
+partitioning, sort order and compression. For each it records what it costs
+to write and what Adwoa's two typical questions cost to read. Bytes and files
+read come from Iceberg's own scan metrics in the Spark UI, so the "bytes
+scanned" figures are measured, not estimated.
+
+It also times reading one month of the raw export as delivered (thousands of
+tiny micro-batch files) against the same rows after compaction.
+
+Experiment tables live in lake.experiments and are dropped at the end;
+results go to evidence/layout/<run_id>.json.
+"""
+
+import argparse
+import json
+import time
+import urllib.request
+from pathlib import Path
+
+from pyspark.sql import functions as F
+
+import raw_sources
+import settings
+import transform_events
+from runlog import RunLog, new_run_id, run_stage
+from spark_session import build_spark
+
+EXPERIMENT_NS = f"{settings.CATALOG}.experiments"
+EVIDENCE_DIR = Path(settings.WORK_ROOT) / "evidence" / "layout"
+WINDOW_START = "2026-07-01"          # the last 90 days of the history
+WINDOW_END = "2026-10-01"
+QUERY_REPEATS = 3                    # median of 3 warm runs is reported
+
+# One row per variant: (name, partition clause, write order, compression).
+VARIANTS = [
+    ("unpartitioned", "", None, "zstd"),
+    ("by_month", "PARTITIONED BY (months(event_ts))", None, "zstd"),
+    ("by_month_category_sorted", "PARTITIONED BY (months(event_ts), category)",
+     "event_ts", "zstd"),
+    ("by_day", "PARTITIONED BY (days(event_ts))", None, "zstd"),
+    ("by_month_snappy", "PARTITIONED BY (months(event_ts))", None, "snappy"),
+    ("by_month_gzip", "PARTITIONED BY (months(event_ts))", None, "gzip"),
+]
+
+# Adwoa's typical new question: one category, every day of the last 90 days.
+DAILY_CATEGORY_QUERY = """
+    SELECT event_date, COUNT_IF(event_type = 'view') AS views,
+           COUNT_IF(event_type = 'cart_add') AS cart_adds,
+           COUNT_IF(event_type = 'purchase') AS purchases
+    FROM {table}
+    WHERE event_ts >= TIMESTAMP '2026-07-02' AND event_ts < TIMESTAMP '2026-09-30'
+      AND category = 'Fashion'
+    GROUP BY event_date
+"""
+
+# The promotion question: two hours, every category.
+PROMO_WINDOW_QUERY = """
+    SELECT category, COUNT(*) AS events FROM {table}
+    WHERE event_ts >= TIMESTAMP '2026-09-15 19:00:00'
+      AND event_ts <  TIMESTAMP '2026-09-15 21:00:00'
+    GROUP BY category
+"""
+
+
+def ui_url(spark):
+    return spark.sparkContext.uiWebUrl.replace("0.0.0.0", "127.0.0.1")
+
+
+def last_scan_metrics(spark):
+    """
+    Iceberg scan metrics of the most recent SQL execution, from the Spark UI's
+    REST API: bytes and files the query actually read.
+    """
+    app_id = spark.sparkContext.applicationId
+    url = f"{ui_url(spark)}/api/v1/applications/{app_id}/sql?details=true&length=1&offset=0"
+    executions = json.loads(urllib.request.urlopen(url).read())
+    latest = max(executions, key=lambda execution: execution["id"])
+    wanted = {"total file size (bytes)": "bytes_read", "result data files": "files_read",
+              "skipped data files": "files_skipped"}
+    found = {}
+    for node in latest.get("nodes", []):
+        for metric in node.get("metrics", []):
+            if metric["name"] in wanted:
+                found[wanted[metric["name"]]] = metric["value"]
+    return found
+
+
+def timed_query(spark, sql):
+    """Median wall time of QUERY_REPEATS runs, plus the scan metrics of the last one."""
+    seconds = []
+    for _ in range(QUERY_REPEATS):
+        started = time.perf_counter()
+        spark.sql(sql).collect()
+        seconds.append(time.perf_counter() - started)
+    seconds.sort()
+    return {"median_seconds": round(seconds[len(seconds) // 2], 2),
+            "runs_seconds": [round(value, 2) for value in seconds],
+            **last_scan_metrics(spark)}
+
+
+def table_files(spark, table):
+    row = spark.sql(f"SELECT COUNT(*) AS files, SUM(file_size_in_bytes) AS bytes "
+                    f"FROM {table}.files").first()
+    return {"data_files": int(row["files"]), "bytes": int(row["bytes"] or 0)}
+
+
+def build_variant(spark, source, name, partition_clause, write_order, compression):
+    """Write the window into one experiment table and measure the write and two reads."""
+    table = f"{EXPERIMENT_NS}.events_{name}"
+    spark.sql(f"DROP TABLE IF EXISTS {table} PURGE")
+    spark.sql(f"""CREATE TABLE {table} USING iceberg {partition_clause}
+                  TBLPROPERTIES ('format-version'='2',
+                                 'write.parquet.compression-codec'='{compression}',
+                                 'write.target-file-size-bytes'='{settings.TARGET_FILE_SIZE_BYTES}')
+                  AS SELECT * FROM {source} WHERE 1 = 0""")
+    if write_order:
+        spark.sql(f"ALTER TABLE {table} WRITE ORDERED BY {write_order}")
+    rows = spark.table(source).filter(
+        (F.col("event_ts") >= F.lit(WINDOW_START).cast("timestamp"))
+        & (F.col("event_ts") < F.lit(WINDOW_END).cast("timestamp")))
+    started = time.perf_counter()
+    rows.writeTo(table).append()
+    write_seconds = round(time.perf_counter() - started, 1)
+    result = {"variant": name, "partitioning": partition_clause or "none",
+              "write_order": write_order, "compression": compression,
+              "write_seconds": write_seconds, **table_files(spark, table),
+              "daily_category_query": timed_query(spark, DAILY_CATEGORY_QUERY.format(table=table)),
+              "promo_window_query": timed_query(spark, PROMO_WINDOW_QUERY.format(table=table))}
+    spark.sql(f"DROP TABLE IF EXISTS {table} PURGE")
+    return result
+
+
+def raw_small_files(spark, dataset):
+    """
+    One micro-batch month of raw clickstream (as exported) read twice: from
+    its thousands of small files, then from a compacted copy of the same rows.
+    """
+    root = raw_sources.dataset_root(dataset)
+    month = raw_sources.Month.parse("2025-08")
+    files = raw_sources.platform_event_files(root, month)
+    started = time.perf_counter()
+    raw_rows = transform_events.read_platform(spark, files).count()
+    raw_seconds = time.perf_counter() - started
+    compacted = f"{EXPERIMENT_NS}.raw_compacted"
+    spark.sql(f"DROP TABLE IF EXISTS {compacted} PURGE")
+    transform_events.read_platform(spark, files).writeTo(compacted).using("iceberg").create()
+    started = time.perf_counter()
+    compacted_rows = spark.table(compacted).count()
+    compacted_seconds = time.perf_counter() - started
+    result = {"month": str(month), "raw_files": len(files), "raw_rows": raw_rows,
+              "raw_count_seconds": round(raw_seconds, 1),
+              "compacted": table_files(spark, compacted), "compacted_rows": compacted_rows,
+              "compacted_count_seconds": round(compacted_seconds, 1)}
+    spark.sql(f"DROP TABLE IF EXISTS {compacted} PURGE")
+    return result
+
+
+def parse_args(argv=None):
+    parser = argparse.ArgumentParser(description="File layout experiments.")
+    parser.add_argument("--dataset", default=settings.DEFAULT_DATASET)
+    parser.add_argument("--quiet", action="store_true")
+    return parser.parse_args(argv)
+
+
+def run(args):
+    run_id = new_run_id("layout")
+    run_log = RunLog(run_id, {"job": "measure_layout", "dataset": args.dataset},
+                     quiet=args.quiet)
+    results = {"run_id": run_id, "window": [WINDOW_START, WINDOW_END], "variants": []}
+    try:
+        spark = run_stage(run_log, "start_spark", build_spark, f"kk-{run_id}", args.dataset)
+        spark.sql(f"CREATE NAMESPACE IF NOT EXISTS {EXPERIMENT_NS}")
+        for name, partition_clause, write_order, compression in VARIANTS:
+            outcome = run_stage(run_log, f"variant_{name}", build_variant, spark,
+                                settings.EVENTS_TABLE, name, partition_clause,
+                                write_order, compression)
+            results["variants"].append(outcome)
+        results["raw_small_files"] = run_stage(run_log, "raw_small_files", raw_small_files,
+                                               spark, args.dataset)
+    except Exception:
+        run_log.finish("failed")
+        raise
+    EVIDENCE_DIR.mkdir(parents=True, exist_ok=True)
+    (EVIDENCE_DIR / f"{run_id}.json").write_text(json.dumps(results, indent=2),
+                                                 encoding="utf-8")
+    run_log.finish("succeeded")
+    return results
+
+
+if __name__ == "__main__":
+    run(parse_args())
