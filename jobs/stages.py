@@ -74,13 +74,23 @@ def check_balance(source, period, counts, removed_keys):
 
 
 # ------------------------------------------------------------------- stages
-def check_raw_contracts(root, months):
-    """Footer check of every raw file the run will read (stops on any mismatch)."""
-    legacy_events, platform_events = [], []
-    for month in months:
-        legacy_events += raw_sources.legacy_event_files(root, month)
-        platform_events += raw_sources.platform_event_files(root, month)
-    legacy_orders, platform_orders = raw_sources.order_export_folders(root, months[0])
+def check_raw_contracts(root, months, every_file):
+    """
+    Footer check of every raw file the run will read (stops on any mismatch).
+
+    every_file=True (full rebuilds) checks every file in the export, including
+    folders no month reads, such as arrivals from before the history starts.
+    """
+    if every_file:
+        legacy_events = raw_sources.legacy_event_files(root)
+        platform_events = raw_sources.platform_event_files(root)
+        legacy_orders, platform_orders = raw_sources.order_export_folders(root)
+    else:
+        legacy_events, platform_events = [], []
+        for month in months:
+            legacy_events += raw_sources.legacy_event_files(root, month)
+            platform_events += raw_sources.platform_event_files(root, month)
+        legacy_orders, platform_orders = raw_sources.order_export_folders(root, months[0])
     checked = contracts.check_parquet_files(sorted(set(legacy_events)),
                                             schemas.LEGACY_EVENTS_SCHEMA,
                                             "legacy clickstream")

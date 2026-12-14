@@ -37,7 +37,21 @@ def parse_args(argv=None):
                              "(history or dev)")
     parser.add_argument("--quiet", action="store_true",
                         help="write progress to the run log only, not the console")
+    parser.add_argument("--spark-conf", action="append", default=[], metavar="KEY=VALUE",
+                        help="override one Spark setting for this run (measurement "
+                             "runs only; recorded in the run log)")
     return parser.parse_args(argv)
+
+
+def spark_overrides(pairs):
+    """['spark.sql.shuffle.partitions=200'] -> {'spark.sql.shuffle.partitions': '200'}."""
+    overrides = {}
+    for pair in pairs:
+        key, separator, value = pair.partition("=")
+        if not separator or not key.startswith("spark."):
+            raise ValueError(f"--spark-conf needs spark.key=value, got {pair!r}")
+        overrides[key] = value
+    return overrides
 
 
 def months_to_build(args):
@@ -64,15 +78,18 @@ def build_months(run_log, spark, root, months, products, run_id):
 def run(args):
     label = "all" if args.all else f"month-{args.month}"
     run_id = new_run_id(label)
+    overrides = spark_overrides(args.spark_conf)
     run_log = RunLog(run_id, {"job": "run_pipeline", "dataset": args.dataset,
-                              "mode": label}, quiet=args.quiet)
+                              "mode": label, "spark_overrides": overrides},
+                     quiet=args.quiet)
     run_log.logger.info("run %s started: dataset=%s cohort=%s",
                         run_id, args.dataset, settings.COHORT)
     try:
         months = run_stage(run_log, "plan", months_to_build, args)
         root = run_stage(run_log, "locate_dataset", raw_sources.dataset_root, args.dataset)
-        run_stage(run_log, "check_raw_contracts", stages.check_raw_contracts, root, months)
-        spark = run_stage(run_log, "start_spark", build_spark, f"kk-{run_id}")
+        run_stage(run_log, "check_raw_contracts", stages.check_raw_contracts, root, months,
+                  args.all)
+        spark = run_stage(run_log, "start_spark", build_spark, f"kk-{run_id}", overrides)
         run_stage(run_log, "create_tables", stages.create_tables, spark)
         products, _ = run_stage(run_log, "load_reference", stages.load_reference,
                                 spark, root, run_id)
