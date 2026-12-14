@@ -44,6 +44,16 @@ STEPS = [
                            "spark.sql.adaptive.enabled": "true"}, "none"),
     ("distribution_range", {"spark.sql.shuffle.partitions": "16",
                             "spark.sql.adaptive.enabled": "true"}, "range"),
+    # After the code changes (no full-row shuffle), the write runs as one task
+    # per input split: 128 MB splits gave 5 tasks on 4 CPUs. Smaller splits:
+    ("split_128m", {"spark.sql.shuffle.partitions": "16",
+                    "spark.sql.files.maxPartitionBytes": "128m"}, "none"),
+    ("split_64m", {"spark.sql.shuffle.partitions": "16",
+                   "spark.sql.files.maxPartitionBytes": "64m"}, "none"),
+    ("split_32m", {"spark.sql.shuffle.partitions": "16",
+                   "spark.sql.files.maxPartitionBytes": "32m"}, "none"),
+    ("split_16m", {"spark.sql.shuffle.partitions": "16",
+                   "spark.sql.files.maxPartitionBytes": "16m"}, "none"),
 ]
 
 
@@ -88,7 +98,7 @@ def run_step(spark, root, month, products, run_id, name, distribution):
               f"('write.distribution-mode' = '{distribution}')")
     before = stage_ids(spark)
     started = time.perf_counter()
-    counts = stages.build_month_events(spark, root, month, products, f"{run_id}-{name}")
+    counts = stages.build_period_events(spark, root, month, products, f"{run_id}-{name}")
     seconds = time.perf_counter() - started
     new_stages = sorted(stage_ids(spark) - before)
     reports = [stage_report(spark, stage_id) for stage_id in new_stages]
@@ -116,7 +126,10 @@ def run(args):
         root = run_stage(run_log, "locate_dataset", raw_sources.dataset_root, args.dataset)
         spark = run_stage(run_log, "start_spark", build_spark, f"kk-{run_id}", args.dataset)
         products = reference.check_products(reference.read_products(spark, root)).cache()
-        chosen = [step for step in STEPS if args.steps is None or step[0] in args.steps]
+        # Steps run in the order given on the command line (repeats allowed, so
+        # a warm repeat of the first step can be timed); default: STEPS order.
+        by_name = {step[0]: step for step in STEPS}
+        chosen = STEPS if args.steps is None else [by_name[name] for name in args.steps]
         for name, conf, distribution in chosen:
             for key, value in conf.items():
                 spark.conf.set(key, value)
