@@ -1,0 +1,114 @@
+"""
+settings.py -- every setting the pipeline uses, in one place.
+
+Nothing else in jobs/ defines a path, a table name, a tuning value or a
+business rule. Change a value here and every stage picks it up. Values that
+come from the environment (the cohort) are read from .env through Docker
+Compose, never written in this file.
+"""
+
+import datetime as dt
+import os
+
+# --------------------------------------------------------------------- inputs
+# The generator writes one dataset per folder under DATA_ROOT. "history" is the
+# full two-year export; "dev" is the 1/50th copy used while developing.
+DATA_ROOT = "/home/jovyan/data"
+DEFAULT_DATASET = "history"
+COHORT = os.environ.get("COHORT", "")
+
+# Sub-folders the generator writes inside a dataset folder.
+CLICKSTREAM_DIR = "clickstream"
+ORDERS_DIR = "orders"
+PRODUCTS_FILE = "reference/products.parquet"
+PROMOTIONS_FILE = "reference/promotions.csv"
+CORRECTIONS_FILE = "corrections/finance_corrections.csv"
+
+# -------------------------------------------------------------------- outputs
+# Everything Adwoa queries lives in the Iceberg catalog "lake" (spark-defaults.conf).
+CATALOG = "lake"
+CURATED_NS = f"{CATALOG}.curated"
+AUDIT_NS = f"{CATALOG}.audit"
+MARTS_NS = f"{CATALOG}.marts"
+
+EVENTS_TABLE = f"{CURATED_NS}.events"
+ORDER_LINES_TABLE = f"{CURATED_NS}.order_lines"
+PRODUCTS_TABLE = f"{CURATED_NS}.products"
+PROMOTIONS_TABLE = f"{CURATED_NS}.promotions"
+RECONCILIATION_TABLE = f"{AUDIT_NS}.row_reconciliation"
+QUARANTINE_TABLE = f"{AUDIT_NS}.quarantine"
+CORRECTIONS_LOG_TABLE = f"{AUDIT_NS}.corrections_log"
+HOURLY_ACTIVITY_TABLE = f"{MARTS_NS}.hourly_activity"
+PROMO_PERFORMANCE_TABLE = f"{MARTS_NS}.promo_performance"
+
+# Local folders inside this repository (mounted at /home/jovyan/work).
+WORK_ROOT = "/home/jovyan/work"
+RUN_LOG_DIR = f"{WORK_ROOT}/evidence/run_logs"
+
+# ------------------------------------------------------------ history calendar
+# The brief's history window, inclusive at both ends.
+HISTORY_START = dt.date(2024, 10, 1)
+HISTORY_END = dt.date(2026, 9, 30)
+
+# Events reach the export days after they happen (late arrivals). A month's
+# events are read from its own export folders plus this many days of the next
+# month. data_findings.md (F-06) shows the measured maximum lag; this value
+# keeps a margin above it.
+LATE_ARRIVAL_DAYS = 7
+
+# Order exports switched to the platform's layout (customer_id as "C0001234")
+# from this export date on (data_findings.md).
+PLATFORM_ORDER_EXPORTS_FROM = dt.date(2025, 8, 2)
+
+# All timestamps are stored in UTC. Ghana's local time is UTC+0 with no
+# daylight saving, so "local" promotion times equal UTC times.
+SESSION_TIME_ZONE = "UTC"
+
+# ------------------------------------------------------------ business rules
+# The storefront platform changed in mid-2025 and renamed event types. Both
+# vocabularies map onto one curated vocabulary (left: as exported).
+EVENT_TYPE_MAP = {
+    "page_view": "view",
+    "view": "view",
+    "search": "search",
+    "cart_add": "cart_add",
+    "add_to_cart": "cart_add",
+    "wishlist": "wishlist",
+    "purchase": "purchase",
+}
+
+# Order statuses the exports use. Lines with any other value are quarantined.
+KNOWN_ORDER_STATUSES = ("delivered", "cancelled", "returned", "pending")
+
+# Lines that count towards revenue. Cancelled and returned lines did not keep
+# the money; pending lines are counted but flagged (see ADR-003).
+REVENUE_STATUSES = ("delivered", "pending")
+
+# The payment gateway stamped app orders one hour late for part of the history
+# (data_findings.md F-03). The window below is the one measured from the data.
+GATEWAY_SHIFT_CHANNEL = "app"
+GATEWAY_SHIFT_SECONDS = 3600
+GATEWAY_SHIFT_FROM = dt.date(2025, 3, 1)
+GATEWAY_SHIFT_UNTIL = dt.date(2026, 4, 30)
+
+# Plausible ranges. Values outside them are quarantined with a reason, never
+# silently dropped or clipped.
+MIN_QUANTITY = 1
+MAX_QUANTITY = 500                  # the largest reseller orders are 200 units
+MAX_UNIT_PRICE_GHS = 20_000         # dearest catalogue item is under GH₵10,000
+MIN_CUSTOMER_ID = 1
+MAX_CUSTOMER_ID = 999_999           # ids are 7 digits in the platform exports
+
+# Comparable ordinary days for a promotion's baseline: the same weekday and the
+# same clock window, this many weeks before and after the promotion.
+BASELINE_WEEKS_EACH_SIDE = 4
+
+# ------------------------------------------------------------- Spark tuning
+# Starting values. runtime_report.md records the before/after measurements
+# that settle each one; the comments are updated to the measured result.
+SPARK_MASTER = "local[4]"            # the container is pinned to 4 CPUs
+SHUFFLE_PARTITIONS = 16              # Spark's default is 200
+ADAPTIVE_EXECUTION = True
+MAX_PARTITION_BYTES = "128m"
+TARGET_FILE_SIZE_BYTES = 128 * 1024 * 1024   # Iceberg write.target-file-size-bytes
+PARQUET_COMPRESSION = "zstd"
