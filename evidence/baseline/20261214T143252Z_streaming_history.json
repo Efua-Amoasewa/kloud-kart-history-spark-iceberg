@@ -1,0 +1,19 @@
+{
+  "measured_at": "20261214T143252Z",
+  "script": "streaming",
+  "dataset": "history",
+  "dataset_size": {
+    "files": 9257,
+    "bytes": 2156991958
+  },
+  "exit_code": -9,
+  "killed_out_of_memory": true,
+  "wall_seconds": 106.9,
+  "peak_memory_mib": 2048.0,
+  "memory_limit_mib": 2048.0,
+  "cpus_visible": 8,
+  "python": "3.13.14",
+  "os": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+  "stdout_tail": "[    5.2s] 2024-10 done\n[   10.0s] 2024-11 done\n[   18.0s] 2024-12 done\n[   24.2s] 2025-01 done\n[   29.1s] 2025-02 done\n[   34.1s] 2025-03 done\n[   40.4s] 2025-04 done\n[   47.6s] 2025-05 done\n[   53.8s] 2025-06 done\n[   63.7s] 2025-07 done\n[   77.1s] 2025-08 done\n[   88.2s] 2025-09 done\n[   97.9s] 2025-10 done\n",
+  "stderr_tail": ""
+}

@@ -1,0 +1,19 @@
+{
+  "measured_at": "20261214T141933Z",
+  "script": "analyst",
+  "dataset": "history",
+  "dataset_size": {
+    "files": 9257,
+    "bytes": 2156991958
+  },
+  "exit_code": -9,
+  "killed_out_of_memory": true,
+  "wall_seconds": 44.2,
+  "peak_memory_mib": 2048.0,
+  "memory_limit_mib": 2048.0,
+  "cpus_visible": 8,
+  "python": "3.13.14",
+  "os": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+  "stdout_tail": "reading 9,229 files from /home/jovyan/data/history/clickstream\n",
+  "stderr_tail": ""
+}

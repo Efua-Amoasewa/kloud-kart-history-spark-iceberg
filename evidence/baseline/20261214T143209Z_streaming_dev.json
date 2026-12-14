@@ -1,0 +1,20 @@
+{
+  "measured_at": "20261214T143209Z",
+  "script": "streaming",
+  "dataset": "dev",
+  "dataset_size": {
+    "files": 9226,
+    "bytes": 83557186
+  },
+  "exit_code": 0,
+  "killed_out_of_memory": false,
+  "wall_seconds": 33.6,
+  "peak_memory_mib": 466.7,
+  "memory_limit_mib": 2048.0,
+  "cpus_visible": 8,
+  "python": "3.13.14",
+  "os": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+  "stdout_tail": "[    0.5s] 2024-10 done\n[    0.8s] 2024-11 done\n[    1.0s] 2024-12 done\n[    1.3s] 2025-01 done\n[    1.5s] 2025-02 done\n[    1.7s] 2025-03 done\n[    1.8s] 2025-04 done\n[    2.0s] 2025-05 done\n[    2.2s] 2025-06 done\n[    6.5s] 2025-07 done\n[   13.0s] 2025-08 done\n[   19.4s] 2025-09 done\n[   21.9s] 2025-10 done\n[   22.1s] 2025-11 done\n[   22.4s] 2025-12 done\n[   22.6s] 2026-01 done\n[   22.8s] 2026-02 done\n[   23.1s] 2026-03 done\n[   23.3s] 2026-04 done\n[   23.6s] 2026-05 done\n[   23.9s] 2026-06 done\n[   24.2s] 2026-07 done\n[   24.7s] 2026-08 done\n[   25.2s] 2026-09 done\n[   30.8s] wrote 74 promotions to /tmp/streaming_dev_report.csv\n",
+  "stderr_tail": "",
+  "report_rows": 74
+}

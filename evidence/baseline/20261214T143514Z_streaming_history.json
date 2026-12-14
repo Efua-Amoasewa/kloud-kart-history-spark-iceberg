@@ -1,0 +1,20 @@
+{
+  "measured_at": "20261214T143514Z",
+  "script": "streaming",
+  "dataset": "history",
+  "dataset_size": {
+    "files": 9257,
+    "bytes": 2156991958
+  },
+  "exit_code": 0,
+  "killed_out_of_memory": false,
+  "wall_seconds": 203.0,
+  "peak_memory_mib": 1460.8,
+  "memory_limit_mib": 2048.0,
+  "cpus_visible": 8,
+  "python": "3.13.14",
+  "os": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+  "stdout_tail": "[   11.7s] 2024-10 done\n[   22.8s] 2024-11 done\n[   34.9s] 2024-12 done\n[   41.1s] 2025-01 done\n[   45.7s] 2025-02 done\n[   51.4s] 2025-03 done\n[   56.4s] 2025-04 done\n[   61.7s] 2025-05 done\n[   67.2s] 2025-06 done\n[   82.4s] 2025-07 done\n[   98.5s] 2025-08 done\n[  114.4s] 2025-09 done\n[  124.3s] 2025-10 done\n[  130.7s] 2025-11 done\n[  141.2s] 2025-12 done\n[  146.0s] 2026-01 done\n[  150.5s] 2026-02 done\n[  156.2s] 2026-03 done\n[  163.3s] 2026-04 done\n[  170.3s] 2026-05 done\n[  176.6s] 2026-06 done\n[  182.9s] 2026-07 done\n[  189.3s] 2026-08 done\n[  194.0s] 2026-09 done\n[  197.6s] wrote 74 promotions to /tmp/streaming_history_report.csv\n",
+  "stderr_tail": "",
+  "report_rows": 74
+}
