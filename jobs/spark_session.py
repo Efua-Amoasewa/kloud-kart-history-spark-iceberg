@@ -1,0 +1,42 @@
+"""
+spark_session.py -- one way to start Spark, with the settings from settings.py.
+
+spark-defaults.conf (from the bundle) already loads Iceberg, defines the
+catalog "lake" and turns on event logs. It deliberately leaves performance
+settings at Spark's defaults; this builder sets them from settings.py, so a
+measurement run and a production run use the same values unless a benchmark
+overrides them on purpose through `overrides`.
+"""
+
+from pyspark.sql import SparkSession
+
+import settings
+
+
+def tuning_config():
+    """The performance settings every pipeline run uses."""
+    return {
+        "spark.sql.shuffle.partitions": str(settings.SHUFFLE_PARTITIONS),
+        "spark.sql.adaptive.enabled": str(settings.ADAPTIVE_EXECUTION).lower(),
+        "spark.sql.files.maxPartitionBytes": settings.MAX_PARTITION_BYTES,
+        "spark.sql.session.timeZone": settings.SESSION_TIME_ZONE,
+        "spark.sql.parquet.compression.codec": settings.PARQUET_COMPRESSION,
+    }
+
+
+def build_spark(app_name, overrides=None):
+    """
+    Start (or reuse) the Spark session for a job.
+
+    overrides: optional dict of Spark settings that replace the defaults above,
+    used only by the measurement jobs to time "before" configurations.
+    """
+    config = tuning_config()
+    if overrides:
+        config.update(overrides)
+    builder = SparkSession.builder.appName(app_name).master(settings.SPARK_MASTER)
+    for key, value in config.items():
+        builder = builder.config(key, value)
+    spark = builder.getOrCreate()
+    spark.sparkContext.setLogLevel("WARN")
+    return spark
