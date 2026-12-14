@@ -52,9 +52,10 @@ HISTORY_END = dt.date(2026, 9, 30)
 
 # Events reach the export days after they happen (late arrivals). A month's
 # events are read from its own export folders plus this many days of the next
-# month. data_findings.md (F-06) shows the measured maximum lag; this value
-# keeps a margin above it.
-LATE_ARRIVAL_DAYS = 7
+# month. The longest lag measured is 7 days (evidence/diagnosis/*/arrival_lag.csv);
+# 10 keeps a margin, and the full-rebuild reconciliation fails loudly if an
+# event ever arrives later than this.
+LATE_ARRIVAL_DAYS = 10
 
 # Order exports switched to the platform's layout (customer_id as "C0001234")
 # from this export date on (data_findings.md).
