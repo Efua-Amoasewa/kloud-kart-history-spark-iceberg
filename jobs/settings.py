@@ -41,6 +41,21 @@ CORRECTIONS_LOG_TABLE = f"{AUDIT_NS}.corrections_log"
 HOURLY_ACTIVITY_TABLE = f"{MARTS_NS}.hourly_activity"
 PROMO_PERFORMANCE_TABLE = f"{MARTS_NS}.promo_performance"
 
+# Where the catalog "lake" keeps its tables. The full history uses the
+# warehouse spark-defaults.conf names; any other dataset (dev, scale copies)
+# gets its own folder, so a development run can never overwrite or mix with
+# the tables Adwoa reads (order ids repeat between generated datasets).
+WAREHOUSE_ROOT = "/home/jovyan/lake"
+CATALOG_WAREHOUSE_KEY = f"spark.sql.catalog.{CATALOG}.warehouse"
+
+
+def warehouse_for(dataset):
+    """Warehouse folder of the catalog for one generated dataset."""
+    if dataset == DEFAULT_DATASET:
+        return f"{WAREHOUSE_ROOT}/warehouse"
+    return f"{WAREHOUSE_ROOT}/warehouse_{dataset}"
+
+
 # Local folders inside this repository (mounted at /home/jovyan/work).
 WORK_ROOT = "/home/jovyan/work"
 RUN_LOG_DIR = f"{WORK_ROOT}/evidence/run_logs"
@@ -100,6 +115,12 @@ MAX_UNIT_PRICE_GHS = 20_000         # dearest catalogue item is under GH₵10,00
 MIN_CUSTOMER_ID = 1
 MAX_CUSTOMER_ID = 999_999           # ids are 7 digits in the platform exports
 
+# If more than this share of a month's rows fail the checks above, the run
+# stops instead of quarantining them: a column that kept its name but changed
+# meaning (pesewas instead of cedis, a new status vocabulary) breaks most rows
+# at once, while genuine bad rows are rare (zero in the cohort's history).
+QUARANTINE_ALARM_SHARE = 0.01
+
 # Comparable ordinary days for a promotion's baseline: the same weekday and the
 # same clock window, this many weeks before and after the promotion.
 BASELINE_WEEKS_EACH_SIDE = 4
@@ -113,3 +134,5 @@ ADAPTIVE_EXECUTION = True
 MAX_PARTITION_BYTES = "128m"
 TARGET_FILE_SIZE_BYTES = 128 * 1024 * 1024   # Iceberg write.target-file-size-bytes
 PARQUET_COMPRESSION = "zstd"
+# Iceberg write distribution: "none" lets every task write its own files.
+WRITE_DISTRIBUTION_MODE = "none"

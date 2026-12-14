@@ -89,7 +89,8 @@ def run(args):
         root = run_stage(run_log, "locate_dataset", raw_sources.dataset_root, args.dataset)
         run_stage(run_log, "check_raw_contracts", stages.check_raw_contracts, root, months,
                   args.all)
-        spark = run_stage(run_log, "start_spark", build_spark, f"kk-{run_id}", overrides)
+        spark = run_stage(run_log, "start_spark", build_spark, f"kk-{run_id}",
+                          args.dataset, overrides)
         run_stage(run_log, "create_tables", stages.create_tables, spark)
         products, _ = run_stage(run_log, "load_reference", stages.load_reference,
                                 spark, root, run_id)

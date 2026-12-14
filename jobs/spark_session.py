@@ -24,14 +24,17 @@ def tuning_config():
     }
 
 
-def build_spark(app_name, overrides=None):
+def build_spark(app_name, dataset=settings.DEFAULT_DATASET, overrides=None):
     """
     Start (or reuse) the Spark session for a job.
 
+    dataset: which generated dataset the job works on; it picks the catalog's
+    warehouse folder (settings.warehouse_for), so dev runs stay separate.
     overrides: optional dict of Spark settings that replace the defaults above,
     used only by the measurement jobs to time "before" configurations.
     """
     config = tuning_config()
+    config[settings.CATALOG_WAREHOUSE_KEY] = settings.warehouse_for(dataset)
     if overrides:
         config.update(overrides)
     builder = SparkSession.builder.appName(app_name).master(settings.SPARK_MASTER)

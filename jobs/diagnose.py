@@ -278,7 +278,7 @@ def run(args):
     folder.mkdir(parents=True, exist_ok=True)
     try:
         root = run_stage(run_log, "locate_dataset", raw_sources.dataset_root, args.dataset)
-        spark = run_stage(run_log, "start_spark", build_spark, f"kk-{run_id}")
+        spark = run_stage(run_log, "start_spark", build_spark, f"kk-{run_id}", args.dataset)
         raw = run_stage(run_log, "read_raw", read_raw, spark, root)
         summary = {}
         for check in CHECKS:
