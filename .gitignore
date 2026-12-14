@@ -1,0 +1,20 @@
+# Secrets: only .env.example (no values) is committed.
+.env
+
+# Python and Jupyter clutter
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+
+# Jupyter's own state written into the mounted work folder
+.local/
+.cache/
+.jupyter/
+.ipython/
+
+# Editor and OS files
+.vscode/
+.idea/
+Thumbs.db
+desktop.ini
+.DS_Store
