@@ -7,8 +7,8 @@
   "mode": "all",
   "spark_overrides": {},
   "started_at": "2026-12-14T15:32:16+00:00",
-  "finished_at": null,
-  "status": "running",
+  "finished_at": "2026-12-14T15:58:29+00:00",
+  "status": "succeeded",
   "environment": {
     "python": "3.13.14",
     "pyspark": "4.1.2",
@@ -39,6 +39,604 @@
       "counts": {
         "files_checked": 9254,
         "unrecognised_folders": 0
+      }
+    },
+    {
+      "stage": "start_spark",
+      "seconds": 9.0,
+      "status": "ok",
+      "counts": {}
+    },
+    {
+      "stage": "create_tables",
+      "seconds": 4.0,
+      "status": "ok",
+      "counts": {}
+    },
+    {
+      "stage": "load_reference",
+      "seconds": 12.6,
+      "status": "ok",
+      "counts": {
+        "products": 1200,
+        "promotions": 74,
+        "promotions_quarantined": 0
+      }
+    },
+    {
+      "stage": "events_2024-10",
+      "seconds": 41.4,
+      "status": "ok",
+      "counts": {
+        "raw_in_period": 3224330,
+        "quarantined": 0,
+        "duplicates_removed": 0,
+        "written": 3224330
+      }
+    },
+    {
+      "stage": "order_lines_2024-10",
+      "seconds": 13.4,
+      "status": "ok",
+      "counts": {
+        "raw_in_period": 152021,
+        "superseded_by_reexport": 0,
+        "quarantined": 0,
+        "written": 152021
+      }
+    },
+    {
+      "stage": "events_2024-11",
+      "seconds": 32.1,
+      "status": "ok",
+      "counts": {
+        "raw_in_period": 3439383,
+        "quarantined": 0,
+        "duplicates_removed": 0,
+        "written": 3439383
+      }
+    },
+    {
+      "stage": "order_lines_2024-11",
+      "seconds": 9.1,
+      "status": "ok",
+      "counts": {
+        "raw_in_period": 162997,
+        "superseded_by_reexport": 0,
+        "quarantined": 0,
+        "written": 162997
+      }
+    },
+    {
+      "stage": "events_2024-12",
+      "seconds": 34.5,
+      "status": "ok",
+      "counts": {
+        "raw_in_period": 5007523,
+        "quarantined": 0,
+        "duplicates_removed": 0,
+        "written": 5007523
+      }
+    },
+    {
+      "stage": "order_lines_2024-12",
+      "seconds": 10.6,
+      "status": "ok",
+      "counts": {
+        "raw_in_period": 237261,
+        "superseded_by_reexport": 0,
+        "quarantined": 0,
+        "written": 237261
+      }
+    },
+    {
+      "stage": "events_2025-01",
+      "seconds": 31.2,
+      "status": "ok",
+      "counts": {
+        "raw_in_period": 3331274,
+        "quarantined": 0,
+        "duplicates_removed": 0,
+        "written": 3331274
+      }
+    },
+    {
+      "stage": "order_lines_2025-01",
+      "seconds": 12.8,
+      "status": "ok",
+      "counts": {
+        "raw_in_period": 156542,
+        "superseded_by_reexport": 0,
+        "quarantined": 0,
+        "written": 156542
+      }
+    },
+    {
+      "stage": "events_2025-02",
+      "seconds": 29.5,
+      "status": "ok",
+      "counts": {
+        "raw_in_period": 3313561,
+        "quarantined": 0,
+        "duplicates_removed": 0,
+        "written": 3313561
+      }
+    },
+    {
+      "stage": "order_lines_2025-02",
+      "seconds": 7.8,
+      "status": "ok",
+      "counts": {
+        "raw_in_period": 156374,
+        "superseded_by_reexport": 0,
+        "quarantined": 0,
+        "written": 156374
+      }
+    },
+    {
+      "stage": "events_2025-03",
+      "seconds": 40.8,
+      "status": "ok",
+      "counts": {
+        "raw_in_period": 3747659,
+        "quarantined": 0,
+        "duplicates_removed": 0,
+        "written": 3747659
+      }
+    },
+    {
+      "stage": "order_lines_2025-03",
+      "seconds": 10.4,
+      "status": "ok",
+      "counts": {
+        "raw_in_period": 178108,
+        "superseded_by_reexport": 0,
+        "quarantined": 0,
+        "written": 178108
+      }
+    },
+    {
+      "stage": "events_2025-04",
+      "seconds": 34.9,
+      "status": "ok",
+      "counts": {
+        "raw_in_period": 3737189,
+        "quarantined": 0,
+        "duplicates_removed": 0,
+        "written": 3737189
+      }
+    },
+    {
+      "stage": "order_lines_2025-04",
+      "seconds": 10.3,
+      "status": "ok",
+      "counts": {
+        "raw_in_period": 177483,
+        "superseded_by_reexport": 0,
+        "quarantined": 0,
+        "written": 177483
+      }
+    },
+    {
+      "stage": "events_2025-05",
+      "seconds": 30.3,
+      "status": "ok",
+      "counts": {
+        "raw_in_period": 3976915,
+        "quarantined": 0,
+        "duplicates_removed": 0,
+        "written": 3976915
+      }
+    },
+    {
+      "stage": "order_lines_2025-05",
+      "seconds": 8.2,
+      "status": "ok",
+      "counts": {
+        "raw_in_period": 188637,
+        "superseded_by_reexport": 0,
+        "quarantined": 0,
+        "written": 188637
+      }
+    },
+    {
+      "stage": "events_2025-06",
+      "seconds": 27.7,
+      "status": "ok",
+      "counts": {
+        "raw_in_period": 3905278,
+        "quarantined": 0,
+        "duplicates_removed": 0,
+        "written": 3905278
+      }
+    },
+    {
+      "stage": "order_lines_2025-06",
+      "seconds": 7.5,
+      "status": "ok",
+      "counts": {
+        "raw_in_period": 185349,
+        "superseded_by_reexport": 0,
+        "quarantined": 0,
+        "written": 185349
+      }
+    },
+    {
+      "stage": "events_2025-07",
+      "seconds": 71.1,
+      "status": "ok",
+      "counts": {
+        "raw_in_period": 3908530,
+        "quarantined": 0,
+        "duplicates_removed": 0,
+        "written": 3908530
+      }
+    },
+    {
+      "stage": "order_lines_2025-07",
+      "seconds": 7.7,
+      "status": "ok",
+      "counts": {
+        "raw_in_period": 184916,
+        "superseded_by_reexport": 0,
+        "quarantined": 0,
+        "written": 184916
+      }
+    },
+    {
+      "stage": "events_2025-08",
+      "seconds": 74.5,
+      "status": "ok",
+      "counts": {
+        "raw_in_period": 4302035,
+        "quarantined": 0,
+        "duplicates_removed": 0,
+        "written": 4302035
+      }
+    },
+    {
+      "stage": "order_lines_2025-08",
+      "seconds": 8.6,
+      "status": "ok",
+      "counts": {
+        "raw_in_period": 203609,
+        "superseded_by_reexport": 0,
+        "quarantined": 0,
+        "written": 203609
+      }
+    },
+    {
+      "stage": "events_2025-09",
+      "seconds": 71.0,
+      "status": "ok",
+      "counts": {
+        "raw_in_period": 4199033,
+        "quarantined": 0,
+        "duplicates_removed": 0,
+        "written": 4199033
+      }
+    },
+    {
+      "stage": "order_lines_2025-09",
+      "seconds": 9.1,
+      "status": "ok",
+      "counts": {
+        "raw_in_period": 198930,
+        "superseded_by_reexport": 0,
+        "quarantined": 0,
+        "written": 198930
+      }
+    },
+    {
+      "stage": "events_2025-10",
+      "seconds": 49.6,
+      "status": "ok",
+      "counts": {
+        "raw_in_period": 4473788,
+        "quarantined": 0,
+        "duplicates_removed": 0,
+        "written": 4473788
+      }
+    },
+    {
+      "stage": "order_lines_2025-10",
+      "seconds": 8.2,
+      "status": "ok",
+      "counts": {
+        "raw_in_period": 211854,
+        "superseded_by_reexport": 0,
+        "quarantined": 0,
+        "written": 211854
+      }
+    },
+    {
+      "stage": "events_2025-11",
+      "seconds": 40.8,
+      "status": "ok",
+      "counts": {
+        "raw_in_period": 4670547,
+        "quarantined": 0,
+        "duplicates_removed": 0,
+        "written": 4670547
+      }
+    },
+    {
+      "stage": "order_lines_2025-11",
+      "seconds": 11.7,
+      "status": "ok",
+      "counts": {
+        "raw_in_period": 441622,
+        "superseded_by_reexport": 220811,
+        "quarantined": 0,
+        "written": 220811
+      }
+    },
+    {
+      "stage": "events_2025-12",
+      "seconds": 68.8,
+      "status": "ok",
+      "counts": {
+        "raw_in_period": 6785351,
+        "quarantined": 0,
+        "duplicates_removed": 0,
+        "written": 6785351
+      }
+    },
+    {
+      "stage": "order_lines_2025-12",
+      "seconds": 15.4,
+      "status": "ok",
+      "counts": {
+        "raw_in_period": 321352,
+        "superseded_by_reexport": 0,
+        "quarantined": 0,
+        "written": 321352
+      }
+    },
+    {
+      "stage": "events_2026-01",
+      "seconds": 43.3,
+      "status": "ok",
+      "counts": {
+        "raw_in_period": 4500584,
+        "quarantined": 0,
+        "duplicates_removed": 0,
+        "written": 4500584
+      }
+    },
+    {
+      "stage": "order_lines_2026-01",
+      "seconds": 9.1,
+      "status": "ok",
+      "counts": {
+        "raw_in_period": 212315,
+        "superseded_by_reexport": 0,
+        "quarantined": 0,
+        "written": 212315
+      }
+    },
+    {
+      "stage": "events_2026-02",
+      "seconds": 51.5,
+      "status": "ok",
+      "counts": {
+        "raw_in_period": 4849196,
+        "quarantined": 0,
+        "duplicates_removed": 429495,
+        "written": 4419701
+      }
+    },
+    {
+      "stage": "order_lines_2026-02",
+      "seconds": 8.5,
+      "status": "ok",
+      "counts": {
+        "raw_in_period": 209168,
+        "superseded_by_reexport": 0,
+        "quarantined": 0,
+        "written": 209168
+      }
+    },
+    {
+      "stage": "events_2026-03",
+      "seconds": 44.3,
+      "status": "ok",
+      "counts": {
+        "raw_in_period": 4951418,
+        "quarantined": 0,
+        "duplicates_removed": 0,
+        "written": 4951418
+      }
+    },
+    {
+      "stage": "order_lines_2026-03",
+      "seconds": 10.1,
+      "status": "ok",
+      "counts": {
+        "raw_in_period": 233853,
+        "superseded_by_reexport": 0,
+        "quarantined": 0,
+        "written": 233853
+      }
+    },
+    {
+      "stage": "events_2026-04",
+      "seconds": 46.5,
+      "status": "ok",
+      "counts": {
+        "raw_in_period": 4948750,
+        "quarantined": 0,
+        "duplicates_removed": 0,
+        "written": 4948750
+      }
+    },
+    {
+      "stage": "order_lines_2026-04",
+      "seconds": 9.1,
+      "status": "ok",
+      "counts": {
+        "raw_in_period": 234802,
+        "superseded_by_reexport": 0,
+        "quarantined": 0,
+        "written": 234802
+      }
+    },
+    {
+      "stage": "events_2026-05",
+      "seconds": 43.9,
+      "status": "ok",
+      "counts": {
+        "raw_in_period": 5216165,
+        "quarantined": 0,
+        "duplicates_removed": 0,
+        "written": 5216165
+      }
+    },
+    {
+      "stage": "order_lines_2026-05",
+      "seconds": 9.1,
+      "status": "ok",
+      "counts": {
+        "raw_in_period": 247496,
+        "superseded_by_reexport": 0,
+        "quarantined": 0,
+        "written": 247496
+      }
+    },
+    {
+      "stage": "events_2026-06",
+      "seconds": 42.3,
+      "status": "ok",
+      "counts": {
+        "raw_in_period": 5082715,
+        "quarantined": 0,
+        "duplicates_removed": 0,
+        "written": 5082715
+      }
+    },
+    {
+      "stage": "order_lines_2026-06",
+      "seconds": 8.1,
+      "status": "ok",
+      "counts": {
+        "raw_in_period": 240917,
+        "superseded_by_reexport": 0,
+        "quarantined": 0,
+        "written": 240917
+      }
+    },
+    {
+      "stage": "events_2026-07",
+      "seconds": 50.7,
+      "status": "ok",
+      "counts": {
+        "raw_in_period": 5404456,
+        "quarantined": 0,
+        "duplicates_removed": 0,
+        "written": 5404456
+      }
+    },
+    {
+      "stage": "order_lines_2026-07",
+      "seconds": 9.1,
+      "status": "ok",
+      "counts": {
+        "raw_in_period": 256796,
+        "superseded_by_reexport": 0,
+        "quarantined": 0,
+        "written": 256796
+      }
+    },
+    {
+      "stage": "events_2026-08",
+      "seconds": 56.1,
+      "status": "ok",
+      "counts": {
+        "raw_in_period": 5517841,
+        "quarantined": 0,
+        "duplicates_removed": 0,
+        "written": 5517841
+      }
+    },
+    {
+      "stage": "order_lines_2026-08",
+      "seconds": 13.4,
+      "status": "ok",
+      "counts": {
+        "raw_in_period": 261216,
+        "superseded_by_reexport": 0,
+        "quarantined": 0,
+        "written": 261216
+      }
+    },
+    {
+      "stage": "events_2026-09",
+      "seconds": 46.3,
+      "status": "ok",
+      "counts": {
+        "raw_in_period": 5429284,
+        "quarantined": 0,
+        "duplicates_removed": 0,
+        "written": 5429284
+      }
+    },
+    {
+      "stage": "order_lines_2026-09",
+      "seconds": 8.4,
+      "status": "ok",
+      "counts": {
+        "raw_in_period": 256672,
+        "superseded_by_reexport": 0,
+        "quarantined": 0,
+        "written": 256672
+      }
+    },
+    {
+      "stage": "quarantine_outside_history",
+      "seconds": 73.8,
+      "status": "ok",
+      "counts": {
+        "events": 583,
+        "order_lines": 0
+      }
+    },
+    {
+      "stage": "reconcile_totals",
+      "seconds": 5.4,
+      "status": "ok",
+      "counts": {
+        "raw_event_rows": 107923388,
+        "event_rows_in_months": 107922805,
+        "event_rows_outside_history": 583,
+        "raw_order_line_rows": 5310290,
+        "order_line_rows_in_months": 5310290,
+        "order_line_rows_outside_history": 0
+      }
+    },
+    {
+      "stage": "apply_finance_corrections",
+      "seconds": 30.4,
+      "status": "ok",
+      "counts": {
+        "applied": 1884,
+        "duplicate_row": 2,
+        "no_matching_line": 5
+      }
+    },
+    {
+      "stage": "hourly_activity",
+      "seconds": 86.9,
+      "status": "ok",
+      "counts": {
+        "hourly_rows_written": 87370
+      }
+    },
+    {
+      "stage": "promo_performance",
+      "seconds": 4.2,
+      "status": "ok",
+      "counts": {
+        "promotions_scored": 74
       }
     }
   ]

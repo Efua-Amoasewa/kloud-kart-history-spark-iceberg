@@ -1,0 +1,595 @@
+{
+  "run_id": "20261214T160259Z-tuning-2025-12",
+  "command": "/home/jovyan/work/jobs/measure_tuning.py --month 2025-12 --steps split_16m split_128m split_16m split_128m --quiet",
+  "cohort": "cohort_1",
+  "job": "measure_tuning",
+  "dataset": "history",
+  "month": "2025-12",
+  "started_at": "2026-12-14T16:02:59+00:00",
+  "finished_at": "2026-12-14T16:06:28+00:00",
+  "status": "succeeded",
+  "environment": {
+    "python": "3.13.14",
+    "pyspark": "4.1.2",
+    "os": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+    "cpu_model": "Intel(R) Core(TM) i7-10510U CPU @ 1.80GHz",
+    "cpus_visible": 8,
+    "spark_master": "local[4]",
+    "shuffle_partitions": 16,
+    "adaptive_execution": true
+  },
+  "stages": [
+    {
+      "stage": "locate_dataset",
+      "seconds": 0.0,
+      "status": "ok",
+      "counts": {}
+    },
+    {
+      "stage": "start_spark",
+      "seconds": 5.3,
+      "status": "ok",
+      "counts": {}
+    },
+    {
+      "stage": "step_split_16m",
+      "seconds": 70.6,
+      "status": "ok",
+      "counts": {
+        "step": "split_16m",
+        "distribution": "none",
+        "seconds": 67.2,
+        "rows_written": 6785351,
+        "stages": [
+          {
+            "stage_id": 6,
+            "name": "parquet at NativeMethodAccessorImpl.java:0",
+            "tasks": 41,
+            "duration_ms": 835.0,
+            "description": "Listing leaf files and directories for 41 paths:<br/>file:/home/jovyan/data/hist",
+            "median_task_ms": 2,
+            "slowest_task_ms": 66,
+            "shuffle_write_mib": 0.0,
+            "spill_mib": 0.0,
+            "input_mib": 0.0
+          },
+          {
+            "stage_id": 7,
+            "name": "collect at /home/jovyan/work/jobs/stages.py:194",
+            "tasks": 1,
+            "duration_ms": 182.0,
+            "description": "",
+            "median_task_ms": 167,
+            "slowest_task_ms": 167,
+            "shuffle_write_mib": 0.0,
+            "spill_mib": 0.0,
+            "input_mib": 0.0
+          },
+          {
+            "stage_id": 8,
+            "name": "collect at /home/jovyan/work/jobs/stages.py:194",
+            "tasks": 1,
+            "duration_ms": 75.0,
+            "description": "",
+            "median_task_ms": 60,
+            "slowest_task_ms": 60,
+            "shuffle_write_mib": 0.0,
+            "spill_mib": 0.0,
+            "input_mib": 0.1
+          },
+          {
+            "stage_id": 9,
+            "name": "collect at /home/jovyan/work/jobs/stages.py:194",
+            "tasks": 18,
+            "duration_ms": 18816.0,
+            "description": "",
+            "median_task_ms": 3126,
+            "slowest_task_ms": 9818,
+            "shuffle_write_mib": 44.0,
+            "spill_mib": 0.0,
+            "input_mib": 14.8
+          },
+          {
+            "stage_id": 11,
+            "name": "collect at /home/jovyan/work/jobs/stages.py:194",
+            "tasks": 5,
+            "duration_ms": 4889.0,
+            "description": "",
+            "median_task_ms": 3688,
+            "slowest_task_ms": 4089,
+            "shuffle_write_mib": 0.0,
+            "spill_mib": 0.0,
+            "input_mib": 0.0
+          },
+          {
+            "stage_id": 12,
+            "name": "first at /home/jovyan/work/jobs/stages.py:48",
+            "tasks": 1,
+            "duration_ms": 137.0,
+            "description": "",
+            "median_task_ms": 62,
+            "slowest_task_ms": 62,
+            "shuffle_write_mib": 0.0,
+            "spill_mib": 0.0,
+            "input_mib": 0.0
+          },
+          {
+            "stage_id": 13,
+            "name": "$anonfun$withThreadLocalCaptured$2 at CompletableFuture.java",
+            "tasks": 4,
+            "duration_ms": 1444.0,
+            "description": "",
+            "median_task_ms": 1325,
+            "slowest_task_ms": 1378,
+            "shuffle_write_mib": 0.0,
+            "spill_mib": 0.0,
+            "input_mib": 0.0
+          },
+          {
+            "stage_id": 14,
+            "name": "$anonfun$withThreadLocalCaptured$2 at CompletableFuture.java",
+            "tasks": 1,
+            "duration_ms": 128.0,
+            "description": "",
+            "median_task_ms": 118,
+            "slowest_task_ms": 118,
+            "shuffle_write_mib": 0.0,
+            "spill_mib": 0.0,
+            "input_mib": 0.1
+          },
+          {
+            "stage_id": 15,
+            "name": "overwrite at NativeMethodAccessorImpl.java:0",
+            "tasks": 18,
+            "duration_ms": 36339.0,
+            "description": "",
+            "median_task_ms": 8496,
+            "slowest_task_ms": 16869,
+            "shuffle_write_mib": 0.0,
+            "spill_mib": 0.0,
+            "input_mib": 14.8
+          },
+          {
+            "stage_id": 16,
+            "name": "first at /home/jovyan/work/jobs/stages.py:35",
+            "tasks": 1,
+            "duration_ms": 29.0,
+            "description": "",
+            "median_task_ms": 19,
+            "slowest_task_ms": 19,
+            "shuffle_write_mib": 0.0,
+            "spill_mib": 0.0,
+            "input_mib": 0.0
+          },
+          {
+            "stage_id": 17,
+            "name": "append at NativeMethodAccessorImpl.java:0",
+            "tasks": 4,
+            "duration_ms": 70.0,
+            "description": "",
+            "median_task_ms": 61,
+            "slowest_task_ms": 61,
+            "shuffle_write_mib": 0.0,
+            "spill_mib": 0.0,
+            "input_mib": 0.0
+          }
+        ],
+        "spark_settings": {
+          "spark.sql.shuffle.partitions": "16",
+          "spark.sql.files.maxPartitionBytes": "16m"
+        }
+      }
+    },
+    {
+      "stage": "step_split_128m",
+      "seconds": 43.4,
+      "status": "ok",
+      "counts": {
+        "step": "split_128m",
+        "distribution": "none",
+        "seconds": 43.2,
+        "rows_written": 6785351,
+        "stages": [
+          {
+            "stage_id": 18,
+            "name": "parquet at NativeMethodAccessorImpl.java:0",
+            "tasks": 41,
+            "duration_ms": 351.0,
+            "description": "Listing leaf files and directories for 41 paths:<br/>file:/home/jovyan/data/hist",
+            "median_task_ms": 1,
+            "slowest_task_ms": 39,
+            "shuffle_write_mib": 0.0,
+            "spill_mib": 0.0,
+            "input_mib": 0.0
+          },
+          {
+            "stage_id": 19,
+            "name": "collect at /home/jovyan/work/jobs/stages.py:194",
+            "tasks": 1,
+            "duration_ms": 9.0,
+            "description": "",
+            "median_task_ms": 3,
+            "slowest_task_ms": 3,
+            "shuffle_write_mib": 0.0,
+            "spill_mib": 0.0,
+            "input_mib": 0.1
+          },
+          {
+            "stage_id": 20,
+            "name": "collect at /home/jovyan/work/jobs/stages.py:194",
+            "tasks": 4,
+            "duration_ms": 12686.0,
+            "description": "",
+            "median_task_ms": 11812,
+            "slowest_task_ms": 12674,
+            "shuffle_write_mib": 45.7,
+            "spill_mib": 0.0,
+            "input_mib": 14.8
+          },
+          {
+            "stage_id": 22,
+            "name": "collect at /home/jovyan/work/jobs/stages.py:194",
+            "tasks": 5,
+            "duration_ms": 3294.0,
+            "description": "",
+            "median_task_ms": 3154,
+            "slowest_task_ms": 3285,
+            "shuffle_write_mib": 0.0,
+            "spill_mib": 0.0,
+            "input_mib": 0.0
+          },
+          {
+            "stage_id": 23,
+            "name": "first at /home/jovyan/work/jobs/stages.py:48",
+            "tasks": 1,
+            "duration_ms": 10.0,
+            "description": "",
+            "median_task_ms": 2,
+            "slowest_task_ms": 2,
+            "shuffle_write_mib": 0.0,
+            "spill_mib": 0.0,
+            "input_mib": 0.0
+          },
+          {
+            "stage_id": 24,
+            "name": "$anonfun$withThreadLocalCaptured$2 at CompletableFuture.java",
+            "tasks": 4,
+            "duration_ms": 86.0,
+            "description": "",
+            "median_task_ms": 49,
+            "slowest_task_ms": 53,
+            "shuffle_write_mib": 0.0,
+            "spill_mib": 0.0,
+            "input_mib": 0.0
+          },
+          {
+            "stage_id": 25,
+            "name": "$anonfun$withThreadLocalCaptured$2 at CompletableFuture.java",
+            "tasks": 1,
+            "duration_ms": 37.0,
+            "description": "",
+            "median_task_ms": 13,
+            "slowest_task_ms": 13,
+            "shuffle_write_mib": 0.0,
+            "spill_mib": 0.0,
+            "input_mib": 0.1
+          },
+          {
+            "stage_id": 26,
+            "name": "overwrite at NativeMethodAccessorImpl.java:0",
+            "tasks": 4,
+            "duration_ms": 24792.0,
+            "description": "",
+            "median_task_ms": 23034,
+            "slowest_task_ms": 24784,
+            "shuffle_write_mib": 0.0,
+            "spill_mib": 0.0,
+            "input_mib": 14.8
+          },
+          {
+            "stage_id": 27,
+            "name": "first at /home/jovyan/work/jobs/stages.py:35",
+            "tasks": 1,
+            "duration_ms": 16.0,
+            "description": "",
+            "median_task_ms": 7,
+            "slowest_task_ms": 7,
+            "shuffle_write_mib": 0.0,
+            "spill_mib": 0.0,
+            "input_mib": 0.0
+          },
+          {
+            "stage_id": 28,
+            "name": "append at NativeMethodAccessorImpl.java:0",
+            "tasks": 4,
+            "duration_ms": 128.0,
+            "description": "",
+            "median_task_ms": 103,
+            "slowest_task_ms": 105,
+            "shuffle_write_mib": 0.0,
+            "spill_mib": 0.0,
+            "input_mib": 0.0
+          }
+        ],
+        "spark_settings": {
+          "spark.sql.shuffle.partitions": "16",
+          "spark.sql.files.maxPartitionBytes": "128m"
+        }
+      }
+    },
+    {
+      "stage": "step_split_16m",
+      "seconds": 39.9,
+      "status": "ok",
+      "counts": {
+        "step": "split_16m",
+        "distribution": "none",
+        "seconds": 39.7,
+        "rows_written": 6785351,
+        "stages": [
+          {
+            "stage_id": 29,
+            "name": "parquet at NativeMethodAccessorImpl.java:0",
+            "tasks": 41,
+            "duration_ms": 328.0,
+            "description": "Listing leaf files and directories for 41 paths:<br/>file:/home/jovyan/data/hist",
+            "median_task_ms": 0,
+            "slowest_task_ms": 34,
+            "shuffle_write_mib": 0.0,
+            "spill_mib": 0.0,
+            "input_mib": 0.0
+          },
+          {
+            "stage_id": 30,
+            "name": "collect at /home/jovyan/work/jobs/stages.py:194",
+            "tasks": 1,
+            "duration_ms": 8.0,
+            "description": "",
+            "median_task_ms": 3,
+            "slowest_task_ms": 3,
+            "shuffle_write_mib": 0.0,
+            "spill_mib": 0.0,
+            "input_mib": 0.1
+          },
+          {
+            "stage_id": 31,
+            "name": "collect at /home/jovyan/work/jobs/stages.py:194",
+            "tasks": 18,
+            "duration_ms": 9342.0,
+            "description": "",
+            "median_task_ms": 2204,
+            "slowest_task_ms": 3929,
+            "shuffle_write_mib": 44.0,
+            "spill_mib": 0.0,
+            "input_mib": 14.8
+          },
+          {
+            "stage_id": 33,
+            "name": "collect at /home/jovyan/work/jobs/stages.py:194",
+            "tasks": 5,
+            "duration_ms": 3623.0,
+            "description": "",
+            "median_task_ms": 2319,
+            "slowest_task_ms": 2937,
+            "shuffle_write_mib": 0.0,
+            "spill_mib": 0.0,
+            "input_mib": 0.0
+          },
+          {
+            "stage_id": 34,
+            "name": "first at /home/jovyan/work/jobs/stages.py:48",
+            "tasks": 1,
+            "duration_ms": 9.0,
+            "description": "",
+            "median_task_ms": 2,
+            "slowest_task_ms": 2,
+            "shuffle_write_mib": 0.0,
+            "spill_mib": 0.0,
+            "input_mib": 0.0
+          },
+          {
+            "stage_id": 35,
+            "name": "$anonfun$withThreadLocalCaptured$2 at CompletableFuture.java",
+            "tasks": 4,
+            "duration_ms": 58.0,
+            "description": "",
+            "median_task_ms": 45,
+            "slowest_task_ms": 50,
+            "shuffle_write_mib": 0.0,
+            "spill_mib": 0.0,
+            "input_mib": 0.0
+          },
+          {
+            "stage_id": 36,
+            "name": "$anonfun$withThreadLocalCaptured$2 at CompletableFuture.java",
+            "tasks": 1,
+            "duration_ms": 13.0,
+            "description": "",
+            "median_task_ms": 3,
+            "slowest_task_ms": 3,
+            "shuffle_write_mib": 0.0,
+            "spill_mib": 0.0,
+            "input_mib": 0.1
+          },
+          {
+            "stage_id": 37,
+            "name": "overwrite at NativeMethodAccessorImpl.java:0",
+            "tasks": 18,
+            "duration_ms": 24759.0,
+            "description": "",
+            "median_task_ms": 5953,
+            "slowest_task_ms": 9643,
+            "shuffle_write_mib": 0.0,
+            "spill_mib": 0.0,
+            "input_mib": 14.8
+          },
+          {
+            "stage_id": 38,
+            "name": "first at /home/jovyan/work/jobs/stages.py:35",
+            "tasks": 1,
+            "duration_ms": 8.0,
+            "description": "",
+            "median_task_ms": 2,
+            "slowest_task_ms": 2,
+            "shuffle_write_mib": 0.0,
+            "spill_mib": 0.0,
+            "input_mib": 0.0
+          },
+          {
+            "stage_id": 39,
+            "name": "append at NativeMethodAccessorImpl.java:0",
+            "tasks": 4,
+            "duration_ms": 93.0,
+            "description": "",
+            "median_task_ms": 83,
+            "slowest_task_ms": 86,
+            "shuffle_write_mib": 0.0,
+            "spill_mib": 0.0,
+            "input_mib": 0.0
+          }
+        ],
+        "spark_settings": {
+          "spark.sql.shuffle.partitions": "16",
+          "spark.sql.files.maxPartitionBytes": "16m"
+        }
+      }
+    },
+    {
+      "stage": "step_split_128m",
+      "seconds": 44.0,
+      "status": "ok",
+      "counts": {
+        "step": "split_128m",
+        "distribution": "none",
+        "seconds": 43.8,
+        "rows_written": 6785351,
+        "stages": [
+          {
+            "stage_id": 40,
+            "name": "parquet at NativeMethodAccessorImpl.java:0",
+            "tasks": 41,
+            "duration_ms": 265.0,
+            "description": "Listing leaf files and directories for 41 paths:<br/>file:/home/jovyan/data/hist",
+            "median_task_ms": 0,
+            "slowest_task_ms": 17,
+            "shuffle_write_mib": 0.0,
+            "spill_mib": 0.0,
+            "input_mib": 0.0
+          },
+          {
+            "stage_id": 41,
+            "name": "collect at /home/jovyan/work/jobs/stages.py:194",
+            "tasks": 1,
+            "duration_ms": 6.0,
+            "description": "",
+            "median_task_ms": 2,
+            "slowest_task_ms": 2,
+            "shuffle_write_mib": 0.0,
+            "spill_mib": 0.0,
+            "input_mib": 0.1
+          },
+          {
+            "stage_id": 42,
+            "name": "collect at /home/jovyan/work/jobs/stages.py:194",
+            "tasks": 4,
+            "duration_ms": 10894.0,
+            "description": "",
+            "median_task_ms": 10087,
+            "slowest_task_ms": 10885,
+            "shuffle_write_mib": 45.7,
+            "spill_mib": 0.0,
+            "input_mib": 14.8
+          },
+          {
+            "stage_id": 44,
+            "name": "collect at /home/jovyan/work/jobs/stages.py:194",
+            "tasks": 5,
+            "duration_ms": 3215.0,
+            "description": "",
+            "median_task_ms": 3144,
+            "slowest_task_ms": 3208,
+            "shuffle_write_mib": 0.0,
+            "spill_mib": 0.0,
+            "input_mib": 0.0
+          },
+          {
+            "stage_id": 45,
+            "name": "first at /home/jovyan/work/jobs/stages.py:48",
+            "tasks": 1,
+            "duration_ms": 10.0,
+            "description": "",
+            "median_task_ms": 2,
+            "slowest_task_ms": 2,
+            "shuffle_write_mib": 0.0,
+            "spill_mib": 0.0,
+            "input_mib": 0.0
+          },
+          {
+            "stage_id": 46,
+            "name": "$anonfun$withThreadLocalCaptured$2 at CompletableFuture.java",
+            "tasks": 4,
+            "duration_ms": 60.0,
+            "description": "",
+            "median_task_ms": 47,
+            "slowest_task_ms": 47,
+            "shuffle_write_mib": 0.0,
+            "spill_mib": 0.0,
+            "input_mib": 0.0
+          },
+          {
+            "stage_id": 47,
+            "name": "$anonfun$withThreadLocalCaptured$2 at CompletableFuture.java",
+            "tasks": 1,
+            "duration_ms": 16.0,
+            "description": "",
+            "median_task_ms": 7,
+            "slowest_task_ms": 7,
+            "shuffle_write_mib": 0.0,
+            "spill_mib": 0.0,
+            "input_mib": 0.1
+          },
+          {
+            "stage_id": 48,
+            "name": "overwrite at NativeMethodAccessorImpl.java:0",
+            "tasks": 4,
+            "duration_ms": 27786.0,
+            "description": "",
+            "median_task_ms": 26088,
+            "slowest_task_ms": 27778,
+            "shuffle_write_mib": 0.0,
+            "spill_mib": 0.0,
+            "input_mib": 14.8
+          },
+          {
+            "stage_id": 49,
+            "name": "first at /home/jovyan/work/jobs/stages.py:35",
+            "tasks": 1,
+            "duration_ms": 8.0,
+            "description": "",
+            "median_task_ms": 2,
+            "slowest_task_ms": 2,
+            "shuffle_write_mib": 0.0,
+            "spill_mib": 0.0,
+            "input_mib": 0.0
+          },
+          {
+            "stage_id": 50,
+            "name": "append at NativeMethodAccessorImpl.java:0",
+            "tasks": 4,
+            "duration_ms": 90.0,
+            "description": "",
+            "median_task_ms": 78,
+            "slowest_task_ms": 85,
+            "shuffle_write_mib": 0.0,
+            "spill_mib": 0.0,
+            "input_mib": 0.0
+          }
+        ],
+        "spark_settings": {
+          "spark.sql.shuffle.partitions": "16",
+          "spark.sql.files.maxPartitionBytes": "128m"
+        }
+      }
+    }
+  ]
+}
