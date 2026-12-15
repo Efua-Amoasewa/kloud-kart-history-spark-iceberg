@@ -46,9 +46,12 @@ def month_condition(column, month):
 
 
 def current_snapshot_id(spark, table):
-    """The table's current snapshot id (None for a table never written)."""
-    row = spark.sql(f"SELECT snapshot_id FROM {table}.snapshots "
-                    f"ORDER BY committed_at DESC LIMIT 1").first()
+    """
+    The snapshot readers see now: the head of the table's main branch (None
+    for a table never written). Not "the newest commit": right after a
+    rollback the newest commit is the one rolled back, not the current one.
+    """
+    row = spark.sql(f"SELECT snapshot_id FROM {table}.refs WHERE name = 'main'").first()
     return row["snapshot_id"] if row else None
 
 
