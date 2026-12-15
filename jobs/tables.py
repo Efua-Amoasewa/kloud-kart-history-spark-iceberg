@@ -18,9 +18,10 @@ COMMON_PROPERTIES = {
     # row of a partition to one task, and a month is one partition, so one
     # task wrote the whole month while three CPUs idled (runtime_report.md).
     "write.distribution-mode": settings.WRITE_DISTRIBUTION_MODE,
-    # Keep removed files' history readable for time travel until maintenance
-    # expires old snapshots on purpose (jobs/maintain_tables.py).
-    "history.expire.max-snapshot-age-ms": str(30 * 24 * 3600 * 1000),   # 30 days
+    # Iceberg's own default for snapshot age, matched to the one-week window
+    # jobs/maintain_tables.py keeps for time travel (it passes its cut-off
+    # explicitly; this keeps any other expiry consistent with it).
+    "history.expire.max-snapshot-age-ms": str(7 * 24 * 3600 * 1000),   # 7 days
 }
 
 

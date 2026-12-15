@@ -28,9 +28,15 @@ from spark_session import build_spark
 MAINTAINED_TABLES = [settings.EVENTS_TABLE, settings.ORDER_LINES_TABLE,
                      settings.HOURLY_ACTIVITY_TABLE, settings.QUARANTINE_TABLE]
 
-SNAPSHOT_RETENTION_DAYS = 7     # time travel window kept for audits
+SNAPSHOT_RETENTION_HOURS = 7 * 24   # time travel window kept for audits: one week
 SNAPSHOTS_ALWAYS_KEPT = 5       # never expire the most recent few
 DEFAULT_ORPHAN_AGE_HOURS = 24   # a running job's uncommitted files are younger
+
+# Compaction sorts these tables by time while it rewrites them, so files end
+# up covering short, separate time ranges and a day filter can skip most of
+# them. The pipeline itself writes unsorted (sorting there doubled its counts
+# and slowed writes, ADR-004/ADR-005); doing it here costs Adwoa nothing.
+SORTED_COMPACTION = {settings.EVENTS_TABLE: "event_ts ASC NULLS LAST"}
 
 
 def table_footprint(spark, table):
@@ -40,8 +46,14 @@ def table_footprint(spark, table):
         FROM {table}.files
     """).first()
     snapshots = spark.sql(f"SELECT COUNT(*) AS n FROM {table}.snapshots").first()["n"]
+    retained = spark.sql(f"""
+        SELECT COUNT(DISTINCT file_path) AS files, COALESCE(SUM(file_size_in_bytes), 0) AS bytes
+        FROM (SELECT DISTINCT file_path, file_size_in_bytes FROM {table}.all_data_files)
+    """).first()
     return {"data_files": int(files["files"]), "bytes": int(files["bytes"]),
-            "snapshots": int(snapshots)}
+            "snapshots": int(snapshots),
+            # every file any kept snapshot still needs (what time travel costs on disk)
+            "retained_files": int(retained["files"]), "retained_bytes": int(retained["bytes"])}
 
 
 def short_name(table):
@@ -50,10 +62,13 @@ def short_name(table):
 
 
 def compact(spark, table):
+    """Rewrite small files into ~128 MB ones (sorted by time for SORTED_COMPACTION tables)."""
     before = table_footprint(spark, table)
+    sort_order = SORTED_COMPACTION.get(table)
+    strategy = f", strategy => 'sort', sort_order => '{sort_order}'" if sort_order else ""
     result = spark.sql(f"""
         CALL {settings.CATALOG}.system.rewrite_data_files(
-            table => '{short_name(table)}',
+            table => '{short_name(table)}'{strategy},
             options => map('target-file-size-bytes', '{settings.TARGET_FILE_SIZE_BYTES}',
                            'min-input-files', '2'))
     """).first()
@@ -71,9 +86,10 @@ def rewrite_manifests(spark, table):
             "manifests_added": int(result["added_manifests_count"])}
 
 
-def expire_snapshots(spark, table):
+def expire_snapshots(spark, table, older_than_hours):
+    """Drop snapshots older than the window (tagged ones and the last few are always kept)."""
     before = table_footprint(spark, table)
-    cutoff = dt.datetime.now(dt.timezone.utc) - dt.timedelta(days=SNAPSHOT_RETENTION_DAYS)
+    cutoff = dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=older_than_hours)
     result = spark.sql(f"""
         CALL {settings.CATALOG}.system.expire_snapshots(
             table => '{short_name(table)}',
@@ -104,6 +120,11 @@ def parse_args(argv=None):
                         help="only delete unreferenced files older than this "
                              f"(default {DEFAULT_ORPHAN_AGE_HOURS}); use 1 after a "
                              "failed run once nothing else is running")
+    parser.add_argument("--expire-older-than-hours", type=float,
+                        default=SNAPSHOT_RETENTION_HOURS,
+                        help=f"expire snapshots older than this (default {SNAPSHOT_RETENTION_HOURS}, "
+                             "one week); tagged snapshots and the last "
+                             f"{SNAPSHOTS_ALWAYS_KEPT} are always kept")
     parser.add_argument("--dry-run-orphans", action="store_true",
                         help="list orphan files without deleting them")
     parser.add_argument("--dataset", default=settings.DEFAULT_DATASET,
@@ -121,7 +142,8 @@ def run(args):
             name = short_name(table)
             run_stage(run_log, f"compact_{name}", compact, spark, table)
             run_stage(run_log, f"manifests_{name}", rewrite_manifests, spark, table)
-            run_stage(run_log, f"expire_{name}", expire_snapshots, spark, table)
+            run_stage(run_log, f"expire_{name}", expire_snapshots, spark, table,
+                      args.expire_older_than_hours)
             run_stage(run_log, f"orphans_{name}", remove_orphans, spark, table,
                       args.orphans_older_than_hours, args.dry_run_orphans)
     except Exception:
