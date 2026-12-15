@@ -171,7 +171,7 @@ def drop_exact_resends(events, repeated):
     """
     Keep one row per event_id.
 
-    The platform re-sent three days of February 2026 in a later folder
+    The platform re-sent events of 9-13 February 2026 in a later folder
     (data_findings.md F-01). Copies are identical except for the file they
     came from, so keeping the copy from the earliest file changes no value.
     `repeated` comes from repeated_event_ids(); rows whose id is not in it

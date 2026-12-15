@@ -10,7 +10,7 @@ Three things in the exports would each change Nana's promotion numbers if
 they were taken at face value (counts from the full-history rebuild,
 `evidence/run_logs/20261214T150641Z-all.json`):
 
-* **Re-sent clickstream.** The platform re-sent three days of February 2026
+* **Re-sent clickstream.** The platform re-sent events of 9-13 February 2026
   into a later folder. 429,495 events appear twice. The copies are identical
   except for the file they sit in.
 * **Re-exported order lines.** November 2025 was exported twice: once on
