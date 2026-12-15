@@ -61,9 +61,11 @@ COUNT_NAMES = {"view": "views", "cart_add": "cart_adds", "purchase": "purchases"
 ALL_CATEGORIES = "ALL"
 DAYS_PER_WEEK = 7
 
-# Events are processed this many days at a time. A whole month of the busiest
-# period did not fit in 2 GB (evidence/baseline/); 8 days is a quarter month.
-CHUNK_DAYS = 8
+# Events are processed this many days at a time by default. A whole month of
+# the busiest period did not fit in 2 GB (evidence/baseline/); 8 days is a
+# quarter month. Memory follows the chunk, not the history: at twice the
+# volume, half the days per chunk keeps the same peak (--chunk-days).
+DEFAULT_CHUNK_DAYS = 8
 
 # Event types as small integer codes, so a month of events stays compact.
 RAW_TYPES = list(settings.EVENT_TYPE_MAP)
@@ -99,12 +101,12 @@ def read_period_events(files, period_start, period_end, platform):
     return table
 
 
-def month_periods(month):
-    """The month cut into periods of CHUNK_DAYS days (the last one may be shorter)."""
+def month_periods(month, chunk_days):
+    """The month cut into periods of chunk_days days (the last one may be shorter)."""
     periods = []
     start = month.first_day
     while start < month.next_first_day:
-        end = min(start + dt.timedelta(days=CHUNK_DAYS), month.next_first_day)
+        end = min(start + dt.timedelta(days=chunk_days), month.next_first_day)
         periods.append((start, end))
         start = end
     return periods
@@ -265,6 +267,8 @@ def main():
     parser = argparse.ArgumentParser(description="Promotion report, one month at a time.")
     parser.add_argument("--data", required=True, type=Path)
     parser.add_argument("--out", required=True)
+    parser.add_argument("--chunk-days", type=int, default=DEFAULT_CHUNK_DAYS,
+                        help=f"days of events per chunk (default {DEFAULT_CHUNK_DAYS})")
     args = parser.parse_args()
     started = time.perf_counter()
     # Hand freed Arrow memory back to the system at once, so one period's
@@ -286,7 +290,7 @@ def main():
     for month in raw_sources.history_months():
         legacy_files = raw_sources.legacy_event_files(args.data, month)
         platform_files = raw_sources.platform_event_files(args.data, month)
-        for period_start, period_end in month_periods(month):
+        for period_start, period_end in month_periods(month, args.chunk_days):
             events = period_events(legacy_files, platform_files, period_start, period_end)
             if events is not None:
                 event_hours.append(hourly_event_counts(events, product_ids,
