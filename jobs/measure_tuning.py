@@ -31,6 +31,13 @@ from spark_session import build_spark
 
 EVIDENCE_DIR = Path(settings.WORK_ROOT) / "evidence" / "tuning"
 
+# Spark's own defaults for every setting a step changes. Each step starts
+# from these, so a setting changed by one step never leaks into the next.
+SPARK_DEFAULTS = {"spark.sql.shuffle.partitions": "200",
+                  "spark.sql.adaptive.enabled": "true",
+                  "spark.sql.files.maxPartitionBytes": "128m",
+                  "spark.sql.files.openCostInBytes": "4m"}
+
 # (step name, Spark settings, Iceberg write distribution for curated.events).
 # Each step changes one thing from the step before it.
 STEPS = [
@@ -54,7 +61,22 @@ STEPS = [
                    "spark.sql.files.maxPartitionBytes": "32m"}, "none"),
     ("split_16m", {"spark.sql.shuffle.partitions": "16",
                    "spark.sql.files.maxPartitionBytes": "16m"}, "none"),
+    # Legacy months only: deal the million-row row groups out across tasks.
+    ("legacy_spread", {"spark.sql.shuffle.partitions": "16",
+                       "spark.sql.files.maxPartitionBytes": "16m"}, "none"),
 ]
+# Micro-batch months (thousands of ~50 KB files): Spark charges each file a
+# 4 MB "open cost" when packing files into tasks, so 16 MB splits hold only
+# about 3 tiny files each. A smaller open cost packs more files per task.
+STEPS += [
+    ("small_files_open_1m", {"spark.sql.shuffle.partitions": "16",
+                             "spark.sql.files.maxPartitionBytes": "16m",
+                             "spark.sql.files.openCostInBytes": "1m"}, "none"),
+    ("small_files_open_256k", {"spark.sql.shuffle.partitions": "16",
+                               "spark.sql.files.maxPartitionBytes": "16m",
+                               "spark.sql.files.openCostInBytes": "256k"}, "none"),
+]
+SPREAD_STEPS = {"legacy_spread"}
 
 
 def rest(spark, path):
@@ -93,12 +115,15 @@ def stage_report(spark, stage_id):
 
 
 def run_step(spark, root, month, products, run_id, name, distribution):
+    # Only the legacy_spread step deals legacy rows out; every other step
+    # measures the pipeline without it.
     """Rebuild the month's events under the current settings and measure it."""
     spark.sql(f"ALTER TABLE {settings.EVENTS_TABLE} SET TBLPROPERTIES "
               f"('write.distribution-mode' = '{distribution}')")
     before = stage_ids(spark)
     started = time.perf_counter()
-    counts = stages.build_period_events(spark, root, month, products, f"{run_id}-{name}")
+    counts = stages.build_period_events(spark, root, month, products, f"{run_id}-{name}",
+                                        name in SPREAD_STEPS)
     seconds = time.perf_counter() - started
     new_stages = sorted(stage_ids(spark) - before)
     reports = [stage_report(spark, stage_id) for stage_id in new_stages]
@@ -131,7 +156,7 @@ def run(args):
         by_name = {step[0]: step for step in STEPS}
         chosen = STEPS if args.steps is None else [by_name[name] for name in args.steps]
         for name, conf, distribution in chosen:
-            for key, value in conf.items():
+            for key, value in {**SPARK_DEFAULTS, **conf}.items():
                 spark.conf.set(key, value)
             outcome = run_stage(run_log, f"step_{name}", run_step, spark, root, month,
                                 products, run_id, name, distribution)
