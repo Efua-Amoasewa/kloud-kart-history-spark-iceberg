@@ -1,0 +1,18 @@
+2026-12-15 09:19:44,883 INFO stage start_spark: started
+2026-12-15 09:19:45,378 INFO NumExpr defaulting to 8 threads.
+2026-12-15 09:19:53,556 INFO stage start_spark: ok in 8.7s 
+2026-12-15 09:19:53,557 INFO stage clock_error_effect: started
+2026-12-15 09:20:35,472 INFO stage clock_error_effect: ok in 41.9s {'rows': 43}
+2026-12-15 09:20:35,473 INFO stage correction_effect: started
+2026-12-15 09:20:38,103 INFO stage correction_effect: ok in 2.6s {'rows': 1}
+2026-12-15 09:20:38,105 INFO stage bulk_buyer_effect: started
+2026-12-15 09:20:46,708 INFO stage bulk_buyer_effect: ok in 8.6s {'rows': 74}
+2026-12-15 09:20:46,709 INFO stage status_effect: started
+2026-12-15 09:20:52,918 INFO stage status_effect: ok in 6.2s {'rows': 74}
+2026-12-15 09:20:52,919 INFO stage vocabulary_effect: started
+2026-12-15 09:20:53,478 INFO stage vocabulary_effect: ok in 0.5s {'rows': 43}
+2026-12-15 09:20:53,479 INFO stage reexport_effect: started
+2026-12-15 09:20:53,662 INFO stage reexport_effect: ok in 0.2s {'rows': 1}
+2026-12-15 09:20:53,662 INFO stage resend_effect: started
+2026-12-15 09:20:53,828 INFO stage resend_effect: ok in 0.2s {'rows': 0}
+2026-12-15 09:20:53,866 INFO Closing down clientserver connection
