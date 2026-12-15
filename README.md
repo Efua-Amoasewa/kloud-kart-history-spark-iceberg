@@ -28,10 +28,16 @@ through the solution step by step and names the file behind each step.
 ## Quick start
 
 Requirements: Docker Desktop (or Docker Engine with Compose v2), about 8 GB of
-free memory and 12 GB of free disk. Everything runs in the containers defined
-by the bundle's `docker-compose.yml`, with the bundle's pinned limits (Spark:
-4 CPUs and 6 GB; the Pandas "laptop": 2 CPUs and 2 GB). Commands below are
-written for bash; in PowerShell they are the same except `cp` is `Copy-Item`.
+free memory and 12 GB of free disk (about 20 GB more for the optional
+twice-volume test). Everything runs in the containers defined by the
+bundle's `docker-compose.yml`, with the bundle's pinned limits (Spark:
+4 CPUs and 6 GB; the Pandas "laptop": 2 CPUs and 2 GB). No package is
+installed on top of the pinned image: the exact versions it ships are in
+[`environment.lock.txt`](environment.lock.txt) (Python 3.13.14, Spark 4.1.2,
+Iceberg 1.11.0). Tested with Docker 29.9.3 and Compose 5.7.0 on Windows 11.
+Commands are written for bash; in PowerShell they are the same except `cp`
+is `Copy-Item`, and in Git Bash prefix `docker compose exec` with
+`MSYS_NO_PATHCONV=1` so container paths are not rewritten.
 
 1. **Configure.** Copy the example and set your cohort and a Jupyter token
    (a long random string of your own). `.env` is git-ignored and is the only
@@ -78,7 +84,12 @@ written for bash; in PowerShell they are the same except `cp` is `Copy-Item`.
 | Table maintenance | `spark-submit /home/jovyan/work/jobs/maintain_tables.py` |
 | Mid-lab table changes | `spark-submit /home/jovyan/work/jobs/evolve_tables.py` |
 | Data diagnosis checks | `spark-submit /home/jovyan/work/jobs/diagnose.py --dataset history` |
+| Effect of each data problem on the promotions | `spark-submit /home/jovyan/work/jobs/measure_effects.py` |
 | File layout experiments | `spark-submit /home/jovyan/work/jobs/measure_layout.py` |
+| Tuning steps on one month | `spark-submit /home/jovyan/work/jobs/measure_tuning.py --month 2025-12` |
+| Prove a month run matches the full rebuild | `spark-submit /home/jovyan/work/jobs/check_month_matches_full.py --month <m> --before <events snapshot> --before-lines <order_lines snapshot>` |
+| Trust report (the improvement) | `spark-submit /home/jovyan/work/jobs/trust_report.py` |
+| Per-stage evidence from a finished run | `python /home/jovyan/work/jobs/summarize_event_log.py --app-name kk-<run_id> --out evidence/spark_ui/<name>.json` |
 
 The Pandas baseline and the single-machine alternative run on the 2 GB laptop:
 
@@ -111,10 +122,23 @@ docker compose --profile baseline run --rm --entrypoint python pandas \
 | `jobs/evolve_tables.py` | The mid-lab schema and partition changes |
 | `jobs/maintain_tables.py` | Compaction, snapshot expiry, orphan clean-up |
 | `jobs/diagnose.py` | The checks behind `data_findings.md` |
-| `jobs/measure_layout.py` | File-layout experiments |
+| `jobs/measure_effects.py` | What each data problem would have done to the promotion figures |
+| `jobs/measure_layout.py` | File-layout experiments, and timing Adwoa's queries on the live table |
+| `jobs/measure_tuning.py` | Before/after tuning steps on one month |
+| `jobs/check_month_matches_full.py` | Proves a single-month run equals the full rebuild |
+| `jobs/summarize_event_log.py` | Per-stage figures from a Spark event log |
+| `jobs/trust_report.py` | The improvement: "can I trust today's numbers?" |
+| `reports/trust_report.md`, `reports/trust_report.json` | Its latest output |
 | `baseline/measure_baseline.py` | Runs a report script on the 2 GB laptop, records peak memory |
 | `baseline/streaming_promo_report.py` | The single-machine alternative |
-| `evidence/` | Run logs, measurements, diagnosis output |
+| `evidence/run_logs/` | One `.log` and `.json` per job run (stages, timings, counts, environment) |
+| `evidence/diagnosis/`, `evidence/analysis/` | Diagnosis checks and their effects on the promotions |
+| `evidence/baseline/`, `evidence/tuning/`, `evidence/layout/`, `evidence/spark_ui/` | Measurements |
+| `evidence/equivalence/` | Month-run versus full-rebuild proofs |
+| `evidence/drills/` | The kill rehearsal and the sort-order incident |
+| `evidence/generation/` | Generator logs (times and sizes of the generated data) |
+| `environment.lock.txt` | Exact package versions of the pinned image |
+| `data_findings.md`, `runtime_report.md`, `client_memo.md`, `improvement.md` | The written deliverables |
 | `decisions/` | Architecture decision records |
 | `runbooks/recovery.md` | How to recover a failed run |
 | `docs/lab_walkthrough.md` | Step-by-step guide to the solution |
@@ -125,4 +149,5 @@ docker compose --profile baseline run --rm --entrypoint python pandas \
 |---|---|---|
 | `/home/jovyan/work` | this repository | code, evidence, documents |
 | `/home/jovyan/data` | Docker volume `kk-data` | generated raw exports (read-only by rule) |
-| `/home/jovyan/lake/warehouse` | Docker volume `kk-lake` | Iceberg catalog `lake` |
+| `/home/jovyan/lake/warehouse` | Docker volume `kk-lake` | Iceberg catalog `lake` (the full history) |
+| `/home/jovyan/lake/warehouse_<dataset>` | Docker volume `kk-lake` | the same catalog for other datasets (dev, scale_2.0), kept apart |
