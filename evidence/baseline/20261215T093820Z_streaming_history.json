@@ -1,0 +1,21 @@
+{
+  "measured_at": "20261215T093820Z",
+  "script": "streaming",
+  "dataset": "history",
+  "chunk_days": 4,
+  "dataset_size": {
+    "files": 9257,
+    "bytes": 2156991958
+  },
+  "exit_code": 0,
+  "killed_out_of_memory": false,
+  "wall_seconds": 136.6,
+  "peak_memory_mib": 1963.3,
+  "memory_limit_mib": 2048.0,
+  "cpus_visible": 8,
+  "python": "3.13.14",
+  "os": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+  "stdout_tail": "[    3.7s] 2024-10 done\n[    7.8s] 2024-11 done\n[   12.3s] 2024-12 done\n[   15.0s] 2025-01 done\n[   17.5s] 2025-02 done\n[   20.6s] 2025-03 done\n[   24.8s] 2025-04 done\n[   27.7s] 2025-05 done\n[   31.3s] 2025-06 done\n[   46.3s] 2025-07 done\n[   66.6s] 2025-08 done\n[   88.0s] 2025-09 done\n[   96.7s] 2025-10 done\n[   99.5s] 2025-11 done\n[  104.7s] 2025-12 done\n[  107.5s] 2026-01 done\n[  110.4s] 2026-02 done\n[  113.6s] 2026-03 done\n[  116.5s] 2026-04 done\n[  119.4s] 2026-05 done\n[  122.9s] 2026-06 done\n[  125.8s] 2026-07 done\n[  129.0s] 2026-08 done\n[  132.6s] 2026-09 done\n[  134.9s] wrote 74 promotions to /home/jovyan/work/evidence/baseline/20261215T093820Z_streaming_history_report.csv\n",
+  "stderr_tail": "",
+  "report_rows": 74
+}

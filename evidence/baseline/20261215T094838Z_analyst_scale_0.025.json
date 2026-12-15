@@ -1,0 +1,22 @@
+{
+  "measured_at": "20261215T094838Z",
+  "script": "analyst",
+  "dataset": "scale_0.025",
+  "chunk_days": null,
+  "dataset_size": {
+    "files": 9226,
+    "bytes": 95438379
+  },
+  "exit_code": 0,
+  "killed_out_of_memory": false,
+  "wall_seconds": 49.0,
+  "peak_memory_mib": 1887.7,
+  "process_peak_rss_mib": 1823.9,
+  "memory_limit_mib": 2048.0,
+  "cpus_visible": 8,
+  "python": "3.13.14",
+  "os": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+  "stdout_tail": "reading 9,198 files from /home/jovyan/data/scale_0.025/clickstream\nreading 25 files from /home/jovyan/data/scale_0.025/orders\nloaded 2,701,380 events and 133,211 order lines in 46s\nwrote 74 promotions to /home/jovyan/work/evidence/baseline/20261215T094838Z_analyst_scale_0.025_report.csv in 48s\n",
+  "stderr_tail": "",
+  "report_rows": 74
+}
