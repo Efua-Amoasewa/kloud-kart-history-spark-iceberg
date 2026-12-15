@@ -28,9 +28,10 @@ from spark_session import build_spark
 MAINTAINED_TABLES = [settings.EVENTS_TABLE, settings.ORDER_LINES_TABLE,
                      settings.HOURLY_ACTIVITY_TABLE, settings.QUARANTINE_TABLE]
 
-SNAPSHOT_RETENTION_HOURS = 7 * 24   # time travel window kept for audits: one week
 SNAPSHOTS_ALWAYS_KEPT = 5       # never expire the most recent few
 DEFAULT_ORPHAN_AGE_HOURS = 24   # a running job's uncommitted files are younger
+MIN_INPUT_FILES = 2             # compact a partition only if it has at least 2 files
+ORPHAN_EXAMPLES_SHOWN = 5       # orphan file paths quoted in the run log
 
 # Compaction sorts these tables by time while it rewrites them, so files end
 # up covering short, separate time ranges and a day filter can skip most of
@@ -70,7 +71,7 @@ def compact(spark, table):
         CALL {settings.CATALOG}.system.rewrite_data_files(
             table => '{short_name(table)}'{strategy},
             options => map('target-file-size-bytes', '{settings.TARGET_FILE_SIZE_BYTES}',
-                           'min-input-files', '2'))
+                           'min-input-files', '{MIN_INPUT_FILES}'))
     """).first()
     after = table_footprint(spark, table)
     return {"before": before, "after": after,
@@ -110,7 +111,7 @@ def remove_orphans(spark, table, older_than_hours, dry_run):
             dry_run => {str(dry_run).lower()})
     """).collect()
     return {"orphan_files": len(removed), "dry_run": dry_run,
-            "examples": [row["orphan_file_location"] for row in removed[:5]]}
+            "examples": [row["orphan_file_location"] for row in removed[:ORPHAN_EXAMPLES_SHOWN]]}
 
 
 def parse_args(argv=None):
@@ -121,8 +122,9 @@ def parse_args(argv=None):
                              f"(default {DEFAULT_ORPHAN_AGE_HOURS}); use 1 after a "
                              "failed run once nothing else is running")
     parser.add_argument("--expire-older-than-hours", type=float,
-                        default=SNAPSHOT_RETENTION_HOURS,
-                        help=f"expire snapshots older than this (default {SNAPSHOT_RETENTION_HOURS}, "
+                        default=settings.SNAPSHOT_RETENTION_HOURS,
+                        help="expire snapshots older than this (default "
+                             f"{settings.SNAPSHOT_RETENTION_HOURS}, "
                              "one week); tagged snapshots and the last "
                              f"{SNAPSHOTS_ALWAYS_KEPT} are always kept")
     parser.add_argument("--dry-run-orphans", action="store_true",

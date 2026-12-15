@@ -1,8 +1,9 @@
 """
 transform_orders.py -- raw order-line exports to one clean shape.
 
-    read_legacy / read_platform  ->  unify  ->  keep_latest_export
-        ->  correct_gateway_clock  ->  add_category  ->  label_problems
+    read_legacy / read_platform  ->  unify  ->  correct_gateway_clock
+        ->  in_window  ->  keep_latest_export  ->  add_money_columns
+        ->  add_category  ->  label_problems
 
 Built-in Spark functions only. Revenue stays DECIMAL from the export to the
 curated table. Corrections from Finance are applied later by corrections.py,
@@ -60,17 +61,24 @@ def read_platform(spark, files, start_day=None, end_day=None):
 
 
 def unify(legacy, platform):
-    """Both export layouts in one shape, customer_id as a number in both."""
+    """
+    Both export layouts in one shape, customer_id as a number in both.
+
+    customer_id_text keeps the customer exactly as exported, so a line whose
+    id cannot be read still shows the original value in quarantine. It is
+    not a curated column.
+    """
     frames = []
     if legacy is not None:
-        frames.append(legacy.withColumn("source_system", F.lit("legacy")))
+        frames.append(legacy
+                      .withColumn("customer_id_text", F.col("customer_id").cast("string"))
+                      .withColumn("source_system", F.lit("legacy")))
     if platform is not None:
         digits = F.regexp_extract("customer_id", PLATFORM_CUSTOMER_PATTERN, 1)
         parsed = F.when(digits != "", digits.cast("long"))
         frames.append(platform
                       .withColumn("customer_id_text", F.col("customer_id"))
                       .withColumn("customer_id", parsed)
-                      .drop("customer_id_text")
                       .withColumn("source_system", F.lit("platform")))
     combined = frames[0]
     for frame in frames[1:]:
@@ -133,10 +141,21 @@ def add_category(lines, products):
 
 
 def label_problems(lines):
-    """quarantine_reason: null for a good line, else the first rule it breaks."""
+    """
+    quarantine_reason: null for a good line, else the first rule it breaks.
+
+    Missing values are tested first and explicitly: a range test on a null
+    gives null, not false, so without them a line with no quantity, price,
+    discount or status would pass every check.
+    """
+    required = ("quantity", "unit_price_ghs", "discount_ghs", "status")
+    missing_value = F.lit(False)
+    for column in required:
+        missing_value = missing_value | F.col(column).isNull()
     reason = (
         F.when(F.col("order_id").isNull() | F.col("line_no").isNull(), F.lit("missing_key"))
          .when(F.col("order_ts").isNull(), F.lit("missing_order_ts"))
+         .when(missing_value, F.lit("missing_value"))
          .when(F.col("customer_id").isNull(), F.lit("unreadable_customer_id"))
          .when(~F.col("customer_id").between(settings.MIN_CUSTOMER_ID, settings.MAX_CUSTOMER_ID),
                F.lit("customer_id_out_of_range"))

@@ -14,9 +14,7 @@ import schemas
 import settings
 
 PROMO_TIME_FORMAT = "yyyy-MM-dd HH:mm"
-ALL_CATEGORIES = "ALL"
 SECONDS_PER_HOUR = 3600
-MAX_DISCOUNT_PCT = 100
 
 
 def read_products(spark, root):
@@ -46,19 +44,28 @@ def read_promotions(spark, root):
 def parse_promotions(raw_promotions, products):
     """Typed promotions plus a quarantine_reason for any row that cannot be used."""
     categories = [row["category"] for row in products.select("category").distinct().collect()]
+    hero_products = products.select(F.col("product_id").alias("hero_product_id_int"),
+                                    F.lit(True).alias("hero_in_catalogue"))
     starts = F.to_timestamp("starts_at_local", PROMO_TIME_FORMAT)
     ends = F.to_timestamp("ends_at_local", PROMO_TIME_FORMAT)
     typed = (raw_promotions
              .withColumn("starts_at", starts)
              .withColumn("ends_at", ends)
              .withColumn("hero_product_id_int", F.col("hero_product_id").try_cast("int"))
-             .withColumn("discount_pct_int", F.col("discount_pct").try_cast("int")))
+             .withColumn("discount_pct_int", F.col("discount_pct").try_cast("int"))
+             .join(F.broadcast(hero_products), on="hero_product_id_int", how="left"))
     reason = (
         F.when(F.col("promo_code").isNull(), F.lit("missing_promo_code"))
          .when(F.col("starts_at").isNull() | F.col("ends_at").isNull(), F.lit("unreadable_time"))
          .when(F.col("ends_at") <= F.col("starts_at"), F.lit("ends_before_it_starts"))
-         .when(~F.col("category").isin(*categories, ALL_CATEGORIES), F.lit("unknown_category"))
-         .when(~F.col("discount_pct_int").between(0, MAX_DISCOUNT_PCT), F.lit("discount_out_of_range"))
+         .when(~F.col("category").isin(*categories, settings.ALL_CATEGORIES),
+               F.lit("unknown_category"))
+         # try_cast gives null for unreadable text, and a range test on null
+         # is null (not false), so missing numbers are tested explicitly.
+         .when(F.col("discount_pct_int").isNull(), F.lit("unreadable_discount"))
+         .when(~F.col("discount_pct_int").between(0, settings.MAX_DISCOUNT_PCT),
+               F.lit("discount_out_of_range"))
+         .when(F.col("hero_in_catalogue").isNull(), F.lit("hero_product_not_in_catalogue"))
     )
     window_hours = ((F.unix_timestamp("ends_at") - F.unix_timestamp("starts_at"))
                     / SECONDS_PER_HOUR).cast("int")

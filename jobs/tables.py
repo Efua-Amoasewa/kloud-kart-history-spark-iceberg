@@ -18,10 +18,11 @@ COMMON_PROPERTIES = {
     # row of a partition to one task, and a month is one partition, so one
     # task wrote the whole month while three CPUs idled (runtime_report.md).
     "write.distribution-mode": settings.WRITE_DISTRIBUTION_MODE,
-    # Iceberg's own default for snapshot age, matched to the one-week window
-    # jobs/maintain_tables.py keeps for time travel (it passes its cut-off
-    # explicitly; this keeps any other expiry consistent with it).
-    "history.expire.max-snapshot-age-ms": str(7 * 24 * 3600 * 1000),   # 7 days
+    # Iceberg's default is 5 days; set to the same one-week window that
+    # jobs/maintain_tables.py keeps for time travel, so any other expiry
+    # agrees with it.
+    "history.expire.max-snapshot-age-ms": str(settings.SNAPSHOT_RETENTION_HOURS
+                                              * settings.MILLISECONDS_PER_HOUR),
 }
 
 
@@ -120,7 +121,7 @@ USING iceberg
 
 QUARANTINE_DDL = f"""
 CREATE TABLE IF NOT EXISTS {settings.QUARANTINE_TABLE} (
-    source             STRING COMMENT 'events, order_lines, promotions or corrections',
+    source             STRING COMMENT 'events, order_lines or promotions',
     period             STRING COMMENT 'YYYY-MM the row belongs to, or ALL',
     quarantine_reason  STRING,
     row_key            STRING,
@@ -153,7 +154,7 @@ CREATE TABLE IF NOT EXISTS {settings.CORRECTIONS_LOG_TABLE} (
     correct_discount_ghs   DECIMAL(12,2),
     reason                 STRING,
     raised_on              DATE,
-    outcome                STRING COMMENT 'applied, already_applied, duplicate_row, no_matching_line or invalid',
+    outcome                STRING COMMENT 'One of the seven outcomes listed in corrections.py',
     discount_before_ghs    DECIMAL(12,2),
     run_id                 STRING
 )

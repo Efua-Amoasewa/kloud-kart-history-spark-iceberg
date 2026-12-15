@@ -18,7 +18,6 @@ from pyspark.sql import functions as F
 
 import settings
 
-ALL_CATEGORIES = "ALL"
 DAYS_PER_WEEK = 7
 PERCENT = 100
 # Sums of many DECIMAL(12,2) line amounts need more whole digits than one line.
@@ -33,18 +32,20 @@ def hourly_events(events):
     purchases always name a product), so the ALL row is the sum of the
     category rows: the events are scanned once, not twice.
     """
-    counted = events.filter(F.col("event_type").isin("view", "cart_add", "purchase"))
+    counted = events.filter(F.col("event_type").isin(*settings.COUNTED_EVENT_TYPES))
     metrics = [
         F.count(F.when(F.col("event_type") == "view", 1)).alias("views"),
         F.count(F.when(F.col("event_type") == "cart_add", 1)).alias("cart_adds"),
         F.count(F.when(F.col("event_type") == "purchase", 1)).alias("purchases"),
     ]
     hour = F.date_trunc("hour", "event_ts").alias("hour_ts")
+    # Small (one row per hour and category, about 90,000 for two years) and
+    # read twice below, so it is cached for the job: the events are scanned once.
     by_category = counted.groupBy(hour, "category").agg(*metrics).cache()
     all_categories = (by_category.groupBy("hour_ts")
                       .agg(*[F.sum(name).alias(name)
                              for name in ("views", "cart_adds", "purchases")])
-                      .withColumn("category", F.lit(ALL_CATEGORIES)))
+                      .withColumn("category", F.lit(settings.ALL_CATEGORIES)))
     return by_category.unionByName(all_categories)
 
 
@@ -62,7 +63,7 @@ def hourly_orders(order_lines):
     hour = F.date_trunc("hour", "order_ts").alias("hour_ts")
     by_category = kept.groupBy(hour, "category").agg(*metrics)
     all_categories = (kept.groupBy(hour).agg(*metrics)
-                      .withColumn("category", F.lit(ALL_CATEGORIES)))
+                      .withColumn("category", F.lit(settings.ALL_CATEGORIES)))
     return by_category.unionByName(all_categories)
 
 
@@ -119,7 +120,7 @@ def usable_baseline_windows(windows, promotions, activity):
                                 (F.col("other_start") < F.col("window_end"))
                                 & (F.col("other_end") > F.col("window_start")))
                    .select("promo_code", "week_offset").distinct())
-    days_with_data = (activity.filter(F.col("category") == ALL_CATEGORIES)
+    days_with_data = (activity.filter(F.col("category") == settings.ALL_CATEGORIES)
                       .select(F.to_date("hour_ts").alias("day")).distinct())
     window_days = (windows.withColumn("day", F.explode(F.sequence(
                        F.to_date("window_start"),

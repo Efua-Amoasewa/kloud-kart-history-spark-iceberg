@@ -1,10 +1,12 @@
 """
 settings.py -- every setting the pipeline uses, in one place.
 
-Nothing else in jobs/ defines a path, a table name, a tuning value or a
-business rule. Change a value here and every stage picks it up. Values that
-come from the environment (the cohort) are read from .env through Docker
-Compose, never written in this file.
+The pipeline's stages (run_pipeline.py and the modules it calls) take every
+path, table name, tuning value and business rule from here: change a value
+and every stage picks it up. The measurement and reporting jobs keep only
+their own output folders and experiment parameters next to their code.
+Values that come from the environment (the cohort) are read from .env
+through Docker Compose, never written in this file.
 """
 
 import datetime as dt
@@ -96,6 +98,16 @@ EVENT_TYPE_MAP = {
 # Order statuses the exports use. Lines with any other value are quarantined.
 KNOWN_ORDER_STATUSES = ("delivered", "cancelled", "returned", "pending")
 
+# The promotion calendar's word for "every category", and the label the
+# hourly table uses for its all-categories rows.
+ALL_CATEGORIES = "ALL"
+
+# Event types counted in the promotion figures (views, cart adds, purchases).
+COUNTED_EVENT_TYPES = ("view", "cart_add", "purchase")
+
+# A promotion's discount must be a percentage.
+MAX_DISCOUNT_PCT = 100
+
 # Lines that count towards revenue. Cancelled and returned lines did not keep
 # the money; pending lines are counted but flagged (see ADR-003).
 REVENUE_STATUSES = ("delivered", "pending")
@@ -113,7 +125,7 @@ MIN_QUANTITY = 1
 MAX_QUANTITY = 500                  # the largest reseller orders are 200 units
 MAX_UNIT_PRICE_GHS = 20_000         # dearest catalogue item is under GH₵10,000
 MIN_CUSTOMER_ID = 1
-MAX_CUSTOMER_ID = 999_999           # ids are 7 digits in the platform exports
+MAX_CUSTOMER_ID = 9_999_999         # platform exports write "C" + 7 digits
 
 # If more than this share of a month's rows fail the checks above, the run
 # stops instead of quarantining them: a column that kept its name but changed
@@ -143,6 +155,12 @@ PARQUET_COMPRESSION = "zstd"
 # Deal legacy rows out evenly before processing: the legacy exporter's
 # million-row row groups cannot be split across tasks (runtime_report.md).
 SPREAD_LEGACY_ROW_GROUPS = False
+
+# Time travel kept for audits: snapshots younger than this are never expired
+# (jobs/maintain_tables.py), and the tables carry the same age as their own
+# expiry property (jobs/tables.py).
+SNAPSHOT_RETENTION_HOURS = 7 * 24        # one week
+MILLISECONDS_PER_HOUR = 3600 * 1000
 
 # Iceberg write distribution: "none" lets every task write its own files.
 WRITE_DISTRIBUTION_MODE = "none"
