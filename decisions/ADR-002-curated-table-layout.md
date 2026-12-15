@@ -101,8 +101,11 @@ and bytes. The figures below are measured (`evidence/layout/`,
     (1.53 GB, down from 749 files and 1.77 GB). Expiry cut the bytes kept
     for time travel from 10.8 GB to 5.66 GB.
 - **What this costs:**
-  * Between a rebuild and the next maintenance run, a month sits in 16-20
-    files of a few tens of MB.
+  * Between a rebuild and the next maintenance run, the files are small.
+    With the category partition, each writing task writes one file per
+    category, so the final full rebuild left 3,481 event files; compaction
+    brought them to 120 in 368 s (`evidence/run_logs/20261215T112248Z-maintenance.json`).
+    Maintenance therefore belongs straight after any full rebuild.
   * A sorted compaction of the whole history takes 12.4 minutes (743.7 s).
   * A query spanning many months but one hour of the day gets no help from
     partitioning.

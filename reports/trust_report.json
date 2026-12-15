@@ -4,12 +4,12 @@
     "12 promotions have at least 25% of their lines still pending"
   ],
   "last_run": {
-    "run_id": "20261215T081736Z-month-2026-09",
-    "mode": "month-2026-09",
-    "dataset": "history",
+    "run_id": "20261215T111828Z-month-2026-03",
+    "mode": "month-2026-03",
+    "dataset": "scale_2.0",
     "status": "succeeded",
-    "started_at": "2026-12-15T08:17:36+00:00",
-    "finished_at": "2026-12-15T08:19:40+00:00"
+    "started_at": "2026-12-15T11:18:28+00:00",
+    "finished_at": "2026-12-15T11:21:37+00:00"
   },
   "reconciliation": {
     "months_checked": 64,

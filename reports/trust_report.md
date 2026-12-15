@@ -4,7 +4,7 @@
 
 ## Last pipeline run
 
-`20261215T081736Z-month-2026-09` (month-2026-09, history): **succeeded**, finished 2026-12-15T08:19:40+00:00
+`20261215T111828Z-month-2026-03` (month-2026-03, scale_2.0): **succeeded**, finished 2026-12-15T11:21:37+00:00
 
 ## Reconciliation
 

@@ -1,0 +1,283 @@
+{
+  "run_id": "20261215T112248Z-maintenance",
+  "command": "/home/jovyan/work/jobs/maintain_tables.py --quiet",
+  "cohort": "cohort_1",
+  "job": "maintain_tables",
+  "started_at": "2026-12-15T11:22:48+00:00",
+  "finished_at": "2026-12-15T11:29:45+00:00",
+  "status": "succeeded",
+  "environment": {
+    "python": "3.13.14",
+    "pyspark": "4.1.2",
+    "os": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+    "cpu_model": "Intel(R) Core(TM) i7-10510U CPU @ 1.80GHz",
+    "cpus_visible": 8,
+    "spark_master": "local[4]",
+    "shuffle_partitions": 16,
+    "adaptive_execution": true
+  },
+  "stages": [
+    {
+      "stage": "start_spark",
+      "seconds": 5.4,
+      "status": "ok",
+      "counts": {}
+    },
+    {
+      "stage": "compact_curated.events",
+      "seconds": 368.1,
+      "status": "ok",
+      "counts": {
+        "before": {
+          "data_files": 3481,
+          "bytes": 1812704851,
+          "snapshots": 27,
+          "retained_files": 7789,
+          "retained_bytes": 7468799610
+        },
+        "after": {
+          "data_files": 120,
+          "bytes": 1525666639,
+          "snapshots": 28,
+          "retained_files": 7909,
+          "retained_bytes": 8994466249
+        },
+        "files_rewritten": 3481,
+        "files_added": 120
+      }
+    },
+    {
+      "stage": "manifests_curated.events",
+      "seconds": 1.4,
+      "status": "ok",
+      "counts": {
+        "manifests_rewritten": 9,
+        "manifests_added": 1
+      }
+    },
+    {
+      "stage": "expire_curated.events",
+      "seconds": 3.8,
+      "status": "ok",
+      "counts": {
+        "before": {
+          "data_files": 120,
+          "bytes": 1525666639,
+          "snapshots": 29,
+          "retained_files": 7909,
+          "retained_bytes": 8994466249
+        },
+        "after": {
+          "data_files": 120,
+          "bytes": 1525666639,
+          "snapshots": 29,
+          "retained_files": 7909,
+          "retained_bytes": 8994466249
+        },
+        "data_files_deleted": 0
+      }
+    },
+    {
+      "stage": "orphans_curated.events",
+      "seconds": 3.6,
+      "status": "ok",
+      "counts": {
+        "orphan_files": 0,
+        "dry_run": false,
+        "examples": []
+      }
+    },
+    {
+      "stage": "compact_curated.order_lines",
+      "seconds": 20.0,
+      "status": "ok",
+      "counts": {
+        "before": {
+          "data_files": 369,
+          "bytes": 120108253,
+          "snapshots": 28,
+          "retained_files": 1212,
+          "retained_bytes": 512347123
+        },
+        "after": {
+          "data_files": 24,
+          "bytes": 113352265,
+          "snapshots": 29,
+          "retained_files": 1235,
+          "retained_bytes": 620423379
+        },
+        "files_rewritten": 368,
+        "files_added": 23
+      }
+    },
+    {
+      "stage": "manifests_curated.order_lines",
+      "seconds": 0.6,
+      "status": "ok",
+      "counts": {
+        "manifests_rewritten": 10,
+        "manifests_added": 1
+      }
+    },
+    {
+      "stage": "expire_curated.order_lines",
+      "seconds": 2.1,
+      "status": "ok",
+      "counts": {
+        "before": {
+          "data_files": 24,
+          "bytes": 113352265,
+          "snapshots": 30,
+          "retained_files": 1235,
+          "retained_bytes": 620423379
+        },
+        "after": {
+          "data_files": 24,
+          "bytes": 113352265,
+          "snapshots": 30,
+          "retained_files": 1235,
+          "retained_bytes": 620423379
+        },
+        "data_files_deleted": 0
+      }
+    },
+    {
+      "stage": "orphans_curated.order_lines",
+      "seconds": 1.9,
+      "status": "ok",
+      "counts": {
+        "orphan_files": 0,
+        "dry_run": false,
+        "examples": []
+      }
+    },
+    {
+      "stage": "compact_marts.hourly_activity",
+      "seconds": 2.8,
+      "status": "ok",
+      "counts": {
+        "before": {
+          "data_files": 120,
+          "bytes": 2344221,
+          "snapshots": 10,
+          "retained_files": 264,
+          "retained_bytes": 6430439
+        },
+        "after": {
+          "data_files": 24,
+          "bytes": 1766364,
+          "snapshots": 11,
+          "retained_files": 288,
+          "retained_bytes": 8196803
+        },
+        "files_rewritten": 120,
+        "files_added": 24
+      }
+    },
+    {
+      "stage": "manifests_marts.hourly_activity",
+      "seconds": 0.4,
+      "status": "ok",
+      "counts": {
+        "manifests_rewritten": 2,
+        "manifests_added": 1
+      }
+    },
+    {
+      "stage": "expire_marts.hourly_activity",
+      "seconds": 1.4,
+      "status": "ok",
+      "counts": {
+        "before": {
+          "data_files": 24,
+          "bytes": 1766364,
+          "snapshots": 12,
+          "retained_files": 288,
+          "retained_bytes": 8196803
+        },
+        "after": {
+          "data_files": 24,
+          "bytes": 1766364,
+          "snapshots": 12,
+          "retained_files": 288,
+          "retained_bytes": 8196803
+        },
+        "data_files_deleted": 0
+      }
+    },
+    {
+      "stage": "orphans_marts.hourly_activity",
+      "seconds": 1.2,
+      "status": "ok",
+      "counts": {
+        "orphan_files": 0,
+        "dry_run": false,
+        "examples": []
+      }
+    },
+    {
+      "stage": "compact_audit.quarantine",
+      "seconds": 1.1,
+      "status": "ok",
+      "counts": {
+        "before": {
+          "data_files": 5,
+          "bytes": 41616,
+          "snapshots": 61,
+          "retained_files": 16,
+          "retained_bytes": 148975
+        },
+        "after": {
+          "data_files": 1,
+          "bytes": 24127,
+          "snapshots": 62,
+          "retained_files": 17,
+          "retained_bytes": 173102
+        },
+        "files_rewritten": 5,
+        "files_added": 1
+      }
+    },
+    {
+      "stage": "manifests_audit.quarantine",
+      "seconds": 0.4,
+      "status": "ok",
+      "counts": {
+        "manifests_rewritten": 2,
+        "manifests_added": 1
+      }
+    },
+    {
+      "stage": "expire_audit.quarantine",
+      "seconds": 1.5,
+      "status": "ok",
+      "counts": {
+        "before": {
+          "data_files": 1,
+          "bytes": 24127,
+          "snapshots": 63,
+          "retained_files": 17,
+          "retained_bytes": 173102
+        },
+        "after": {
+          "data_files": 1,
+          "bytes": 24127,
+          "snapshots": 63,
+          "retained_files": 17,
+          "retained_bytes": 173102
+        },
+        "data_files_deleted": 0
+      }
+    },
+    {
+      "stage": "orphans_audit.quarantine",
+      "seconds": 1.2,
+      "status": "ok",
+      "counts": {
+        "orphan_files": 0,
+        "dry_run": false,
+        "examples": []
+      }
+    }
+  ]
+}
