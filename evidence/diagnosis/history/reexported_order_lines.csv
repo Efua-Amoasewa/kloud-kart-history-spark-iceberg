@@ -1,0 +1,7 @@
+first_export,last_export,status_first,status_last,count
+2025-12-02,2026-01-05,cancelled,cancelled,11461
+2025-12-02,2026-01-05,delivered,delivered,171811
+2025-12-02,2026-01-05,pending,cancelled,1751
+2025-12-02,2026-01-05,pending,delivered,28123
+2025-12-02,2026-01-05,pending,returned,1138
+2025-12-02,2026-01-05,returned,returned,6527

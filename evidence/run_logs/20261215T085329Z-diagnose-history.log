@@ -1,0 +1,44 @@
+2026-12-15 08:53:29,784 INFO stage locate_dataset: started
+2026-12-15 08:53:29,811 INFO stage locate_dataset: ok in 0.0s 
+2026-12-15 08:53:29,813 INFO stage start_spark: started
+2026-12-15 08:53:30,251 INFO NumExpr defaulting to 8 threads.
+2026-12-15 08:53:39,165 INFO stage start_spark: ok in 9.3s 
+2026-12-15 08:53:39,166 INFO stage read_raw: started
+2026-12-15 08:55:23,562 INFO stage read_raw: ok in 104.3s {'legacy_events': DataFrame[event_id: string, session_id: string, customer_id: bigint, product_id: int, event_type: string, event_ts: timestamp_ntz, price_ghs: double, device: string, city: string, referrer: string, order_id: string, source_file: string], 'platform_events': DataFrame[event_id: string, session_id: string, customer_id: bigint, product_id: int, event_type: string, event_ts: timestamp, price_pesewas: bigint, device: string, city: string, referrer: string, order_id: string, app_version: string, source_file: string], 'legacy_orders': DataFrame[order_id: string, line_no: int, customer_id: bigint, product_id: int, quantity: int, unit_price_ghs: decimal(12,2), discount_ghs: decimal(12,2), promo_code: string, order_ts: timestamp_ntz, channel: string, city: string, status: string, exported_at: timestamp_ntz, source_file: string], 'platform_orders': DataFrame[order_id: string, line_no: int, customer_id: string, product_id: int, quantity: int, unit_price_ghs: decimal(12,2), discount_ghs: decimal(12,2), promo_code: string, order_ts: timestamp_ntz, channel: string, city: string, status: string, exported_at: timestamp_ntz, source_file: string], 'events': DataFrame[event_id: string, session_id: string, customer_id: bigint, is_anonymous: boolean, product_id: int, event_type_raw: string, event_ts: timestamp, price_ghs: decimal(12,2), device: string, city: string, referrer: string, order_id: string, app_version: string, source_system: string, source_file: string, event_type: string, event_date: date], 'orders': DataFrame[order_id: string, line_no: int, customer_id: bigint, product_id: int, quantity: int, unit_price_ghs: decimal(12,2), discount_ghs: decimal(12,2), promo_code: string, order_ts: timestamp_ntz, channel: string, city: string, status: string, exported_at: timestamp_ntz, source_file: string, source_system: string], 'products': DataFrame[product_id: int, product_name: string, category: string, subcategory: string, brand: string, list_price_ghs: decimal(12,2), launched_on: date]}
+2026-12-15 08:55:23,573 INFO stage raw_volumes: started
+2026-12-15 08:56:06,684 INFO stage raw_volumes: ok in 43.1s {'rows': 4}
+2026-12-15 08:56:06,685 INFO stage event_type_vocabulary: started
+2026-12-15 08:56:44,978 INFO stage event_type_vocabulary: ok in 38.3s {'rows': 10}
+2026-12-15 08:56:44,979 INFO stage duplicate_event_ids: started
+2026-12-15 09:12:56,871 INFO stage duplicate_event_ids: ok in 971.9s {'rows': 19}
+2026-12-15 09:12:56,872 INFO stage arrival_lag: started
+2026-12-15 09:13:28,600 INFO stage arrival_lag: ok in 31.7s {'rows': 8}
+2026-12-15 09:13:28,601 INFO stage legacy_month_spill: started
+2026-12-15 09:13:42,707 INFO stage legacy_month_spill: ok in 14.1s {'rows': 2}
+2026-12-15 09:13:42,708 INFO stage reexported_order_lines: started
+2026-12-15 09:13:57,795 INFO stage reexported_order_lines: ok in 15.1s {'rows': 6}
+2026-12-15 09:13:57,796 INFO stage gateway_clock_offset: started
+2026-12-15 09:14:36,070 INFO stage gateway_clock_offset: ok in 38.3s {'rows': 72}
+2026-12-15 09:14:36,071 INFO stage pending_by_day_of_month: started
+2026-12-15 09:14:38,354 INFO stage pending_by_day_of_month: ok in 2.3s {'rows': 31}
+2026-12-15 09:14:38,355 INFO stage customer_id_formats: started
+2026-12-15 09:15:05,012 INFO stage customer_id_formats: ok in 26.6s {'rows': 6}
+2026-12-15 09:15:05,013 INFO stage price_units: started
+2026-12-15 09:16:47,230 INFO stage price_units: ok in 102.2s {'rows': 2}
+2026-12-15 09:16:47,231 INFO stage hour_of_day_by_system: started
+2026-12-15 09:17:10,652 INFO stage hour_of_day_by_system: ok in 23.4s {'rows': 48}
+2026-12-15 09:17:10,653 INFO stage events_per_day: started
+2026-12-15 09:17:27,513 INFO stage events_per_day: ok in 16.8s {'rows': 732}
+2026-12-15 09:17:27,514 INFO stage files_per_folder: started
+2026-12-15 09:17:45,735 INFO stage files_per_folder: ok in 18.2s {'rows': 459}
+2026-12-15 09:17:45,737 INFO stage bulk_buyers: started
+2026-12-15 09:17:50,365 INFO stage bulk_buyers: ok in 4.6s {'rows': 1}
+2026-12-15 09:17:50,366 INFO stage zero_price_lines: started
+2026-12-15 09:17:52,551 INFO stage zero_price_lines: ok in 2.2s {'rows': 1}
+2026-12-15 09:17:52,552 INFO stage product_skew: started
+2026-12-15 09:18:13,640 INFO stage product_skew: ok in 21.1s {'rows': 10}
+2026-12-15 09:18:13,642 INFO stage outside_history: started
+2026-12-15 09:18:27,377 INFO stage outside_history: ok in 13.7s {'rows': 6}
+2026-12-15 09:18:27,378 INFO stage cities: started
+2026-12-15 09:18:29,628 INFO stage cities: ok in 2.2s {'rows': 10}
+2026-12-15 09:18:29,670 INFO Closing down clientserver connection

@@ -1,0 +1,11 @@
+source_system,event_type_raw,event_type,count
+legacy,cart_add,cart_add,3610649
+legacy,page_view,view,26462803
+legacy,purchase,purchase,1672489
+legacy,search,search,2210237
+legacy,wishlist,wishlist,1382066
+platform,add_to_cart,cart_add,7415279
+platform,purchase,purchase,3437401
+platform,search,search,4541088
+platform,view,view,54353439
+platform,wishlist,wishlist,2837937

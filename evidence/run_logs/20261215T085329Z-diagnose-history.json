@@ -1,0 +1,192 @@
+{
+  "run_id": "20261215T085329Z-diagnose-history",
+  "command": "/home/jovyan/work/jobs/diagnose.py --dataset history --quiet",
+  "cohort": "cohort_1",
+  "job": "diagnose",
+  "dataset": "history",
+  "started_at": "2026-12-15T08:53:29+00:00",
+  "finished_at": "2026-12-15T09:18:29+00:00",
+  "status": "succeeded",
+  "environment": {
+    "python": "3.13.14",
+    "pyspark": "4.1.2",
+    "os": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+    "cpu_model": "Intel(R) Core(TM) i7-10510U CPU @ 1.80GHz",
+    "cpus_visible": 8,
+    "spark_master": "local[4]",
+    "shuffle_partitions": 16,
+    "adaptive_execution": true
+  },
+  "stages": [
+    {
+      "stage": "locate_dataset",
+      "seconds": 0.0,
+      "status": "ok",
+      "counts": {}
+    },
+    {
+      "stage": "start_spark",
+      "seconds": 9.3,
+      "status": "ok",
+      "counts": {}
+    },
+    {
+      "stage": "read_raw",
+      "seconds": 104.3,
+      "status": "ok",
+      "counts": {
+        "legacy_events": "DataFrame[event_id: string, session_id: string, customer_id: bigint, product_id: int, event_type: string, event_ts: timestamp_ntz, price_ghs: double, device: string, city: string, referrer: string, order_id: string, source_file: string]",
+        "platform_events": "DataFrame[event_id: string, session_id: string, customer_id: bigint, product_id: int, event_type: string, event_ts: timestamp, price_pesewas: bigint, device: string, city: string, referrer: string, order_id: string, app_version: string, source_file: string]",
+        "legacy_orders": "DataFrame[order_id: string, line_no: int, customer_id: bigint, product_id: int, quantity: int, unit_price_ghs: decimal(12,2), discount_ghs: decimal(12,2), promo_code: string, order_ts: timestamp_ntz, channel: string, city: string, status: string, exported_at: timestamp_ntz, source_file: string]",
+        "platform_orders": "DataFrame[order_id: string, line_no: int, customer_id: string, product_id: int, quantity: int, unit_price_ghs: decimal(12,2), discount_ghs: decimal(12,2), promo_code: string, order_ts: timestamp_ntz, channel: string, city: string, status: string, exported_at: timestamp_ntz, source_file: string]",
+        "events": "DataFrame[event_id: string, session_id: string, customer_id: bigint, is_anonymous: boolean, product_id: int, event_type_raw: string, event_ts: timestamp, price_ghs: decimal(12,2), device: string, city: string, referrer: string, order_id: string, app_version: string, source_system: string, source_file: string, event_type: string, event_date: date]",
+        "orders": "DataFrame[order_id: string, line_no: int, customer_id: bigint, product_id: int, quantity: int, unit_price_ghs: decimal(12,2), discount_ghs: decimal(12,2), promo_code: string, order_ts: timestamp_ntz, channel: string, city: string, status: string, exported_at: timestamp_ntz, source_file: string, source_system: string]",
+        "products": "DataFrame[product_id: int, product_name: string, category: string, subcategory: string, brand: string, list_price_ghs: decimal(12,2), launched_on: date]"
+      }
+    },
+    {
+      "stage": "raw_volumes",
+      "seconds": 43.1,
+      "status": "ok",
+      "counts": {
+        "rows": 4
+      }
+    },
+    {
+      "stage": "event_type_vocabulary",
+      "seconds": 38.3,
+      "status": "ok",
+      "counts": {
+        "rows": 10
+      }
+    },
+    {
+      "stage": "duplicate_event_ids",
+      "seconds": 971.9,
+      "status": "ok",
+      "counts": {
+        "rows": 19
+      }
+    },
+    {
+      "stage": "arrival_lag",
+      "seconds": 31.7,
+      "status": "ok",
+      "counts": {
+        "rows": 8
+      }
+    },
+    {
+      "stage": "legacy_month_spill",
+      "seconds": 14.1,
+      "status": "ok",
+      "counts": {
+        "rows": 2
+      }
+    },
+    {
+      "stage": "reexported_order_lines",
+      "seconds": 15.1,
+      "status": "ok",
+      "counts": {
+        "rows": 6
+      }
+    },
+    {
+      "stage": "gateway_clock_offset",
+      "seconds": 38.3,
+      "status": "ok",
+      "counts": {
+        "rows": 72
+      }
+    },
+    {
+      "stage": "pending_by_day_of_month",
+      "seconds": 2.3,
+      "status": "ok",
+      "counts": {
+        "rows": 31
+      }
+    },
+    {
+      "stage": "customer_id_formats",
+      "seconds": 26.6,
+      "status": "ok",
+      "counts": {
+        "rows": 6
+      }
+    },
+    {
+      "stage": "price_units",
+      "seconds": 102.2,
+      "status": "ok",
+      "counts": {
+        "rows": 2
+      }
+    },
+    {
+      "stage": "hour_of_day_by_system",
+      "seconds": 23.4,
+      "status": "ok",
+      "counts": {
+        "rows": 48
+      }
+    },
+    {
+      "stage": "events_per_day",
+      "seconds": 16.8,
+      "status": "ok",
+      "counts": {
+        "rows": 732
+      }
+    },
+    {
+      "stage": "files_per_folder",
+      "seconds": 18.2,
+      "status": "ok",
+      "counts": {
+        "rows": 459
+      }
+    },
+    {
+      "stage": "bulk_buyers",
+      "seconds": 4.6,
+      "status": "ok",
+      "counts": {
+        "rows": 1
+      }
+    },
+    {
+      "stage": "zero_price_lines",
+      "seconds": 2.2,
+      "status": "ok",
+      "counts": {
+        "rows": 1
+      }
+    },
+    {
+      "stage": "product_skew",
+      "seconds": 21.1,
+      "status": "ok",
+      "counts": {
+        "rows": 10
+      }
+    },
+    {
+      "stage": "outside_history",
+      "seconds": 13.7,
+      "status": "ok",
+      "counts": {
+        "rows": 6
+      }
+    },
+    {
+      "stage": "cities",
+      "seconds": 2.2,
+      "status": "ok",
+      "counts": {
+        "rows": 10
+      }
+    }
+  ]
+}
