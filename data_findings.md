@@ -1,4 +1,4 @@
-# Data findings: Kloud Kart two-year history
+# Data findings — Kloud Kart
 
 ## Summary
 
@@ -57,7 +57,7 @@ also checks the totals above against the file footers.
 Ranked by how far each one moves the promotion figures Nana will decide the
 budget on.
 
-### F-01: App orders stamped one hour late, March 2025 to April 2026 (Severity: critical)
+### F-01: App orders stamped one hour late, March 2025 to April 2026 — Severity: critical
 
 - **What it is:** For app orders, the order system recorded each order an
   hour after the shopper's purchase click. It affected 1,274,179 lines
@@ -88,7 +88,7 @@ budget on.
   medians) and the shift is a fixed hour. An order placed in the minutes
   around the switch-over could be off by one hour.
 
-### F-02: Event names changed at the platform cut-over (Severity: critical)
+### F-02: Event names changed at the platform cut-over — Severity: critical
 
 - **What it is:** The legacy storefront called events `page_view` and
   `cart_add`. The platform, live from 14 July 2025, calls them `view` and
@@ -108,7 +108,7 @@ budget on.
 - **Residual risk:** None known. A future rename stops the run rather than
   zeroing a count.
 
-### F-03: November 2025 exported twice, with different statuses (Severity: critical)
+### F-03: November 2025 exported twice, with different statuses — Severity: critical
 
 - **What it is:** The export of 2 December 2025 was followed by a
   re-export of the whole of November on 5 January 2026. All 220,811 lines
@@ -128,7 +128,7 @@ budget on.
 - **Residual risk:** If a later export were ever worse than an earlier
   one, the rule would pick the worse copy.
 
-### F-04: One promotion's app discounts never recorded (Severity: high)
+### F-04: One promotion's app discounts never recorded — Severity: high
 
 - **What it is:** Finance's list corrects 1,884 lines, all from app orders
   in flash sale **FS2603A** (17 March 2026, 18:00-20:00), whose discounts
@@ -148,7 +148,7 @@ budget on.
   check on every other promotion (app lines with a promo code and a zero
   discount) is not in the list; see "Could not verify".
 
-### F-05: Part of February 2026 re-sent (Severity: medium)
+### F-05: Part of February 2026 re-sent — Severity: medium
 
 - **What it is:** Events from 9 to 13 February 2026 arrived twice: once in
   their own day's folder and again in the folder for 16 February. That is
@@ -168,7 +168,7 @@ budget on.
 - **Residual risk:** A genuine correction sent under an old id would be
   dropped. No repeated id has differing content today.
 
-### F-06: Month-end lines exported before their final status (Severity: medium)
+### F-06: Month-end lines exported before their final status — Severity: medium
 
 - **What it is:** Each month's export runs on the 2nd of the next month.
   About two thirds of the lines ordered in a month's last five days are
@@ -194,7 +194,7 @@ budget on.
 - **Residual risk:** The final statuses will only be known from a later
   export the history doesn't have.
 
-### F-07: One account buys in bulk: 35% of promotion revenue (Severity: medium; real, not an error)
+### F-07: One account buys in bulk: 35% of promotion revenue — Severity: medium; real, not an error
 
 - **What it is:** Customer 100001 orders 20-200 units a line (37,063 such
   lines over two years) at normal prices. It looks like a reseller
@@ -216,21 +216,26 @@ budget on.
   the promotion discount it receives (GH₵36.9M) may not be one Nana intends
   to fund.
 
-### F-08: Late arrivals and folders named by arrival (Severity: low, for reprocessing)
+### F-08: Late arrivals and folders named by arrival — Severity: low, for reprocessing
 
 - **What it is:** Folders are named by when events *arrived*, not when
   they happened. 13% of platform events arrive a day or more later, up to
   7 days (`arrival_lag.csv`). 158,061 legacy events are filed under the
   following month's folder (`legacy_month_spill.csv`).
 - **How I detected it:** Folder date against event date.
+- **Scale:** 9,678,736 platform events (13.3%) arrived a day or more after
+  they happened; 158,061 legacy events are in a later month's folder.
 - **Effect on the client's number:** None when everything is read at once.
   Reprocessing one month by its folders would miss up to 7 days of late
   events and double-count none.
 - **What I did about it:** A month reads its own folders plus 10 days of
   the next (`LATE_ARRIVAL_DAYS`), filters by the event's own time, and the
   full-rebuild reconciliation fails if anything arrived later.
+- **Residual risk:** An event arriving more than 10 days late would be
+  missed by a single-month run. A full rebuild would stop on the
+  reconciliation gap rather than lose it.
 
-### F-09: Two systems, two formats (Severity: low)
+### F-09: Two systems, two formats — Severity: low
 
 - **What it is:**
   * **Customer ids:** the legacy system writes numbers and leaves anonymous
@@ -239,23 +244,35 @@ budget on.
   * **Prices:** legacy prices are cedis, platform prices are whole pesewas
     (`price_units.csv`: shown price over list price is 1.00 in both
     systems once converted).
+- **How I detected it:** Comparing each system's column types (the schema
+  check reads them from every file), the forms anonymous shoppers take, and
+  shown prices against list prices.
+- **Scale:** Every platform row: 72,585,144 events with prices in pesewas
+  and 22,725,749 anonymous events marked 0; 3,715,518 order lines with text
+  customer ids. On the legacy side, 11,048,623 anonymous events are null.
 - **Effect on the client's number:** Unconverted, platform prices would be
   100x too high and anonymous shoppers would count as customer 0. Neither
   feeds the promotion revenue, which comes from order lines, but both would
   mislead any customer or price analysis.
 - **What I did about it:** One format: customer ids as numbers, null for
   anonymous, prices in cedis.
+- **Residual risk:** A third format would show up as quarantined rows
+  (`unreadable_customer_id`), and the run stops if more than 1% of a month
+  is affected.
 
-### F-10: Thousands of tiny files from the early platform exporter (Severity: low; speed, not correctness)
+### F-10: Thousands of tiny files from the early platform exporter — Severity: low; speed, not correctness
 
 - **What it is:** Until 13 October 2025 the platform wrote 96 files a day
-  of about 1,200 rows each: 8,843 of the 9,229 clickstream files
-  (`files_per_folder.csv`).
+  of about 1,200 rows each.
+- **How I detected it:** Files per export folder (`files_per_folder.csv`).
+- **Scale:** 8,843 of the 9,229 clickstream files, in 93 daily folders.
 - **Effect on the client's number:** None on the figures. Reading is slow:
   August 2025 took 46.3 s from its raw files against 1.5 s compacted
   (`runtime_report.md`).
 - **What I did about it:** File packing tuned (ADR-004). The curated tables
   are compacted (ADR-002).
+- **Residual risk:** Module 5B's micro-batches will create small files the
+  same way, so compaction has to keep pace with them.
 
 ## Looked wrong, is not wrong
 
