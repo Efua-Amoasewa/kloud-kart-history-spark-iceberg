@@ -1,0 +1,6 @@
+2026-12-15 08:34:55,150 INFO stage start_spark: started
+2026-12-15 08:34:55,777 INFO NumExpr defaulting to 8 threads.
+2026-12-15 08:35:04,880 INFO stage start_spark: ok in 9.7s 
+2026-12-15 08:35:06,505 INFO stage raw_small_files: started
+2026-12-15 08:36:55,579 INFO stage raw_small_files: ok in 109.1s {'month': '2025-08', 'raw_files': 3936, 'raw_rows': 5598751, 'raw_read_seconds': 46.3, 'compacted': {'data_files': 70, 'bytes': 104959102}, 'compacted_rows': 5598751, 'compacted_read_seconds': 1.5, 'same_content': True}
+2026-12-15 08:36:55,607 INFO Closing down clientserver connection

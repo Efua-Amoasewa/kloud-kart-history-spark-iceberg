@@ -1,0 +1,36 @@
+2026-12-15 08:37:52,291 INFO stage start_spark: started
+2026-12-15 08:37:52,725 INFO NumExpr defaulting to 8 threads.
+2026-12-15 08:37:58,620 INFO stage start_spark: ok in 6.3s 
+2026-12-15 08:37:58,621 INFO stage compact_curated.events: started
+2026-12-15 08:50:22,363 INFO stage compact_curated.events: ok in 743.7s {'before': {'data_files': 749, 'bytes': 1765222433, 'snapshots': 87, 'retained_files': 9135, 'retained_bytes': 9273547971}, 'after': {'data_files': 130, 'bytes': 1529207914, 'snapshots': 88, 'retained_files': 9265, 'retained_bytes': 10802755885}, 'files_rewritten': 749, 'files_added': 130}
+2026-12-15 08:50:22,366 INFO stage manifests_curated.events: started
+2026-12-15 08:50:24,916 INFO stage manifests_curated.events: ok in 2.5s {'manifests_rewritten': 4, 'manifests_added': 1}
+2026-12-15 08:50:24,917 INFO stage expire_curated.events: started
+2026-12-15 08:50:35,053 INFO stage expire_curated.events: ok in 10.1s {'before': {'data_files': 130, 'bytes': 1529207914, 'snapshots': 89, 'retained_files': 9265, 'retained_bytes': 10802755885}, 'after': {'data_files': 130, 'bytes': 1529207914, 'snapshots': 19, 'retained_files': 4308, 'retained_bytes': 5656094759}, 'data_files_deleted': 4957}
+2026-12-15 08:50:35,054 INFO stage orphans_curated.events: started
+2026-12-15 08:50:38,516 INFO stage orphans_curated.events: ok in 3.5s {'orphan_files': 0, 'dry_run': True, 'examples': []}
+2026-12-15 08:50:38,517 INFO stage compact_curated.order_lines: started
+2026-12-15 08:51:01,934 INFO stage compact_curated.order_lines: ok in 23.4s {'before': {'data_files': 369, 'bytes': 119808280, 'snapshots': 76, 'retained_files': 1638, 'retained_bytes': 547684504}, 'after': {'data_files': 24, 'bytes': 113352265, 'snapshots': 77, 'retained_files': 1661, 'retained_bytes': 655760760}, 'files_rewritten': 368, 'files_added': 23}
+2026-12-15 08:51:01,935 INFO stage manifests_curated.order_lines: started
+2026-12-15 08:51:02,930 INFO stage manifests_curated.order_lines: ok in 1.0s {'manifests_rewritten': 14, 'manifests_added': 1}
+2026-12-15 08:51:02,931 INFO stage expire_curated.order_lines: started
+2026-12-15 08:51:08,347 INFO stage expire_curated.order_lines: ok in 5.4s {'before': {'data_files': 24, 'bytes': 113352265, 'snapshots': 78, 'retained_files': 1661, 'retained_bytes': 655760760}, 'after': {'data_files': 24, 'bytes': 113352265, 'snapshots': 19, 'retained_files': 827, 'retained_bytes': 386715749}, 'data_files_deleted': 834}
+2026-12-15 08:51:08,348 INFO stage orphans_curated.order_lines: started
+2026-12-15 08:51:10,907 INFO stage orphans_curated.order_lines: ok in 2.5s {'orphan_files': 0, 'dry_run': True, 'examples': []}
+2026-12-15 08:51:10,909 INFO stage compact_marts.hourly_activity: started
+2026-12-15 08:51:14,306 INFO stage compact_marts.hourly_activity: ok in 3.4s {'before': {'data_files': 96, 'bytes': 2174805, 'snapshots': 33, 'retained_files': 390, 'retained_bytes': 9131469}, 'after': {'data_files': 24, 'bytes': 1741997, 'snapshots': 34, 'retained_files': 408, 'retained_bytes': 10445810}, 'files_rewritten': 90, 'files_added': 18}
+2026-12-15 08:51:14,308 INFO stage manifests_marts.hourly_activity: started
+2026-12-15 08:51:15,204 INFO stage manifests_marts.hourly_activity: ok in 0.9s {'manifests_rewritten': 8, 'manifests_added': 1}
+2026-12-15 08:51:15,205 INFO stage expire_marts.hourly_activity: started
+2026-12-15 08:51:18,923 INFO stage expire_marts.hourly_activity: ok in 3.7s {'before': {'data_files': 24, 'bytes': 1741997, 'snapshots': 35, 'retained_files': 408, 'retained_bytes': 10445810}, 'after': {'data_files': 24, 'bytes': 1741997, 'snapshots': 9, 'retained_files': 144, 'retained_bytes': 4086218}, 'data_files_deleted': 264}
+2026-12-15 08:51:18,924 INFO stage orphans_marts.hourly_activity: started
+2026-12-15 08:51:20,635 INFO stage orphans_marts.hourly_activity: ok in 1.7s {'orphan_files': 0, 'dry_run': True, 'examples': []}
+2026-12-15 08:51:20,638 INFO stage compact_audit.quarantine: started
+2026-12-15 08:51:22,652 INFO stage compact_audit.quarantine: ok in 2.0s {'before': {'data_files': 5, 'bytes': 41616, 'snapshots': 175, 'retained_files': 18, 'retained_bytes': 157062}, 'after': {'data_files': 1, 'bytes': 24127, 'snapshots': 176, 'retained_files': 19, 'retained_bytes': 181189}, 'files_rewritten': 5, 'files_added': 1}
+2026-12-15 08:51:22,653 INFO stage manifests_audit.quarantine: started
+2026-12-15 08:51:23,129 INFO stage manifests_audit.quarantine: ok in 0.5s {'manifests_rewritten': 2, 'manifests_added': 1}
+2026-12-15 08:51:23,130 INFO stage expire_audit.quarantine: started
+2026-12-15 08:51:27,239 INFO stage expire_audit.quarantine: ok in 4.1s {'before': {'data_files': 1, 'bytes': 24127, 'snapshots': 177, 'retained_files': 19, 'retained_bytes': 181189}, 'after': {'data_files': 1, 'bytes': 24127, 'snapshots': 42, 'retained_files': 11, 'retained_bytes': 107359}, 'data_files_deleted': 8}
+2026-12-15 08:51:27,240 INFO stage orphans_audit.quarantine: started
+2026-12-15 08:51:28,479 INFO stage orphans_audit.quarantine: ok in 1.2s {'orphan_files': 0, 'dry_run': True, 'examples': []}
+2026-12-15 08:51:28,505 INFO Closing down clientserver connection
