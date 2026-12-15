@@ -1,0 +1,24 @@
+2026-12-15 07:56:43,958 INFO stage start_spark: started
+2026-12-15 07:56:44,281 INFO NumExpr defaulting to 8 threads.
+2026-12-15 07:56:49,940 INFO stage start_spark: ok in 6.0s 
+2026-12-15 07:56:49,941 INFO stage compare_events: started
+2026-12-15 07:56:53,387 ERROR stage compare_events: FAILED after 3.4s
+Traceback (most recent call last):
+  File "/home/jovyan/work/jobs/runlog.py", line 124, in run_stage
+    result = function(*args)
+  File "/home/jovyan/work/jobs/check_month_matches_full.py", line 46, in compare
+    before = fingerprints(spark.read.option("snapshot-id", before_snapshot).table(table),
+                          time_column)
+  File "/home/jovyan/work/jobs/check_month_matches_full.py", line 41, in fingerprints
+    .collect()}
+     ~~~~~~~^^
+  File "/usr/local/spark/python/lib/pyspark.zip/pyspark/sql/classic/dataframe.py", line 443, in collect
+    sock_info = self._jdf.collectToPython()
+  File "/usr/local/spark/python/lib/py4j-0.10.9.9-src.zip/py4j/java_gateway.py", line 1362, in __call__
+    return_value = get_return_value(
+        answer, self.gateway_client, self.target_id, self.name)
+  File "/usr/local/spark/python/lib/pyspark.zip/pyspark/errors/exceptions/captured.py", line 269, in deco
+    raise converted from None
+pyspark.errors.exceptions.captured.IllegalArgumentException: Time travel option `snapshot-id` is no longer supported, use Spark built-in `versionAsOf` instead
+
+2026-12-15 07:56:53,416 INFO Closing down clientserver connection

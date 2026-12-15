@@ -43,7 +43,7 @@ def fingerprints(frame, time_column):
 
 def compare(spark, table, time_column, before_snapshot, month):
     """Fingerprints at the earlier snapshot and now, with the verdict per month."""
-    before = fingerprints(spark.read.option("snapshot-id", before_snapshot).table(table),
+    before = fingerprints(spark.read.option("versionAsOf", before_snapshot).table(table),
                           time_column)
     after = fingerprints(spark.table(table), time_column)
     months = sorted(set(before) | set(after))
