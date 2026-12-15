@@ -16,10 +16,13 @@ Two memory figures are recorded:
     kernel's file cache, which is reclaimed under pressure, so a script that
     reads a lot of data shows close to 2 GB here without being in danger.
   * process_peak_rss_mib: the script's own peak resident memory
-    (getrusage of the child), the memory it actually needs. Being killed
-    (exit 137) is the decisive signal either way. Exit code 137 means the
-kernel killed the script for running out of memory. One JSON file per run is
-written to evidence/baseline/.
+    (getrusage of the child), the memory it actually needs.
+Being killed is the decisive signal either way: exit code 137 (or -9 seen
+from Python) means the kernel killed the script for running out of memory.
+One JSON file per run is written to evidence/baseline/, with the child's full
+stderr beside it when it fails. This program's own exit code is 0 when the
+measurement worked (the script finished, or was killed for memory, which is
+the result being measured) and the script's exit code for any other crash.
 """
 
 import argparse
@@ -32,6 +35,9 @@ import subprocess
 import sys
 import time
 from pathlib import Path
+
+import pandas
+import pyarrow
 
 DATA_ROOT = Path("/home/jovyan/data")
 EVIDENCE_DIR = Path("/home/jovyan/work/evidence/baseline")
@@ -47,6 +53,8 @@ CGROUP_PEAK_FILES = ("/sys/fs/cgroup/memory.peak",                    # cgroup v
 CGROUP_LIMIT_FILES = ("/sys/fs/cgroup/memory.max",
                       "/sys/fs/cgroup/memory/memory.limit_in_bytes")
 OOM_KILLED_EXIT_CODES = (137, -9)   # 128 + SIGKILL from the shell, or -SIGKILL from Python
+OUTPUT_TAIL_CHARS = 2000        # last characters of stdout/stderr kept in the JSON
+KIB_PER_MIB = 1024              # getrusage reports ru_maxrss in KiB on Linux
 BYTES_PER_MIB = 1024 * 1024
 
 
@@ -69,6 +77,24 @@ def as_mib(raw_value):
 def dataset_size(folder):
     files = [path for path in folder.rglob("*") if path.is_file()]
     return {"files": len(files), "bytes": sum(path.stat().st_size for path in files)}
+
+
+def cpu_model():
+    """CPU model from /proc/cpuinfo (Linux, inside the container)."""
+    try:
+        with open("/proc/cpuinfo", encoding="utf-8") as cpuinfo:
+            for line in cpuinfo:
+                if line.startswith("model name"):
+                    return line.split(":", 1)[1].strip()
+    except OSError:
+        pass
+    return platform.processor() or platform.machine()
+
+
+def count_data_rows(csv_path):
+    """Rows in a CSV report, not counting its header line."""
+    with open(csv_path, encoding="utf-8") as report:
+        return sum(1 for _ in report) - 1
 
 
 def parse_args(argv=None):
@@ -105,24 +131,32 @@ def main():
         "killed_out_of_memory": completed.returncode in OOM_KILLED_EXIT_CODES,
         "wall_seconds": round(seconds, 1),
         "peak_memory_mib": as_mib(read_first(CGROUP_PEAK_FILES)),
-        # ru_maxrss is in kilobytes on Linux
         "process_peak_rss_mib": round(
-            resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss / 1024, 1),
+            resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss / KIB_PER_MIB, 1),
         "memory_limit_mib": as_mib(read_first(CGROUP_LIMIT_FILES)),
         "cpus_visible": os.cpu_count(),
+        "cpu_model": cpu_model(),
         "python": platform.python_version(),
+        "pandas": pandas.__version__,
+        "pyarrow": pyarrow.__version__,
         "os": platform.platform(),
-        "stdout_tail": completed.stdout[-2000:],
-        "stderr_tail": completed.stderr[-2000:],
+        "stdout_tail": completed.stdout[-OUTPUT_TAIL_CHARS:],
+        "stderr_tail": completed.stderr[-OUTPUT_TAIL_CHARS:],
     }
     if completed.returncode == 0 and Path(out_csv).exists():
-        result["report_rows"] = sum(1 for _ in open(out_csv, encoding="utf-8")) - 1
+        result["report_rows"] = count_data_rows(out_csv)
+    if completed.returncode != 0:
+        full_stderr = EVIDENCE_DIR / f"{stamp}_{args.script}_{args.dataset}.stderr.txt"
+        full_stderr.write_text(completed.stderr, encoding="utf-8")
+        result["stderr_file"] = full_stderr.name
     out_json = EVIDENCE_DIR / f"{stamp}_{args.script}_{args.dataset}.json"
     out_json.write_text(json.dumps(result, indent=2), encoding="utf-8")
     print(json.dumps({key: result[key] for key in
                       ("script", "dataset", "exit_code", "killed_out_of_memory",
                        "wall_seconds", "peak_memory_mib", "process_peak_rss_mib")}))
-    return 0
+    if completed.returncode == 0 or result["killed_out_of_memory"]:
+        return 0
+    return completed.returncode
 
 
 if __name__ == "__main__":

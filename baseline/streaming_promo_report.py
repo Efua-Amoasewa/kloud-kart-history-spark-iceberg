@@ -3,14 +3,18 @@ streaming_promo_report.py -- the promotion report on one ordinary machine.
 
 This is the single-machine alternative the cluster question is tested
 against (decisions/ADR-001). It answers the same question as the Spark
-pipeline, with the same cleaning rules (it imports jobs/settings.py and
-jobs/raw_sources.py, so the rules cannot drift), but it never holds the whole
-history in memory:
+pipeline using the same business rules (it imports jobs/settings.py and
+jobs/raw_sources.py: event types, revenue statuses, the clock correction,
+the late-arrival folders). It is deliberately narrower than the pipeline: it
+does not range-check or quarantine rows, so it is a measured alternative and
+a cross-check of the promotion figures, not a replacement for the curated
+history (jobs/compare_with_streaming.py compares the two). It never holds the
+whole history in memory:
 
   * it reads only the 4-10 columns the report needs, not all of them;
-  * it walks the clickstream one month at a time and keeps only hourly
-    counts (about 90,000 small rows for two years);
-  * it reads the order lines once, as compact Arrow columns.
+  * it walks the clickstream in chunks of a few days (--chunk-days) and keeps
+    only hourly counts (about 90,000 small rows for two years);
+  * it walks the order lines one month at a time, as compact Arrow columns.
 
 Adwoa's script loads every column of every file into pandas at once, which is
 why it is killed. Run it on the 2 GB laptop with baseline/measure_baseline.py:
@@ -18,7 +22,8 @@ why it is killed. Run it on the 2 GB laptop with baseline/measure_baseline.py:
     docker compose --profile baseline run --rm --entrypoint python pandas \
         /home/jovyan/work/baseline/measure_baseline.py --dataset history --script streaming
 
-Output: one row per promotion with the same columns as lake.marts.promo_performance.
+Output: one row per promotion with the window totals, baseline medians and
+lifts that lake.marts.promo_performance also has (a subset of its columns).
 """
 
 import argparse
@@ -31,7 +36,6 @@ import pandas as pd
 import pyarrow as pa
 import pyarrow.compute as pc
 import pyarrow.dataset as ds
-import pyarrow.parquet as pq
 
 # jobs/ is on PYTHONPATH (measure_baseline.py sets it), so the cleaning rules
 # come from the same files the Spark pipeline uses.
@@ -50,16 +54,16 @@ LEGACY_EVENT_SCHEMA = pa.schema([("event_id", pa.string()), ("event_type", pa.st
 PLATFORM_EVENT_SCHEMA = pa.schema([("event_id", pa.string()), ("event_type", pa.string()),
                                    ("event_ts", pa.timestamp("us", tz="UTC")),
                                    ("product_id", pa.int32())])
+PRODUCT_SCHEMA = pa.schema([("product_id", pa.int32()), ("category", pa.string())])
 ORDER_SCHEMA = pa.schema([("order_id", pa.string()), ("line_no", pa.int32()),
                           ("product_id", pa.int32()), ("quantity", pa.int32()),
                           ("unit_price_ghs", pa.decimal128(12, 2)),
                           ("discount_ghs", pa.decimal128(12, 2)),
                           ("order_ts", pa.timestamp("us")), ("channel", pa.string()),
                           ("status", pa.string()), ("exported_at", pa.timestamp("us"))])
-COUNTED_EVENT_TYPES = ("view", "cart_add", "purchase")
 COUNT_NAMES = {"view": "views", "cart_add": "cart_adds", "purchase": "purchases"}
-ALL_CATEGORIES = "ALL"
 DAYS_PER_WEEK = 7
+PERCENT = 100
 
 # Events are processed this many days at a time by default. A whole month of
 # the busiest period did not fit in 2 GB (evidence/baseline/); 8 days is a
@@ -139,7 +143,8 @@ def period_events(legacy_files, platform_files, period_start, period_end):
 
 def hourly_event_counts(events, product_ids, product_categories):
     """Hourly counts per category and event type, computed in Arrow (no row-level pandas)."""
-    counted_codes = pa.array([CURATED_TYPES.index(t) for t in COUNTED_EVENT_TYPES], pa.int8())
+    counted_codes = pa.array([CURATED_TYPES.index(event_type)
+                              for event_type in settings.COUNTED_EVENT_TYPES], pa.int8())
     counted = events.filter(pc.is_in(events["type_code"], value_set=counted_codes))
     category_code = pc.index_in(counted["product_id"], value_set=product_ids)
     keyed = pa.table({"hour_ts": pc.floor_temporal(counted["event_ts"], unit="hour"),
@@ -149,10 +154,10 @@ def hourly_event_counts(events, product_ids, product_categories):
         [("type_code", "count")]).to_pandas()
     all_categories = keyed.group_by(["hour_ts", "type_code"]).aggregate(
         [("type_code", "count")]).to_pandas()
-    all_categories["category"] = ALL_CATEGORIES
+    all_categories["category"] = settings.ALL_CATEGORIES
     counts = pd.concat([by_category, all_categories])
     counts["metric"] = counts["type_code"].map(
-        {CURATED_TYPES.index(t): name for t, name in COUNT_NAMES.items()})
+        {CURATED_TYPES.index(event_type): name for event_type, name in COUNT_NAMES.items()})
     return counts.pivot_table(index=["hour_ts", "category"], columns="metric",
                               values="type_code_count", aggfunc="sum", fill_value=0)
 
@@ -172,7 +177,9 @@ def month_order_lines(root, month):
     table = ds.dataset(legacy_files + platform_files, format="parquet",
                        schema=ORDER_SCHEMA).to_table(columns=ORDER_COLUMNS, filter=near_month)
     frame = table.to_pandas()
-    frame = (frame.sort_values("exported_at")
+    # A line appears twice only across exports, which always have different
+    # exported_at values, so a stable sort by it is enough to keep the latest.
+    frame = (frame.sort_values("exported_at", kind="stable")
              .drop_duplicates(["order_id", "line_no"], keep="last"))
     shifted = frame["order_ts"] - pd.Timedelta(seconds=settings.GATEWAY_SHIFT_SECONDS)
     affected = ((frame["channel"] == settings.GATEWAY_SHIFT_CHANNEL)
@@ -216,12 +223,18 @@ def hourly_order_counts(lines, categories):
                "discount_ghs": ("discount", "sum")}
     by_category = kept.groupby(["hour_ts", "category"]).agg(**metrics)
     all_categories = kept.groupby("hour_ts").agg(**metrics)
-    all_categories["category"] = ALL_CATEGORIES
+    all_categories["category"] = settings.ALL_CATEGORIES
     all_categories = all_categories.set_index("category", append=True)
     return pd.concat([by_category, all_categories])
 
 
 # ------------------------------------------------------------------ promotions
+def percent_change(actual, baseline):
+    """(actual / baseline - 1) x 100; empty where there is no baseline (as the Spark mart)."""
+    usable = baseline.where(baseline > 0)
+    return (actual / usable - 1) * PERCENT
+
+
 def promo_report(promotions, activity, days_with_data):
     """Window totals and ordinary-day medians, as marts.promo_performance does."""
     spans = list(zip(promotions["starts_at"], promotions["ends_at"]))
@@ -257,9 +270,9 @@ def promo_report(promotions, activity, days_with_data):
             row[f"baseline_{metric}"] = baseline.get(metric)
         rows.append(row)
     report = pd.DataFrame(rows)
-    report["lift_orders_pct"] = (report["orders"] / report["baseline_orders"] - 1) * 100
-    report["lift_net_revenue_pct"] = (report["net_revenue_ghs"]
-                                      / report["baseline_net_revenue_ghs"] - 1) * 100
+    report["lift_orders_pct"] = percent_change(report["orders"], report["baseline_orders"])
+    report["lift_net_revenue_pct"] = percent_change(report["net_revenue_ghs"],
+                                                    report["baseline_net_revenue_ghs"])
     return report
 
 
@@ -275,8 +288,8 @@ def main():
     # peak does not stack on top of the previous period's.
     pa.jemalloc_set_decay_ms(0)
 
-    products = pq.read_table(args.data / settings.PRODUCTS_FILE,
-                             columns=["product_id", "category"]).to_pandas()
+    products = ds.dataset(args.data / settings.PRODUCTS_FILE, format="parquet",
+                          schema=PRODUCT_SCHEMA).to_table().to_pandas()
     categories = dict(zip(products["product_id"], products["category"]))
     promotions = pd.read_csv(args.data / settings.PROMOTIONS_FILE, dtype=str)
     promotions["starts_at"] = pd.to_datetime(promotions["starts_at_local"], format="%Y-%m-%d %H:%M")
@@ -305,7 +318,7 @@ def main():
 
     activity = events_hourly.join(orders_hourly, how="outer").fillna(0)
     activity.index = activity.index.set_names(["hour_ts", "category"])
-    all_rows = activity.xs(ALL_CATEGORIES, level="category")
+    all_rows = activity.xs(settings.ALL_CATEGORIES, level="category")
     days_with_data = set(all_rows.index.normalize().date)
     report = promo_report(promotions, activity, days_with_data)
     report.to_csv(args.out, index=False)
