@@ -1,0 +1,58 @@
+{
+  "run_id": "20261215T082002Z-equivalence-2026-08",
+  "command": "/home/jovyan/work/jobs/check_month_matches_full.py --month 2026-08 --before 4505186959725812894 --before-lines 3611764522844696916 --quiet",
+  "cohort": "cohort_1",
+  "job": "check_month_matches_full",
+  "month": "2026-08",
+  "started_at": "2026-12-15T08:20:02+00:00",
+  "finished_at": "2026-12-15T08:23:21+00:00",
+  "status": "failed",
+  "environment": {
+    "python": "3.13.14",
+    "pyspark": "4.1.2",
+    "os": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+    "cpu_model": "Intel(R) Core(TM) i7-10510U CPU @ 1.80GHz",
+    "cpus_visible": 8,
+    "spark_master": "local[4]",
+    "shuffle_partitions": 16,
+    "adaptive_execution": true
+  },
+  "stages": [
+    {
+      "stage": "start_spark",
+      "seconds": 8.3,
+      "status": "ok",
+      "counts": {}
+    },
+    {
+      "stage": "compare_events",
+      "seconds": 173.0,
+      "status": "ok",
+      "counts": {
+        "table": "lake.curated.events",
+        "before_snapshot": 4505186959725812894,
+        "reprocessed_month": "2026-08",
+        "reprocessed_month_identical": true,
+        "rows_in_reprocessed_month": 5517841,
+        "other_months_checked": 23,
+        "months_that_differ": []
+      }
+    },
+    {
+      "stage": "compare_order_lines",
+      "seconds": 18.1,
+      "status": "ok",
+      "counts": {
+        "table": "lake.curated.order_lines",
+        "before_snapshot": 3611764522844696916,
+        "reprocessed_month": "2026-08",
+        "reprocessed_month_identical": true,
+        "rows_in_reprocessed_month": 261216,
+        "other_months_checked": 23,
+        "months_that_differ": [
+          "2026-03"
+        ]
+      }
+    }
+  ]
+}

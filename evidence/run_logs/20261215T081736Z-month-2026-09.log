@@ -1,0 +1,32 @@
+2026-12-15 08:17:36,224 INFO run 20261215T081736Z-month-2026-09 started: dataset=history cohort=cohort_1
+2026-12-15 08:17:36,224 INFO stage plan: started
+2026-12-15 08:17:36,239 INFO stage plan: ok in 0.0s 
+2026-12-15 08:17:36,240 INFO stage locate_dataset: started
+2026-12-15 08:17:36,255 INFO stage locate_dataset: ok in 0.0s 
+2026-12-15 08:17:36,256 INFO stage check_raw_contracts: started
+2026-12-15 08:17:36,284 INFO stage check_raw_contracts: ok in 0.0s {'files_checked': 35, 'unrecognised_folders': 0}
+2026-12-15 08:17:36,285 INFO stage start_spark: started
+2026-12-15 08:17:36,503 INFO NumExpr defaulting to 8 threads.
+2026-12-15 08:17:41,870 INFO stage start_spark: ok in 5.6s 
+2026-12-15 08:17:41,870 INFO stage create_tables: started
+2026-12-15 08:17:45,528 INFO stage create_tables: ok in 3.7s 
+2026-12-15 08:17:45,529 INFO stage evolve_add_correction_reason: started
+2026-12-15 08:17:45,617 INFO stage evolve_add_correction_reason: ok in 0.1s {'columns_added': 0}
+2026-12-15 08:17:45,617 INFO stage evolve_partition_events_by_category: started
+2026-12-15 08:17:45,677 INFO stage evolve_partition_events_by_category: ok in 0.1s {'partition_fields_added': 0}
+2026-12-15 08:17:45,678 INFO stage evolve_keep_writes_unordered: started
+2026-12-15 08:17:45,777 INFO stage evolve_keep_writes_unordered: ok in 0.1s {'tables_unordered': 2}
+2026-12-15 08:17:45,778 INFO stage load_reference: started
+2026-12-15 08:17:55,449 INFO stage load_reference: ok in 9.7s {'products': 1200, 'promotions': 74, 'promotions_quarantined': 0}
+2026-12-15 08:17:55,450 INFO stage events_2026-09: started
+2026-12-15 08:18:54,129 INFO stage events_2026-09: ok in 58.7s {'raw_in_period': 5429284, 'quarantined': 0, 'duplicates_removed': 0, 'written': 5429284}
+2026-12-15 08:18:54,129 INFO stage order_lines_2026-09: started
+2026-12-15 08:19:11,169 INFO stage order_lines_2026-09: ok in 17.0s {'raw_in_period': 256672, 'superseded_by_reexport': 0, 'quarantined': 0, 'written': 256672}
+2026-12-15 08:19:11,170 INFO stage apply_finance_corrections: started
+2026-12-15 08:19:22,670 INFO stage apply_finance_corrections: ok in 11.5s {'already_applied': 1884, 'duplicate_row': 2, 'no_matching_line': 5}
+2026-12-15 08:19:22,671 INFO stage hourly_activity: started
+2026-12-15 08:19:34,014 INFO stage hourly_activity: ok in 11.3s {'hourly_rows_written': 3600}
+2026-12-15 08:19:34,015 INFO stage promo_performance: started
+2026-12-15 08:19:40,306 INFO stage promo_performance: ok in 6.3s {'promotions_scored': 74}
+2026-12-15 08:19:40,332 INFO run 20261215T081736Z-month-2026-09 succeeded in 124.1s; log /home/jovyan/work/evidence/run_logs/20261215T081736Z-month-2026-09.json
+2026-12-15 08:19:40,335 INFO Closing down clientserver connection

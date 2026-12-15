@@ -1,0 +1,36 @@
+2026-12-15 08:05:05,034 INFO run 20261215T080505Z-month-2026-07 started: dataset=history cohort=cohort_1
+2026-12-15 08:05:05,037 INFO stage plan: started
+2026-12-15 08:05:05,058 INFO stage plan: ok in 0.0s 
+2026-12-15 08:05:05,059 INFO stage locate_dataset: started
+2026-12-15 08:05:05,076 INFO stage locate_dataset: ok in 0.0s 
+2026-12-15 08:05:05,077 INFO stage check_raw_contracts: started
+2026-12-15 08:05:05,129 INFO stage check_raw_contracts: ok in 0.0s {'files_checked': 45, 'unrecognised_folders': 0}
+2026-12-15 08:05:05,130 INFO stage start_spark: started
+2026-12-15 08:05:05,362 INFO NumExpr defaulting to 8 threads.
+2026-12-15 08:05:11,295 INFO stage start_spark: ok in 6.2s 
+2026-12-15 08:05:11,296 INFO stage create_tables: started
+2026-12-15 08:05:14,456 INFO stage create_tables: ok in 3.2s 
+2026-12-15 08:05:14,457 INFO stage evolve_add_correction_reason: started
+2026-12-15 08:05:14,540 INFO stage evolve_add_correction_reason: ok in 0.1s {'columns_added': 0}
+2026-12-15 08:05:14,541 INFO stage evolve_partition_events_by_category: started
+2026-12-15 08:05:14,600 INFO stage evolve_partition_events_by_category: ok in 0.1s {'partition_fields_added': 0}
+2026-12-15 08:05:14,601 INFO stage evolve_sort_by_time: started
+2026-12-15 08:05:14,758 INFO stage evolve_sort_by_time: ok in 0.2s {'tables_sorted': 2}
+2026-12-15 08:05:14,759 INFO stage load_reference: started
+2026-12-15 08:05:25,092 INFO stage load_reference: ok in 10.3s {'products': 1200, 'promotions': 74, 'promotions_quarantined': 0}
+2026-12-15 08:05:25,093 INFO stage events_2026-07: started
+2026-12-15 08:06:46,459 ERROR stage events_2026-07: FAILED after 81.4s
+Traceback (most recent call last):
+  File "/home/jovyan/work/jobs/runlog.py", line 124, in run_stage
+    result = function(*args)
+  File "/home/jovyan/work/jobs/stages.py", line 236, in build_period_events
+    check_balance("events", str(month), counts, ("quarantined", "duplicates_removed"))
+    ~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/jovyan/work/jobs/stages.py", line 128, in check_balance
+    raise ValueError(
+    ...<2 lines>...
+        f"this month until the gap is explained.")
+ValueError: events 2026-07: 10,808,912 raw rows but 5,404,456 accounted for ({'raw_in_period': 10808912, 'quarantined': 0, 'duplicates_removed': 0, 'written': 5404456}). Nothing downstream should trust this month until the gap is explained.
+
+2026-12-15 08:06:46,474 ERROR run 20261215T080505Z-month-2026-07 FAILED; see /home/jovyan/work/evidence/run_logs/20261215T080505Z-month-2026-07.json
+2026-12-15 08:06:46,486 INFO Closing down clientserver connection

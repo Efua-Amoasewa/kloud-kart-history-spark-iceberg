@@ -1,0 +1,51 @@
+{
+  "run_id": "20261215T080422Z-evolve",
+  "command": "/home/jovyan/work/jobs/evolve_tables.py --quiet",
+  "cohort": "cohort_1",
+  "job": "evolve_tables",
+  "started_at": "2026-12-15T08:04:22+00:00",
+  "finished_at": "2026-12-15T08:04:29+00:00",
+  "status": "succeeded",
+  "environment": {
+    "python": "3.13.14",
+    "pyspark": "4.1.2",
+    "os": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+    "cpu_model": "Intel(R) Core(TM) i7-10510U CPU @ 1.80GHz",
+    "cpus_visible": 8,
+    "spark_master": "local[4]",
+    "shuffle_partitions": 16,
+    "adaptive_execution": true
+  },
+  "stages": [
+    {
+      "stage": "start_spark",
+      "seconds": 4.7,
+      "status": "ok",
+      "counts": {}
+    },
+    {
+      "stage": "evolve_add_correction_reason",
+      "seconds": 2.2,
+      "status": "ok",
+      "counts": {
+        "columns_added": 2
+      }
+    },
+    {
+      "stage": "evolve_partition_events_by_category",
+      "seconds": 0.2,
+      "status": "ok",
+      "counts": {
+        "partition_fields_added": 1
+      }
+    },
+    {
+      "stage": "evolve_sort_by_time",
+      "seconds": 0.1,
+      "status": "ok",
+      "counts": {
+        "tables_sorted": 2
+      }
+    }
+  ]
+}

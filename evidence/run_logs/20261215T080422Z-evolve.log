@@ -1,0 +1,10 @@
+2026-12-15 08:04:22,084 INFO stage start_spark: started
+2026-12-15 08:04:22,311 INFO NumExpr defaulting to 8 threads.
+2026-12-15 08:04:26,773 INFO stage start_spark: ok in 4.7s 
+2026-12-15 08:04:26,775 INFO stage evolve_add_correction_reason: started
+2026-12-15 08:04:28,959 INFO stage evolve_add_correction_reason: ok in 2.2s {'columns_added': 2}
+2026-12-15 08:04:28,960 INFO stage evolve_partition_events_by_category: started
+2026-12-15 08:04:29,165 INFO stage evolve_partition_events_by_category: ok in 0.2s {'partition_fields_added': 1}
+2026-12-15 08:04:29,166 INFO stage evolve_sort_by_time: started
+2026-12-15 08:04:29,273 INFO stage evolve_sort_by_time: ok in 0.1s {'tables_sorted': 2}
+2026-12-15 08:04:29,292 INFO Closing down clientserver connection

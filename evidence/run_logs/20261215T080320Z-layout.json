@@ -1,0 +1,60 @@
+{
+  "run_id": "20261215T080320Z-layout",
+  "command": "/home/jovyan/work/jobs/measure_layout.py --curated-only before_mid_lab_change --quiet",
+  "cohort": "cohort_1",
+  "job": "measure_layout",
+  "dataset": "history",
+  "started_at": "2026-12-15T08:03:20+00:00",
+  "finished_at": "2026-12-15T08:03:49+00:00",
+  "status": "succeeded",
+  "environment": {
+    "python": "3.13.14",
+    "pyspark": "4.1.2",
+    "os": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+    "cpu_model": "Intel(R) Core(TM) i7-10510U CPU @ 1.80GHz",
+    "cpus_visible": 8,
+    "spark_master": "local[4]",
+    "shuffle_partitions": 16,
+    "adaptive_execution": true
+  },
+  "stages": [
+    {
+      "stage": "start_spark",
+      "seconds": 5.7,
+      "status": "ok",
+      "counts": {}
+    },
+    {
+      "stage": "curated_queries",
+      "seconds": 22.8,
+      "status": "ok",
+      "counts": {
+        "label": "before_mid_lab_change",
+        "data_files": 677,
+        "bytes": 1759644089,
+        "daily_category_query": {
+          "median_seconds": 3.41,
+          "runs_seconds": [
+            2.5,
+            3.41,
+            8.71
+          ],
+          "files_skipped": 0,
+          "bytes_read": 265392858,
+          "files_read": 53
+        },
+        "promo_window_query": {
+          "median_seconds": 0.6,
+          "runs_seconds": [
+            0.57,
+            0.6,
+            0.89
+          ],
+          "files_skipped": 47,
+          "bytes_read": 50473735,
+          "files_read": 6
+        }
+      }
+    }
+  ]
+}

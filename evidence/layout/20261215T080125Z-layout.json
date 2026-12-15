@@ -1,0 +1,29 @@
+{
+  "run_id": "20261215T080125Z-layout",
+  "window": [
+    "2026-07-01",
+    "2026-10-01"
+  ],
+  "variants": [],
+  "curated": {
+    "label": "before_mid_lab_change",
+    "data_files": 677,
+    "bytes": 1759644089,
+    "daily_category_query": {
+      "median_seconds": 3.57,
+      "runs_seconds": [
+        3.0,
+        3.57,
+        9.72
+      ]
+    },
+    "promo_window_query": {
+      "median_seconds": 0.67,
+      "runs_seconds": [
+        0.64,
+        0.67,
+        1.11
+      ]
+    }
+  }
+}

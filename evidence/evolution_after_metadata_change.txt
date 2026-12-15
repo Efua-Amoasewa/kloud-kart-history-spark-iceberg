@@ -1,0 +1,10 @@
+events latest	4505186959725812894
+order_lines latest	3611764522844696916
+events files by spec	0	677
+discount_ghs        	decimal(12,2)       	Discount after Finance corrections
+correction_reason   	string              	Why Finance corrected this line (null = not corrected)
+corrected_on        	date                	Date Finance raised the correction
+# Partitioning      	                    	                    
+Part 0              	months(order_ts)    	                    
+_spec_id            	int                 	                    
+_partition          	struct<order_ts_month:int>	                    

@@ -1,0 +1,35 @@
+{
+  "run_id": "20261215T082404Z-layout",
+  "window": [
+    "2026-07-01",
+    "2026-10-01"
+  ],
+  "variants": [],
+  "curated": {
+    "label": "after_mid_lab_change",
+    "data_files": 749,
+    "bytes": 1765222433,
+    "daily_category_query": {
+      "median_seconds": 1.24,
+      "runs_seconds": [
+        1.22,
+        1.24,
+        5.03
+      ],
+      "files_skipped": 724,
+      "bytes_read": 81602175,
+      "files_read": 25
+    },
+    "promo_window_query": {
+      "median_seconds": 0.92,
+      "runs_seconds": [
+        0.92,
+        0.92,
+        1.51
+      ],
+      "files_skipped": 624,
+      "bytes_read": 90144317,
+      "files_read": 35
+    }
+  }
+}

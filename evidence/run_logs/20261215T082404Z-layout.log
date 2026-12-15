@@ -1,0 +1,6 @@
+2026-12-15 08:24:04,674 INFO stage start_spark: started
+2026-12-15 08:24:04,908 INFO NumExpr defaulting to 8 threads.
+2026-12-15 08:24:10,701 INFO stage start_spark: ok in 6.0s 
+2026-12-15 08:24:10,702 INFO stage curated_queries: started
+2026-12-15 08:24:28,050 INFO stage curated_queries: ok in 17.3s {'label': 'after_mid_lab_change', 'data_files': 749, 'bytes': 1765222433, 'daily_category_query': {'median_seconds': 1.24, 'runs_seconds': [1.22, 1.24, 5.03], 'files_skipped': 724, 'bytes_read': 81602175, 'files_read': 25}, 'promo_window_query': {'median_seconds': 0.92, 'runs_seconds': [0.92, 0.92, 1.51], 'files_skipped': 624, 'bytes_read': 90144317, 'files_read': 35}}
+2026-12-15 08:24:28,078 INFO Closing down clientserver connection

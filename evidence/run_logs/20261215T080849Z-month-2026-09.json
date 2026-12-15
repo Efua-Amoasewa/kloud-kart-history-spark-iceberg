@@ -1,0 +1,98 @@
+{
+  "run_id": "20261215T080849Z-month-2026-09",
+  "command": "/home/jovyan/work/jobs/run_pipeline.py --month 2026-09 --quiet",
+  "cohort": "cohort_1",
+  "job": "run_pipeline",
+  "dataset": "history",
+  "mode": "month-2026-09",
+  "spark_overrides": {},
+  "started_at": "2026-12-15T08:08:49+00:00",
+  "finished_at": "2026-12-15T08:10:26+00:00",
+  "status": "failed",
+  "environment": {
+    "python": "3.13.14",
+    "pyspark": "4.1.2",
+    "os": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+    "cpu_model": "Intel(R) Core(TM) i7-10510U CPU @ 1.80GHz",
+    "cpus_visible": 8,
+    "spark_master": "local[4]",
+    "shuffle_partitions": 16,
+    "adaptive_execution": true
+  },
+  "stages": [
+    {
+      "stage": "plan",
+      "seconds": 0.0,
+      "status": "ok",
+      "counts": {}
+    },
+    {
+      "stage": "locate_dataset",
+      "seconds": 0.0,
+      "status": "ok",
+      "counts": {}
+    },
+    {
+      "stage": "check_raw_contracts",
+      "seconds": 0.1,
+      "status": "ok",
+      "counts": {
+        "files_checked": 35,
+        "unrecognised_folders": 0
+      }
+    },
+    {
+      "stage": "start_spark",
+      "seconds": 7.5,
+      "status": "ok",
+      "counts": {}
+    },
+    {
+      "stage": "create_tables",
+      "seconds": 3.8,
+      "status": "ok",
+      "counts": {}
+    },
+    {
+      "stage": "evolve_add_correction_reason",
+      "seconds": 0.1,
+      "status": "ok",
+      "counts": {
+        "columns_added": 0
+      }
+    },
+    {
+      "stage": "evolve_partition_events_by_category",
+      "seconds": 0.0,
+      "status": "ok",
+      "counts": {
+        "partition_fields_added": 0
+      }
+    },
+    {
+      "stage": "evolve_sort_by_time",
+      "seconds": 0.2,
+      "status": "ok",
+      "counts": {
+        "tables_sorted": 2
+      }
+    },
+    {
+      "stage": "load_reference",
+      "seconds": 9.6,
+      "status": "ok",
+      "counts": {
+        "products": 1200,
+        "promotions": 74,
+        "promotions_quarantined": 0
+      }
+    },
+    {
+      "stage": "events_2026-09",
+      "seconds": 75.8,
+      "status": "failed",
+      "counts": {},
+      "error": "ValueError: events 2026-09: 10,858,568 raw rows but 5,429,284 accounted for ({'raw_in_period': 10858568, 'quarantined': 0, 'duplicates_removed': 0, 'written': 5429284}). Nothing downstream should trust this month until the gap is explained."
+    }
+  ]
+}
