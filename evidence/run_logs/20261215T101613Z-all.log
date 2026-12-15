@@ -1,0 +1,64 @@
+2026-12-15 10:16:13,369 INFO run 20261215T101613Z-all started: dataset=scale_2.0 cohort=cohort_1
+2026-12-15 10:16:13,370 INFO stage plan: started
+2026-12-15 10:16:13,392 INFO stage plan: ok in 0.0s 
+2026-12-15 10:16:13,393 INFO stage locate_dataset: started
+2026-12-15 10:16:13,411 INFO stage locate_dataset: ok in 0.0s 
+2026-12-15 10:16:13,411 INFO stage check_raw_contracts: started
+2026-12-15 10:16:20,443 INFO stage check_raw_contracts: ok in 7.0s {'files_checked': 9278, 'unrecognised_folders': 0}
+2026-12-15 10:16:20,444 INFO stage start_spark: started
+2026-12-15 10:16:20,721 INFO NumExpr defaulting to 8 threads.
+2026-12-15 10:16:26,882 INFO stage start_spark: ok in 6.4s 
+2026-12-15 10:16:26,883 INFO stage create_tables: started
+2026-12-15 10:16:29,823 INFO stage create_tables: ok in 2.9s 
+2026-12-15 10:16:29,824 INFO stage evolve_add_correction_reason: started
+2026-12-15 10:16:29,911 INFO stage evolve_add_correction_reason: ok in 0.1s {'columns_added': 0}
+2026-12-15 10:16:29,911 INFO stage evolve_partition_events_by_category: started
+2026-12-15 10:16:29,976 INFO stage evolve_partition_events_by_category: ok in 0.1s {'partition_fields_added': 0}
+2026-12-15 10:16:29,977 INFO stage evolve_keep_writes_unordered: started
+2026-12-15 10:16:30,097 INFO stage evolve_keep_writes_unordered: ok in 0.1s {'tables_unordered': 2}
+2026-12-15 10:16:30,098 INFO stage load_reference: started
+2026-12-15 10:16:38,786 INFO stage load_reference: ok in 8.7s {'products': 1200, 'promotions': 74, 'promotions_quarantined': 0}
+2026-12-15 10:16:38,787 INFO stage events_2024-10..2024-12: started
+2026-12-15 10:19:10,258 INFO stage events_2024-10..2024-12: ok in 151.5s {'raw_in_period': 23362285, 'quarantined': 0, 'duplicates_removed': 0, 'written': 23362285}
+2026-12-15 10:19:10,259 INFO stage order_lines_2024-10..2024-12: started
+2026-12-15 10:19:38,082 INFO stage order_lines_2024-10..2024-12: ok in 27.8s {'raw_in_period': 1103724, 'superseded_by_reexport': 0, 'quarantined': 0, 'written': 1103724}
+2026-12-15 10:19:38,084 INFO stage events_2025-01..2025-03: started
+2026-12-15 10:21:36,445 INFO stage events_2025-01..2025-03: ok in 118.4s {'raw_in_period': 20788764, 'quarantined': 0, 'duplicates_removed': 0, 'written': 20788764}
+2026-12-15 10:21:36,446 INFO stage order_lines_2025-01..2025-03: started
+2026-12-15 10:21:56,424 INFO stage order_lines_2025-01..2025-03: ok in 20.0s {'raw_in_period': 983898, 'superseded_by_reexport': 0, 'quarantined': 0, 'written': 983898}
+2026-12-15 10:21:56,425 INFO stage events_2025-04..2025-06: started
+2026-12-15 10:24:06,563 INFO stage events_2025-04..2025-06: ok in 130.1s {'raw_in_period': 23268760, 'quarantined': 0, 'duplicates_removed': 0, 'written': 23268760}
+2026-12-15 10:24:06,564 INFO stage order_lines_2025-04..2025-06: started
+2026-12-15 10:24:29,687 INFO stage order_lines_2025-04..2025-06: ok in 23.1s {'raw_in_period': 1102850, 'superseded_by_reexport': 0, 'quarantined': 0, 'written': 1102850}
+2026-12-15 10:24:29,689 INFO stage events_2025-07..2025-09: started
+2026-12-15 10:30:07,835 INFO stage events_2025-07..2025-09: ok in 338.1s {'raw_in_period': 24819848, 'quarantined': 0, 'duplicates_removed': 0, 'written': 24819848}
+2026-12-15 10:30:07,836 INFO stage order_lines_2025-07..2025-09: started
+2026-12-15 10:30:42,147 INFO stage order_lines_2025-07..2025-09: ok in 34.3s {'raw_in_period': 1174853, 'superseded_by_reexport': 0, 'quarantined': 0, 'written': 1174853}
+2026-12-15 10:30:42,148 INFO stage events_2025-10..2025-12: started
+2026-12-15 10:35:02,382 INFO stage events_2025-10..2025-12: ok in 260.2s {'raw_in_period': 31876212, 'quarantined': 0, 'duplicates_removed': 0, 'written': 31876212}
+2026-12-15 10:35:02,383 INFO stage order_lines_2025-10..2025-12: started
+2026-12-15 10:35:40,747 INFO stage order_lines_2025-10..2025-12: ok in 38.4s {'raw_in_period': 1946756, 'superseded_by_reexport': 440443, 'quarantined': 0, 'written': 1506313}
+2026-12-15 10:35:40,748 INFO stage events_2026-01..2026-03: started
+2026-12-15 10:40:07,842 INFO stage events_2026-01..2026-03: ok in 267.1s {'raw_in_period': 28609741, 'quarantined': 0, 'duplicates_removed': 863142, 'written': 27746599}
+2026-12-15 10:40:07,844 INFO stage order_lines_2026-01..2026-03: started
+2026-12-15 10:40:30,749 INFO stage order_lines_2026-01..2026-03: ok in 22.9s {'raw_in_period': 1312536, 'superseded_by_reexport': 0, 'quarantined': 0, 'written': 1312536}
+2026-12-15 10:40:30,750 INFO stage events_2026-04..2026-06: started
+2026-12-15 10:43:40,648 INFO stage events_2026-04..2026-06: ok in 189.9s {'raw_in_period': 30546078, 'quarantined': 0, 'duplicates_removed': 0, 'written': 30546078}
+2026-12-15 10:43:40,649 INFO stage order_lines_2026-04..2026-06: started
+2026-12-15 10:44:07,159 INFO stage order_lines_2026-04..2026-06: ok in 26.5s {'raw_in_period': 1445384, 'superseded_by_reexport': 0, 'quarantined': 0, 'written': 1445384}
+2026-12-15 10:44:07,160 INFO stage events_2026-07..2026-09: started
+2026-12-15 10:47:52,710 INFO stage events_2026-07..2026-09: ok in 225.5s {'raw_in_period': 32729449, 'quarantined': 0, 'duplicates_removed': 0, 'written': 32729449}
+2026-12-15 10:47:52,712 INFO stage order_lines_2026-07..2026-09: started
+2026-12-15 10:48:18,690 INFO stage order_lines_2026-07..2026-09: ok in 26.0s {'raw_in_period': 1551154, 'superseded_by_reexport': 0, 'quarantined': 0, 'written': 1551154}
+2026-12-15 10:48:18,691 INFO stage quarantine_outside_history: started
+2026-12-15 10:48:24,554 INFO stage quarantine_outside_history: ok in 5.9s {'events': 827, 'order_lines': 0}
+2026-12-15 10:48:24,555 INFO stage reconcile_totals: started
+2026-12-15 10:48:30,717 INFO stage reconcile_totals: ok in 6.2s {'raw_event_rows': 216001964, 'event_rows_in_months': 216001137, 'event_rows_outside_history': 827, 'raw_order_line_rows': 10621155, 'order_line_rows_in_months': 10621155, 'order_line_rows_outside_history': 0}
+2026-12-15 10:48:30,717 INFO stage apply_finance_corrections: started
+2026-12-15 10:49:02,410 INFO stage apply_finance_corrections: ok in 31.7s {'applied': 3678, 'duplicate_row': 2, 'no_matching_line': 5}
+2026-12-15 10:49:02,413 INFO stage hourly_activity: started
+2026-12-15 10:50:39,159 INFO stage hourly_activity: ok in 96.7s {'hourly_rows_written': 87370}
+2026-12-15 10:50:39,160 INFO stage promo_performance: started
+2026-12-15 10:50:42,693 INFO stage promo_performance: ok in 3.5s {'promotions_scored': 74}
+2026-12-15 10:50:42,711 INFO run 20261215T101613Z-all succeeded in 2069.1s; log /home/jovyan/work/evidence/run_logs/20261215T101613Z-all.json
+2026-12-15 10:50:42,719 INFO Closing down clientserver connection
