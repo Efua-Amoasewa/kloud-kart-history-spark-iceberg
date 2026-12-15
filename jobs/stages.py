@@ -55,6 +55,11 @@ def current_snapshot_id(spark, table):
     return row["snapshot_id"] if row else None
 
 
+def table_without_catalog(table):
+    """'lake.curated.events' -> 'curated.events', the form Iceberg procedures take."""
+    return table.split(".", 1)[1]
+
+
 def rollback(spark, table, snapshot_id):
     """
     Put a table back on snapshot_id after a write that failed its checks.
@@ -64,7 +69,7 @@ def rollback(spark, table, snapshot_id):
     if snapshot_id is None:
         return
     spark.sql(f"CALL {settings.CATALOG}.system.rollback_to_snapshot("
-              f"'{table.split('.', 1)[1]}', {snapshot_id})")
+              f"'{table_without_catalog(table)}', {snapshot_id})")
 
 
 def write_quarantine(spark, rows, source, periods, key_column, run_id, time_column=None):
@@ -91,7 +96,8 @@ def write_quarantine(spark, rows, source, periods, key_column, run_id, time_colu
         "quarantine_reason",
         key_column.alias("row_key"),
         "source_file",
-        F.to_json(F.struct(*[c for c in rows.columns if c != "quarantine_reason"]))
+        F.to_json(F.struct(*[column for column in rows.columns
+                             if column != "quarantine_reason"]))
          .alias("raw_row"),
         F.lit(run_id).alias("run_id"))
     condition = (F.col("source") == source) & F.col("period").isin(*periods)
@@ -220,7 +226,8 @@ def build_period_events(spark, root, month, products, run_id, spread_legacy_row_
     # job (evidence/drills/2026-12-15_2x_driver_out_of_memory.md). Raw and
     # quarantined rows are counted *during* the write with an Observation.
     repeated = transform_events.repeated_event_ids(month_rows.filter(is_valid)).persist()
-    duplicates_removed = int(repeated.agg(F.sum(F.col("copies") - 1)).first()[0] or 0)
+    extra_copies = repeated.agg(F.sum(F.col("copies") - 1).alias("extra")).first()["extra"]
+    duplicates_removed = int(extra_copies or 0)     # None when there are no repeats
     observation = Observation(f"events_{month}")
     observed = month_rows.observe(observation,
                                   F.count(F.lit(1)).alias("raw_in_period"),
@@ -228,7 +235,10 @@ def build_period_events(spark, root, month, products, run_id, spread_legacy_row_
     curated = transform_events.curated_columns(
         transform_events.drop_exact_resends(observed.filter(is_valid), repeated))
     previous_snapshot = current_snapshot_id(spark, settings.EVENTS_TABLE)
-    curated.writeTo(settings.EVENTS_TABLE).overwrite(month_condition("event_ts", month))
+    try:
+        curated.writeTo(settings.EVENTS_TABLE).overwrite(month_condition("event_ts", month))
+    finally:
+        repeated.unpersist()      # released whether or not the write succeeded
     seen = observation.get
     counts = {"raw_in_period": int(seen["raw_in_period"]),
               "quarantined": int(seen["quarantined"]),
@@ -242,9 +252,8 @@ def build_period_events(spark, root, month, products, run_id, spread_legacy_row_
         # The month's new version failed its checks: put the previous one back.
         rollback(spark, settings.EVENTS_TABLE, previous_snapshot)
         raise
-    repeated.unpersist()
     bad_rows = month_rows.filter(~is_valid) if counts["quarantined"] else None
-    write_quarantine(spark, bad_rows, "events", [str(m) for m in month.months],
+    write_quarantine(spark, bad_rows, "events", [str(each) for each in month.months],
                      F.col("event_id"), run_id, time_column="event_ts")
     record_counts(spark, "events", str(month), counts, run_id)
     return counts
@@ -275,18 +284,25 @@ def build_period_order_lines(spark, root, month, products, run_id):
     check_quarantine_share("order_lines", str(month), quarantined_count,
                            raw_in_period - superseded_count)
     curated = transform_orders.curated_columns(valid)
+    previous_snapshot = current_snapshot_id(spark, settings.ORDER_LINES_TABLE)
     curated.writeTo(settings.ORDER_LINES_TABLE).overwrite(month_condition("order_ts", month))
-    written = latest_added_records(spark, settings.ORDER_LINES_TABLE)
-    key = F.concat_ws(":", "order_id", "line_no")
-    write_quarantine(spark, quarantined, "order_lines", [str(m) for m in month.months],
-                     key, run_id, time_column="order_ts")
-    labelled.unpersist()
-    month_rows.unpersist()
     counts = {"raw_in_period": raw_in_period,
               "superseded_by_reexport": superseded_count,
               "quarantined": quarantined_count,
-              "written": written}
-    check_balance("order_lines", str(month), counts, ("superseded_by_reexport", "quarantined"))
+              "written": latest_added_records(spark, settings.ORDER_LINES_TABLE)}
+    try:
+        check_balance("order_lines", str(month), counts,
+                      ("superseded_by_reexport", "quarantined"))
+    except Exception:
+        # Same rule as for events: a version that does not balance is taken back.
+        rollback(spark, settings.ORDER_LINES_TABLE, previous_snapshot)
+        raise
+    finally:
+        labelled.unpersist()
+        month_rows.unpersist()
+    key = F.concat_ws(":", "order_id", "line_no")
+    write_quarantine(spark, quarantined, "order_lines", [str(each) for each in month.months],
+                     key, run_id, time_column="order_ts")
     record_counts(spark, "order_lines", str(month), counts, run_id)
     return counts
 
@@ -312,8 +328,9 @@ def quarantine_outside_history(spark, root, products, run_id):
     # almost all of them. The exact test is outside_history() below.
     history_end = settings.HISTORY_END + dt.timedelta(days=1)
     edge_files = set(raw_sources.edge_event_files(root))
-    legacy_files = [f for f in raw_sources.legacy_event_files(root) if f in edge_files]
-    platform_files = [f for f in raw_sources.platform_event_files(root) if f in edge_files]
+    legacy_files = [path for path in raw_sources.legacy_event_files(root) if path in edge_files]
+    platform_files = [path for path in raw_sources.platform_event_files(root)
+                      if path in edge_files]
     legacy = (transform_events.read_legacy(spark, legacy_files).filter(
         ~transform_events.raw_time_filter("event_ts", settings.HISTORY_START, history_end,
                                           zoned=False)) if legacy_files else None)
@@ -353,11 +370,12 @@ def footer_row_count(files):
     return sum(pq.ParquetFile(path).metadata.num_rows for path in files)
 
 
-def reconcile_totals(spark, root):
+def reconcile_totals(spark, root, run_id):
     """
     Full rebuilds only: every raw row in every export file, counted from the
-    file footers independently of Spark, must equal the rows this run placed
-    in a month plus the rows outside the history window. Stops on any gap.
+    file footers independently of Spark, must equal the rows this run
+    (run_id) placed in a period plus the rows outside the history window.
+    Stops on any gap.
     """
     legacy_orders, platform_orders = raw_sources.order_export_folders(root)
     raw_events = footer_row_count(raw_sources.legacy_event_files(root)
@@ -365,8 +383,7 @@ def reconcile_totals(spark, root):
     raw_lines = footer_row_count(legacy_orders + platform_orders)
     latest_run = spark.sql(f"""
         SELECT source, SUM(row_count) AS rows FROM {settings.RECONCILIATION_TABLE}
-        WHERE stage = 'raw_in_period'
-          AND run_id = (SELECT MAX(run_id) FROM {settings.RECONCILIATION_TABLE})
+        WHERE stage = 'raw_in_period' AND run_id = '{run_id}'
         GROUP BY source
     """).collect()
     placed = {row["source"]: int(row["rows"]) for row in latest_run}

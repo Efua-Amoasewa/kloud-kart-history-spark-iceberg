@@ -60,7 +60,7 @@ def months_to_build(args):
     if args.all:
         return raw_sources.history_months()
     month = raw_sources.Month.parse(args.month)
-    history_starts = [m.first_day for m in raw_sources.history_months()]
+    history_starts = [history_month.first_day for history_month in raw_sources.history_months()]
     if month.first_day not in history_starts:
         raise ValueError(f"{args.month} is outside the history "
                          f"({settings.HISTORY_START} to {settings.HISTORY_END})")
@@ -113,7 +113,8 @@ def run(args):
         if args.all:
             run_stage(run_log, "quarantine_outside_history", stages.quarantine_outside_history,
                       spark, root, products, run_id)
-            run_stage(run_log, "reconcile_totals", stages.reconcile_totals, spark, root)
+            run_stage(run_log, "reconcile_totals", stages.reconcile_totals, spark, root,
+                      run_id)
         run_stage(run_log, "apply_finance_corrections", stages.apply_finance_corrections,
                   spark, root, run_id)
         run_stage(run_log, "hourly_activity", stages.build_hourly_activity, spark, periods,
