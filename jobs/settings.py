@@ -126,16 +126,23 @@ QUARANTINE_ALARM_SHARE = 0.01
 BASELINE_WEEKS_EACH_SIDE = 4
 
 # ------------------------------------------------------------- Spark tuning
-# Starting values. runtime_report.md records the before/after measurements
-# that settle each one; the comments are updated to the measured result.
+# Each value is settled by a measurement in runtime_report.md (evidence/tuning/).
 # A full rebuild commits this many months at a time (a single-month run is
 # always one month). Fewer, larger jobs spread Spark's fixed per-job costs.
 FULL_REBUILD_MONTHS_PER_BATCH = 3
 SPARK_MASTER = "local[4]"            # the container is pinned to 4 CPUs
 SHUFFLE_PARTITIONS = 16              # Spark's default is 200
 ADAPTIVE_EXECUTION = True
-MAX_PARTITION_BYTES = "16m"          # 128m gave 4-5 tasks a month on 4 CPUs (evidence/tuning/)
+MAX_PARTITION_BYTES = "16m"          # 128m gave 4-5 tasks a month on 4 CPUs
+# Spark charges every file this much when packing files into tasks. The
+# default 4m put only ~3 of the micro-batch exporter's ~50 KB files in a
+# 16m task (984 tasks for August 2025); 256k packs ~60 (70 tasks).
+OPEN_COST_IN_BYTES = "256k"
 TARGET_FILE_SIZE_BYTES = 128 * 1024 * 1024   # Iceberg write.target-file-size-bytes
 PARQUET_COMPRESSION = "zstd"
+# Deal legacy rows out evenly before processing: the legacy exporter's
+# million-row row groups cannot be split across tasks (runtime_report.md).
+SPREAD_LEGACY_ROW_GROUPS = False
+
 # Iceberg write distribution: "none" lets every task write its own files.
 WRITE_DISTRIBUTION_MODE = "none"
