@@ -19,8 +19,8 @@ So Marketing is right about revenue. Finance's question is about profit,
 which needs product costs I don't have.
 
 **One customer account is 35% of promotion revenue.** It buys 20-200 units
-at a time and takes 35% of all promotion discounts (GH₵36.9 million). It
-looks like a reseller.
+at a time and took GH₵36.9 million of the GH₵104.6 million discount given
+across all 74 promotions, Black Fridays included. It looks like a reseller.
 
 **The old report would have misled you three ways:**
 1. No website views at all since the new storefront went live in July 2025.
@@ -41,14 +41,16 @@ looks like a reseller.
 
 ## What I recommend
 
-1. **No cluster and no bigger laptop.**
+1. **No cluster, and no bigger laptop for Adwoa.**
    * Adwoa's question runs on her own 2 GB laptop in under four minutes
      once the report works through the history in pieces. Her current
      report dies because it loads everything at once.
    * The full history is rebuilt on one ordinary machine in under 20
-     minutes. At twice today's volume, the same machine rebuilds it in 35
-     minutes and redoes a month in 3 to 4. At triple, buy a machine with
-     more cores, still not a cluster (decision note 1).
+     minutes. At twice today's volume the same machine rebuilds it in 35
+     minutes and redoes a month in 3 to 4. Well before triple, plan for an
+     ordinary machine with more processors, still one machine, not a cluster.
+     I expect that to restore the targets but have not measured it
+     (decision note 1).
 2. **Keep the flash sales, but get product costs from Finance** before
    setting the budget, so revenue can become profit per sale.
 3. **Find out who the bulk-buying account is**, and whether it should get
@@ -60,9 +62,9 @@ looks like a reseller.
 
 * **Profit:** the data has no product costs.
 * **Waiting:** whether shoppers hold off for days until the next sale.
-* **Unfinished orders:** about one order line in nine from each month's last
-  days was unfinished when exported. Twelve promotions may still fall
-  slightly.
+* **Unfinished orders:** about two thirds of the order lines from each
+  month's last five days were unfinished when exported (one in nine of all
+  lines). Twelve promotions may still fall slightly.
 * **Lagos:** 266,000 order lines, though nothing I was given says you sell
   in Nigeria.
 * **Other sales:** whether any besides the one Finance named also lost

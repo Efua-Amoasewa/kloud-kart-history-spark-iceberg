@@ -176,6 +176,11 @@ On August 2025 (micro-batch month, 3,936 raw files):
 | Open cost 4 MB to 1 MB | 112.7 s | 75.9 s | -33% | 246 tasks |
 | Open cost 1 MB to 256 KB | 75.9 s | 64.1 s | -16% | 70 tasks |
 
+Against the original 128 MB splits (65.4 s warm), the 16 MB / 256 KB pair
+is about level on a micro-batch month (-2%). The open cost removes the
+penalty that small splits put on small files; the gain of 16 MB splits is on
+the platform months (December above).
+
 ### Stage-level evidence of uneven work
 
 From the event logs, `evidence/spark_ui/untuned_rebuild_hash_distribution.json`:
@@ -212,10 +217,10 @@ event id).
 
 On the live table, before and after the mid-lab partition change (ADR-005):
 
-| Query | Before | After |
-|---|---|---|
-| 90 days, one category | 3.41 s, 53 files, 265 MB read | **1.24 s, 25 files, 82 MB read** |
-| 2 hours, all categories | 0.60 s, 6 files, 50 MB | 0.92 s, 35 files, 90 MB |
+| Query | Before | After | Change | After the next compaction |
+|---|---|---|---|---|
+| 90 days, one category | 3.41 s, 53 files, 265 MB read | **1.24 s, 25 files, 82 MB read** | -64% time, -69% bytes | 1.21 s, 3 files, 71 MB |
+| 2 hours, all categories | 0.60 s, 6 files, 50 MB | 0.92 s, 35 files, 90 MB | +53% time, +79% bytes | 0.52 s, 5 files, 77 MB |
 
 ## Caveats
 

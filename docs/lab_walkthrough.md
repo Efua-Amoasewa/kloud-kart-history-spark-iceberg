@@ -26,8 +26,9 @@ their pinned limits.
 
 **Files:**
 * `docker-compose.yml`, `spark-defaults.conf`, `generate_history.py`,
-  `analyst_promo_report.py`, `.env.example`: the bundle, byte-identical
-  (first commit).
+  `analyst_promo_report.py`, `.env.example`: the bundle, committed
+  byte-identical in the first commit. Only `.env.example` changed after
+  that: its `WORK_DIR` (third commit; the file's comment says why).
 * `bundle/README_bundle.md`: the bundle's own README.
 * `.env`: not committed; holds `COHORT=cohort_1` and the Jupyter token.
 
@@ -192,8 +193,8 @@ ADR-005, `evidence/drills/2026-12-15_sort_order_double_count.md`.
 
 **Likely question:** *Did you rebuild history to apply them?* No. Both are
 metadata changes: the current snapshot ids were the same before and after,
-and all 677 files were untouched. Only the last three months were
-reprocessed to pick up the new layout.
+and all 677 files were untouched. Only the history's last three months
+(July to September 2026) were reprocessed to pick up the new layout.
 
 ## Step 11: Layout and maintenance
 

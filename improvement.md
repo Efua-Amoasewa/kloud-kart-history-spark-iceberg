@@ -60,9 +60,11 @@ Module 5B job, can therefore refuse to run on top of a broken build.
 
 ## What it cost
 
-* About 200 lines of Python (`jobs/trust_report.py`, 201 lines) using only built-in Spark functions. It only
-  reads tables and logs: it changes nothing, so it is safe to run at any
-  time, including while a pipeline job is running.
+* About 200 lines of Python (`jobs/trust_report.py`), using only built-in
+  Spark functions. It only reads tables and logs: it changes nothing, so it
+  is safe to run at any time, including while a pipeline job is running.
+* It judges one dataset at a time (`--dataset`, the full history by
+  default), so a development run can never decide the history's verdict.
 * Each run starts Spark and reads the audit tables and two small metadata
   queries (see `evidence/run_logs/*-trust-report.json` for its runtime).
 * The thresholds (25% pending, which outcomes count as AMBER) are

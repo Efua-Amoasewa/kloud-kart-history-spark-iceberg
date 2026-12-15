@@ -135,7 +135,7 @@ docker compose --profile baseline run --rm --entrypoint python pandas \
 | `evidence/diagnosis/`, `evidence/analysis/` | Diagnosis checks and their effects on the promotions |
 | `evidence/baseline/`, `evidence/tuning/`, `evidence/layout/`, `evidence/spark_ui/` | Measurements |
 | `evidence/equivalence/` | Month-run versus full-rebuild proofs |
-| `evidence/drills/` | The kill rehearsal and the sort-order incident |
+| `evidence/drills/` | The kill rehearsal, the sort-order incident and the twice-volume out-of-memory incident |
 | `evidence/generation/` | Generator logs (times and sizes of the generated data) |
 | `environment.lock.txt` | Exact package versions of the pinned image |
 | `data_findings.md`, `runtime_report.md`, `client_memo.md`, `improvement.md` | The written deliverables |

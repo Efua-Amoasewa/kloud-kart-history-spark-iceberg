@@ -11,8 +11,9 @@ docker compose exec spark spark-sql --conf spark.sql.session.timeZone=UTC
 ## 0. Facts to know before you start
 
 * **Nothing Adwoa reads is ever half-written.** Every write to a curated table
-  is one Iceberg commit: a month of events, a month of order lines, the
-  corrections MERGE. A job killed mid-write leaves the table on its previous
+  is one Iceberg commit: one *period* of events and one of order lines (a
+  single month in a `--month` run, three months in an `--all` rebuild), and
+  the corrections MERGE. A job killed mid-write leaves the table on its previous
   snapshot. What it does leave behind is *orphan files*: data files written
   but never committed. They are invisible to queries and only cost disk space
   (section 4).
@@ -61,8 +62,10 @@ the command exit with code 2. For the detail:
    If nothing is running, treat the run as failed. Its last listed stage is
    the one it died in.
 
-4. Confirm from the tables themselves. Each successful month leaves one
-   snapshot per table:
+4. Confirm from the tables themselves. Each successful period (a month, or
+   three months in a full rebuild) leaves one overwrite snapshot per table,
+   and a period that failed its own checks leaves a snapshot followed by a
+   rollback to the one before it:
 
    ```sql
    SELECT committed_at, snapshot_id, operation,
@@ -70,8 +73,8 @@ the command exit with code 2. For the detail:
    FROM lake.curated.events.snapshots ORDER BY committed_at DESC LIMIT 5;
    ```
 
-   A month whose stage was killed has **no** snapshot from that run. The
-   table still shows the previous version of that month.
+   A period whose stage was killed has **no** snapshot from that run. The
+   table still shows the previous version of those months.
 
 ## 2. Recover from a failed run
 
