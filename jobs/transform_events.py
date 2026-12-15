@@ -158,8 +158,9 @@ def repeated_event_ids(events):
     Event ids that occur more than once, with the file whose copy is kept
     (the earliest, so reruns are deterministic) and how many copies go.
 
-    Only the id and file name are shuffled, not whole rows, and the result
-    is small (thousands of ids in the cohort's history), so it is broadcast.
+    Only the id and file name are shuffled, not whole rows. The result is
+    joined back without a broadcast hint, so Spark broadcasts it when it is
+    small and switches to a shuffled join when it is not.
     """
     return (events.groupBy("event_id")
             .agg(F.count(F.lit(1)).alias("copies"),
@@ -178,8 +179,7 @@ def drop_exact_resends(events, repeated):
     pass straight through.
     """
     keep = F.col("kept_file").isNull() | (F.col("source_file") == F.col("kept_file"))
-    return (events.join(F.broadcast(repeated.select("event_id", "kept_file")),
-                        on="event_id", how="left")
+    return (events.join(repeated.select("event_id", "kept_file"), on="event_id", how="left")
             .filter(keep)
             .drop("kept_file"))
 

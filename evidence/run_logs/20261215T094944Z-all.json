@@ -1,0 +1,208 @@
+{
+  "run_id": "20261215T094944Z-all",
+  "command": "/home/jovyan/work/jobs/run_pipeline.py --all --dataset scale_2.0 --quiet",
+  "cohort": "cohort_1",
+  "job": "run_pipeline",
+  "dataset": "scale_2.0",
+  "mode": "all",
+  "spark_overrides": {},
+  "started_at": "2026-12-15T09:49:44+00:00",
+  "finished_at": "2026-12-15T10:14:06+00:00",
+  "status": "failed",
+  "environment": {
+    "python": "3.13.14",
+    "pyspark": "4.1.2",
+    "os": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+    "cpu_model": "Intel(R) Core(TM) i7-10510U CPU @ 1.80GHz",
+    "cpus_visible": 8,
+    "spark_master": "local[4]",
+    "shuffle_partitions": 16,
+    "adaptive_execution": true
+  },
+  "stages": [
+    {
+      "stage": "plan",
+      "seconds": 0.0,
+      "status": "ok",
+      "counts": {}
+    },
+    {
+      "stage": "locate_dataset",
+      "seconds": 0.0,
+      "status": "ok",
+      "counts": {}
+    },
+    {
+      "stage": "check_raw_contracts",
+      "seconds": 2.3,
+      "status": "ok",
+      "counts": {
+        "files_checked": 9278,
+        "unrecognised_folders": 0
+      }
+    },
+    {
+      "stage": "start_spark",
+      "seconds": 9.7,
+      "status": "ok",
+      "counts": {}
+    },
+    {
+      "stage": "create_tables",
+      "seconds": 9.9,
+      "status": "ok",
+      "counts": {}
+    },
+    {
+      "stage": "evolve_add_correction_reason",
+      "seconds": 0.3,
+      "status": "ok",
+      "counts": {
+        "columns_added": 2
+      }
+    },
+    {
+      "stage": "evolve_partition_events_by_category",
+      "seconds": 0.4,
+      "status": "ok",
+      "counts": {
+        "partition_fields_added": 1
+      }
+    },
+    {
+      "stage": "evolve_keep_writes_unordered",
+      "seconds": 0.1,
+      "status": "ok",
+      "counts": {
+        "tables_unordered": 2
+      }
+    },
+    {
+      "stage": "load_reference",
+      "seconds": 15.7,
+      "status": "ok",
+      "counts": {
+        "products": 1200,
+        "promotions": 74,
+        "promotions_quarantined": 0
+      }
+    },
+    {
+      "stage": "events_2024-10..2024-12",
+      "seconds": 282.2,
+      "status": "ok",
+      "counts": {
+        "raw_in_period": 23362285,
+        "quarantined": 0,
+        "duplicates_removed": 0,
+        "written": 23362285
+      }
+    },
+    {
+      "stage": "order_lines_2024-10..2024-12",
+      "seconds": 59.8,
+      "status": "ok",
+      "counts": {
+        "raw_in_period": 1103724,
+        "superseded_by_reexport": 0,
+        "quarantined": 0,
+        "written": 1103724
+      }
+    },
+    {
+      "stage": "events_2025-01..2025-03",
+      "seconds": 145.6,
+      "status": "ok",
+      "counts": {
+        "raw_in_period": 20788764,
+        "quarantined": 0,
+        "duplicates_removed": 0,
+        "written": 20788764
+      }
+    },
+    {
+      "stage": "order_lines_2025-01..2025-03",
+      "seconds": 22.2,
+      "status": "ok",
+      "counts": {
+        "raw_in_period": 983898,
+        "superseded_by_reexport": 0,
+        "quarantined": 0,
+        "written": 983898
+      }
+    },
+    {
+      "stage": "events_2025-04..2025-06",
+      "seconds": 172.9,
+      "status": "ok",
+      "counts": {
+        "raw_in_period": 23268760,
+        "quarantined": 0,
+        "duplicates_removed": 0,
+        "written": 23268760
+      }
+    },
+    {
+      "stage": "order_lines_2025-04..2025-06",
+      "seconds": 22.2,
+      "status": "ok",
+      "counts": {
+        "raw_in_period": 1102850,
+        "superseded_by_reexport": 0,
+        "quarantined": 0,
+        "written": 1102850
+      }
+    },
+    {
+      "stage": "events_2025-07..2025-09",
+      "seconds": 345.9,
+      "status": "ok",
+      "counts": {
+        "raw_in_period": 24819848,
+        "quarantined": 0,
+        "duplicates_removed": 0,
+        "written": 24819848
+      }
+    },
+    {
+      "stage": "order_lines_2025-07..2025-09",
+      "seconds": 25.0,
+      "status": "ok",
+      "counts": {
+        "raw_in_period": 1174853,
+        "superseded_by_reexport": 0,
+        "quarantined": 0,
+        "written": 1174853
+      }
+    },
+    {
+      "stage": "events_2025-10..2025-12",
+      "seconds": 238.8,
+      "status": "ok",
+      "counts": {
+        "raw_in_period": 31876212,
+        "quarantined": 0,
+        "duplicates_removed": 0,
+        "written": 31876212
+      }
+    },
+    {
+      "stage": "order_lines_2025-10..2025-12",
+      "seconds": 31.3,
+      "status": "ok",
+      "counts": {
+        "raw_in_period": 1946756,
+        "superseded_by_reexport": 440443,
+        "quarantined": 0,
+        "written": 1506313
+      }
+    },
+    {
+      "stage": "events_2026-01..2026-03",
+      "seconds": 76.8,
+      "status": "failed",
+      "counts": {},
+      "error": "ConnectionRefusedError: [Errno 111] Connection refused"
+    }
+  ]
+}

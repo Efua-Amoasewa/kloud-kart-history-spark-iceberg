@@ -213,19 +213,20 @@ def build_period_events(spark, root, month, products, run_id, spread_legacy_row_
     month_rows = transform_events.in_window(labelled, month.first_day, month.next_first_day)
     is_valid = F.col("quarantine_reason").isNull()
 
-    # The month is read once to find repeated ids (two narrow columns, a
-    # small result) and once to write. Raw and quarantined rows are counted
-    # *during* the write with an Observation instead of a separate cached pass.
-    repeated = transform_events.repeated_event_ids(month_rows.filter(is_valid)).collect()
-    duplicates_removed = sum(row["copies"] - 1 for row in repeated)
-    repeated_frame = spark.createDataFrame(repeated, "event_id string, copies long, "
-                                                     "kept_file string")
+    # The month is read once to find repeated ids (two narrow columns) and
+    # once to write. The repeated ids stay inside Spark: collecting them into
+    # the driver worked at today's volume (429,495 ids) but at twice the
+    # volume (859k) the container ran out of memory and the kernel killed the
+    # job (evidence/drills/2026-12-15_2x_driver_out_of_memory.md). Raw and
+    # quarantined rows are counted *during* the write with an Observation.
+    repeated = transform_events.repeated_event_ids(month_rows.filter(is_valid)).persist()
+    duplicates_removed = int(repeated.agg(F.sum(F.col("copies") - 1)).first()[0] or 0)
     observation = Observation(f"events_{month}")
     observed = month_rows.observe(observation,
                                   F.count(F.lit(1)).alias("raw_in_period"),
                                   F.count("quarantine_reason").alias("quarantined"))
     curated = transform_events.curated_columns(
-        transform_events.drop_exact_resends(observed.filter(is_valid), repeated_frame))
+        transform_events.drop_exact_resends(observed.filter(is_valid), repeated))
     previous_snapshot = current_snapshot_id(spark, settings.EVENTS_TABLE)
     curated.writeTo(settings.EVENTS_TABLE).overwrite(month_condition("event_ts", month))
     seen = observation.get
@@ -241,6 +242,7 @@ def build_period_events(spark, root, month, products, run_id, spread_legacy_row_
         # The month's new version failed its checks: put the previous one back.
         rollback(spark, settings.EVENTS_TABLE, previous_snapshot)
         raise
+    repeated.unpersist()
     bad_rows = month_rows.filter(~is_valid) if counts["quarantined"] else None
     write_quarantine(spark, bad_rows, "events", [str(m) for m in month.months],
                      F.col("event_id"), run_id, time_column="event_ts")

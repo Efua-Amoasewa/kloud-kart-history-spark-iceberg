@@ -1,0 +1,119 @@
+2026-12-15 09:49:44,684 INFO run 20261215T094944Z-all started: dataset=scale_2.0 cohort=cohort_1
+2026-12-15 09:49:44,685 INFO stage plan: started
+2026-12-15 09:49:44,709 INFO stage plan: ok in 0.0s 
+2026-12-15 09:49:44,710 INFO stage locate_dataset: started
+2026-12-15 09:49:44,727 INFO stage locate_dataset: ok in 0.0s 
+2026-12-15 09:49:44,728 INFO stage check_raw_contracts: started
+2026-12-15 09:49:47,073 INFO stage check_raw_contracts: ok in 2.3s {'files_checked': 9278, 'unrecognised_folders': 0}
+2026-12-15 09:49:47,075 INFO stage start_spark: started
+2026-12-15 09:49:47,307 INFO NumExpr defaulting to 8 threads.
+2026-12-15 09:49:56,793 INFO stage start_spark: ok in 9.7s 
+2026-12-15 09:49:56,794 INFO stage create_tables: started
+2026-12-15 09:50:06,661 INFO stage create_tables: ok in 9.9s 
+2026-12-15 09:50:06,662 INFO stage evolve_add_correction_reason: started
+2026-12-15 09:50:06,961 INFO stage evolve_add_correction_reason: ok in 0.3s {'columns_added': 2}
+2026-12-15 09:50:06,962 INFO stage evolve_partition_events_by_category: started
+2026-12-15 09:50:07,359 INFO stage evolve_partition_events_by_category: ok in 0.4s {'partition_fields_added': 1}
+2026-12-15 09:50:07,360 INFO stage evolve_keep_writes_unordered: started
+2026-12-15 09:50:07,495 INFO stage evolve_keep_writes_unordered: ok in 0.1s {'tables_unordered': 2}
+2026-12-15 09:50:07,499 INFO stage load_reference: started
+2026-12-15 09:50:23,219 INFO stage load_reference: ok in 15.7s {'products': 1200, 'promotions': 74, 'promotions_quarantined': 0}
+2026-12-15 09:50:23,221 INFO stage events_2024-10..2024-12: started
+2026-12-15 09:55:05,433 INFO stage events_2024-10..2024-12: ok in 282.2s {'raw_in_period': 23362285, 'quarantined': 0, 'duplicates_removed': 0, 'written': 23362285}
+2026-12-15 09:55:05,439 INFO stage order_lines_2024-10..2024-12: started
+2026-12-15 09:56:05,301 INFO stage order_lines_2024-10..2024-12: ok in 59.8s {'raw_in_period': 1103724, 'superseded_by_reexport': 0, 'quarantined': 0, 'written': 1103724}
+2026-12-15 09:56:05,303 INFO stage events_2025-01..2025-03: started
+2026-12-15 09:58:30,954 INFO stage events_2025-01..2025-03: ok in 145.6s {'raw_in_period': 20788764, 'quarantined': 0, 'duplicates_removed': 0, 'written': 20788764}
+2026-12-15 09:58:30,955 INFO stage order_lines_2025-01..2025-03: started
+2026-12-15 09:58:53,148 INFO stage order_lines_2025-01..2025-03: ok in 22.2s {'raw_in_period': 983898, 'superseded_by_reexport': 0, 'quarantined': 0, 'written': 983898}
+2026-12-15 09:58:53,149 INFO stage events_2025-04..2025-06: started
+2026-12-15 10:01:46,020 INFO stage events_2025-04..2025-06: ok in 172.9s {'raw_in_period': 23268760, 'quarantined': 0, 'duplicates_removed': 0, 'written': 23268760}
+2026-12-15 10:01:46,022 INFO stage order_lines_2025-04..2025-06: started
+2026-12-15 10:02:08,257 INFO stage order_lines_2025-04..2025-06: ok in 22.2s {'raw_in_period': 1102850, 'superseded_by_reexport': 0, 'quarantined': 0, 'written': 1102850}
+2026-12-15 10:02:08,258 INFO stage events_2025-07..2025-09: started
+2026-12-15 10:07:54,150 INFO stage events_2025-07..2025-09: ok in 345.9s {'raw_in_period': 24819848, 'quarantined': 0, 'duplicates_removed': 0, 'written': 24819848}
+2026-12-15 10:07:54,152 INFO stage order_lines_2025-07..2025-09: started
+2026-12-15 10:08:19,201 INFO stage order_lines_2025-07..2025-09: ok in 25.0s {'raw_in_period': 1174853, 'superseded_by_reexport': 0, 'quarantined': 0, 'written': 1174853}
+2026-12-15 10:08:19,202 INFO stage events_2025-10..2025-12: started
+2026-12-15 10:12:18,018 INFO stage events_2025-10..2025-12: ok in 238.8s {'raw_in_period': 31876212, 'quarantined': 0, 'duplicates_removed': 0, 'written': 31876212}
+2026-12-15 10:12:18,019 INFO stage order_lines_2025-10..2025-12: started
+2026-12-15 10:12:49,306 INFO stage order_lines_2025-10..2025-12: ok in 31.3s {'raw_in_period': 1946756, 'superseded_by_reexport': 440443, 'quarantined': 0, 'written': 1506313}
+2026-12-15 10:12:49,308 INFO stage events_2026-01..2026-03: started
+2026-12-15 10:14:05,797 INFO Error while receiving.
+Traceback (most recent call last):
+  File "/usr/local/spark/python/lib/py4j-0.10.9.9-src.zip/py4j/clientserver.py", line 540, in send_command
+    raise Py4JNetworkError(
+        "Answer from Java side is empty", when=proto.EMPTY_RESPONSE)
+py4j.protocol.Py4JNetworkError: Answer from Java side is empty
+2026-12-15 10:14:05,849 INFO Closing down clientserver connection
+2026-12-15 10:14:05,861 INFO Exception while sending command.
+Traceback (most recent call last):
+  File "/usr/local/spark/python/lib/py4j-0.10.9.9-src.zip/py4j/java_gateway.py", line 1038, in send_command
+    response = connection.send_command(command)
+  File "/usr/local/spark/python/lib/py4j-0.10.9.9-src.zip/py4j/clientserver.py", line 540, in send_command
+    raise Py4JNetworkError(
+        "Answer from Java side is empty", when=proto.EMPTY_RESPONSE)
+py4j.protocol.Py4JNetworkError: Answer from Java side is empty
+2026-12-15 10:14:05,919 INFO Closing down clientserver connection
+2026-12-15 10:14:05,931 INFO Closing down clientserver connection
+2026-12-15 10:14:05,937 INFO Closing down clientserver connection
+2026-12-15 10:14:06,133 INFO Error while receiving.
+Traceback (most recent call last):
+  File "/usr/local/spark/python/lib/py4j-0.10.9.9-src.zip/py4j/clientserver.py", line 540, in send_command
+    raise Py4JNetworkError(
+        "Answer from Java side is empty", when=proto.EMPTY_RESPONSE)
+py4j.protocol.Py4JNetworkError: Answer from Java side is empty
+2026-12-15 10:14:06,134 INFO Closing down clientserver connection
+2026-12-15 10:14:06,136 INFO Exception while sending command.
+Traceback (most recent call last):
+  File "/usr/local/spark/python/lib/py4j-0.10.9.9-src.zip/py4j/java_gateway.py", line 1038, in send_command
+    response = connection.send_command(command)
+  File "/usr/local/spark/python/lib/py4j-0.10.9.9-src.zip/py4j/clientserver.py", line 540, in send_command
+    raise Py4JNetworkError(
+        "Answer from Java side is empty", when=proto.EMPTY_RESPONSE)
+py4j.protocol.Py4JNetworkError: Answer from Java side is empty
+2026-12-15 10:14:06,137 INFO Closing down clientserver connection
+2026-12-15 10:14:06,148 ERROR stage events_2026-01..2026-03: FAILED after 76.8s
+Traceback (most recent call last):
+  File "/usr/local/spark/python/lib/py4j-0.10.9.9-src.zip/py4j/java_gateway.py", line 1038, in send_command
+    response = connection.send_command(command)
+  File "/usr/local/spark/python/lib/py4j-0.10.9.9-src.zip/py4j/clientserver.py", line 540, in send_command
+    raise Py4JNetworkError(
+        "Answer from Java side is empty", when=proto.EMPTY_RESPONSE)
+py4j.protocol.Py4JNetworkError: Answer from Java side is empty
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/home/jovyan/work/jobs/runlog.py", line 124, in run_stage
+    result = function(*args)
+  File "/home/jovyan/work/jobs/stages.py", line 221, in build_period_events
+    repeated_frame = spark.createDataFrame(repeated, "event_id string, copies long, "
+                                                     "kept_file string")
+  File "/usr/local/spark/python/lib/pyspark.zip/pyspark/sql/session.py", line 1533, in createDataFrame
+    SparkSession._get_j_spark_session_class(self._jvm).setActiveSession(self._jsparkSession)
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^
+  File "/usr/local/spark/python/lib/pyspark.zip/pyspark/sql/session.py", line 669, in _get_j_spark_session_class
+    return getattr(jvm, "org.apache.spark.sql.classic.SparkSession")
+  File "/usr/local/spark/python/lib/py4j-0.10.9.9-src.zip/py4j/java_gateway.py", line 1752, in __getattr__
+    answer = self._gateway_client.send_command(
+        proto.REFLECTION_COMMAND_NAME +
+        proto.REFL_GET_UNKNOWN_SUB_COMMAND_NAME + name + "\n" + self._id +
+        "\n" + proto.END_COMMAND_PART)
+  File "/usr/local/spark/python/lib/py4j-0.10.9.9-src.zip/py4j/java_gateway.py", line 1057, in send_command
+    response = self.send_command(command, retry, binary=binary)
+  File "/usr/local/spark/python/lib/py4j-0.10.9.9-src.zip/py4j/java_gateway.py", line 1036, in send_command
+    connection = self._get_connection()
+  File "/usr/local/spark/python/lib/py4j-0.10.9.9-src.zip/py4j/clientserver.py", line 284, in _get_connection
+    connection = self._create_new_connection()
+  File "/usr/local/spark/python/lib/py4j-0.10.9.9-src.zip/py4j/clientserver.py", line 291, in _create_new_connection
+    connection.connect_to_java_server()
+    ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^
+  File "/usr/local/spark/python/lib/py4j-0.10.9.9-src.zip/py4j/clientserver.py", line 438, in connect_to_java_server
+    self.socket.connect((self.java_address, self.java_port))
+    ~~~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ConnectionRefusedError: [Errno 111] Connection refused
+
+2026-12-15 10:14:06,167 ERROR run 20261215T094944Z-all FAILED; see /home/jovyan/work/evidence/run_logs/20261215T094944Z-all.json
+2026-12-15 10:14:06,543 INFO Closing down clientserver connection
+2026-12-15 10:14:06,547 INFO Closing down clientserver connection
