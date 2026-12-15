@@ -1,0 +1,26 @@
+2026-12-15 07:53:54,548 INFO run 20261215T075354Z-month-2026-03 started: dataset=history cohort=cohort_1
+2026-12-15 07:53:54,549 INFO stage plan: started
+2026-12-15 07:53:54,573 INFO stage plan: ok in 0.0s 
+2026-12-15 07:53:54,574 INFO stage locate_dataset: started
+2026-12-15 07:53:54,598 INFO stage locate_dataset: ok in 0.0s 
+2026-12-15 07:53:54,599 INFO stage check_raw_contracts: started
+2026-12-15 07:53:54,641 INFO stage check_raw_contracts: ok in 0.0s {'files_checked': 49, 'unrecognised_folders': 0}
+2026-12-15 07:53:54,642 INFO stage start_spark: started
+2026-12-15 07:53:54,923 INFO NumExpr defaulting to 8 threads.
+2026-12-15 07:54:02,318 INFO stage start_spark: ok in 7.7s 
+2026-12-15 07:54:02,319 INFO stage create_tables: started
+2026-12-15 07:54:05,775 INFO stage create_tables: ok in 3.4s 
+2026-12-15 07:54:05,775 INFO stage load_reference: started
+2026-12-15 07:54:18,407 INFO stage load_reference: ok in 12.6s {'products': 1200, 'promotions': 74, 'promotions_quarantined': 0}
+2026-12-15 07:54:18,409 INFO stage events_2026-03: started
+2026-12-15 07:55:19,995 INFO stage events_2026-03: ok in 61.6s {'raw_in_period': 4951418, 'quarantined': 0, 'duplicates_removed': 0, 'written': 4951418}
+2026-12-15 07:55:19,996 INFO stage order_lines_2026-03: started
+2026-12-15 07:55:33,378 INFO stage order_lines_2026-03: ok in 13.4s {'raw_in_period': 233853, 'superseded_by_reexport': 0, 'quarantined': 0, 'written': 233853}
+2026-12-15 07:55:33,379 INFO stage apply_finance_corrections: started
+2026-12-15 07:55:59,974 INFO stage apply_finance_corrections: ok in 26.6s {'applied': 1884, 'duplicate_row': 2, 'no_matching_line': 5}
+2026-12-15 07:55:59,976 INFO stage hourly_activity: started
+2026-12-15 07:56:07,505 INFO stage hourly_activity: ok in 7.5s {'hourly_rows_written': 3720}
+2026-12-15 07:56:07,506 INFO stage promo_performance: started
+2026-12-15 07:56:13,652 INFO stage promo_performance: ok in 6.1s {'promotions_scored': 74}
+2026-12-15 07:56:13,676 INFO run 20261215T075354Z-month-2026-03 succeeded in 138.9s; log /home/jovyan/work/evidence/run_logs/20261215T075354Z-month-2026-03.json
+2026-12-15 07:56:13,678 INFO Closing down clientserver connection
