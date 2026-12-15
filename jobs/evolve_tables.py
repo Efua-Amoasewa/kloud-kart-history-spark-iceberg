@@ -14,11 +14,16 @@ is dropped or recreated, and no month of history is rewritten.
       the next MERGE rewrites only the files holding those lines.
 
 2. Adwoa: most questions now cover the last 90 days, by day and by category.
-   -> the partition spec of curated.events gains category, and both curated
-      tables are written sorted by time, so a 90-day, one-category query
-      reads a fraction of the files (measured in runtime_report.md). Iceberg
-      keeps the old spec for files already written; new and reprocessed
-      months use the new one. Nothing is rewritten to apply it.
+   -> the partition spec of curated.events gains category, so a 90-day,
+      one-category query reads only that category's files (measured in
+      runtime_report.md). Iceberg keeps the old spec for files already
+      written; new and reprocessed months use the new one. Nothing is
+      rewritten to apply it.
+
+   A time sort order was tried as well and taken out: sorting makes Spark
+   run each write's input twice, which doubled the pipeline's in-write row
+   counts. The balance check caught it and rolled the months back
+   (evidence/drills/2026-12-15_sort_order_double_count.md).
 
 Each change checks whether it is already in place, so running this twice
 is harmless, and run_pipeline.py calls it after create_tables so a clean
@@ -67,14 +72,17 @@ def partition_events_by_category(spark):
     return {"partition_fields_added": changed}
 
 
-def sort_by_time(spark):
-    """New files are written in time order, so per-file min/max lets day filters skip files."""
-    spark.sql(f"ALTER TABLE {settings.EVENTS_TABLE} WRITE ORDERED BY event_ts")
-    spark.sql(f"ALTER TABLE {settings.ORDER_LINES_TABLE} WRITE ORDERED BY order_ts")
-    return {"tables_sorted": 2}
+def keep_writes_unordered(spark):
+    """
+    No table-level sort order (see the module docstring for why it was
+    removed). Re-stating it is a metadata no-op when already unordered.
+    """
+    for table in (settings.EVENTS_TABLE, settings.ORDER_LINES_TABLE):
+        spark.sql(f"ALTER TABLE {table} WRITE UNORDERED")
+    return {"tables_unordered": 2}
 
 
-CHANGES = [add_correction_reason, partition_events_by_category, sort_by_time]
+CHANGES = [add_correction_reason, partition_events_by_category, keep_writes_unordered]
 
 
 def apply_all(run_log, spark):

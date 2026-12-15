@@ -19,6 +19,7 @@ uses, so reprocessing a month cannot drift from a rebuild
 
 import argparse
 
+import evolve_tables
 import raw_sources
 import settings
 import stages
@@ -102,6 +103,9 @@ def run(args):
         spark = run_stage(run_log, "start_spark", build_spark, f"kk-{run_id}",
                           args.dataset, overrides)
         run_stage(run_log, "create_tables", stages.create_tables, spark)
+        # The mid-lab changes, applied the same way on an existing warehouse
+        # and on a clean clone (each is skipped if already in place).
+        evolve_tables.apply_all(run_log, spark)
         products, _ = run_stage(run_log, "load_reference", stages.load_reference,
                                 spark, root, run_id)
         periods = periods_to_build(args, months)
