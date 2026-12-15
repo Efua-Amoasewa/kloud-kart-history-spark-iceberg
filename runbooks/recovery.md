@@ -20,11 +20,24 @@ docker compose exec spark spark-sql --conf spark.sql.session.timeZone=UTC
   status, each stage's timing and counts, and the error if a stage failed.
   `<run_id>.log` has the full text.
 * **Rerunning is safe.** `run_pipeline.py --month` replaces exactly one month,
-  `--all` replaces everything, and the corrections step skips lines that
-  already carry Finance's discount.
+  `--all` replaces everything (three months per commit), and the corrections
+  step skips lines that already carry Finance's discount.
+* **A month that fails its own checks puts itself back.** If a month's rows
+  don't balance, or more than 1% of them fail the value checks, the job rolls
+  that table back to its previous snapshot and stops with the reason.
 * **Never touch `/home/jovyan/data`.** The raw exports are evidence.
 
 ## 1. Did the last run finish?
+
+The fastest first answer is the trust report. It reads the run logs and the
+audit tables, changes nothing, and is safe to run at any time:
+
+```bash
+docker compose exec spark spark-submit /home/jovyan/work/jobs/trust_report.py
+```
+
+`reports/trust_report.md` says GREEN, AMBER or RED and why; RED also makes
+the command exit with code 2. For the detail:
 
 1. Find the newest run log:
 
@@ -65,7 +78,7 @@ docker compose exec spark spark-sql --conf spark.sql.session.timeZone=UTC
 | The log's last stage was... | State of the tables | What to do |
 |---|---|---|
 | `check_raw_contracts` failed | Nothing written | A raw file's columns changed. Read the message: it names each file and column. **Do not** edit the file. Go to section 5. |
-| `events_YYYY-MM` or `order_lines_YYYY-MM` | Months before it rebuilt; that month and later still hold the previous build | Rerun from that month (section 3), or rerun `--all`. |
+| `events_<period>` or `order_lines_<period>` (a month, e.g. `events_2026-02`, or a full rebuild's quarter, e.g. `events_2026-01..2026-03`) | Periods before it rebuilt; that period and later still hold the previous build. If the stage failed a balance or quarantine check, it has already rolled itself back | Rerun the months of that period and after (section 3), or rerun `--all`. |
 | `reconcile_totals` | All months written, but rows do not add up | Stop. Do not hand numbers to Nana. The message names the gap. Usually an event arrived later than `LATE_ARRIVAL_DAYS` in `jobs/settings.py`: raise it and rerun `--all`. |
 | `apply_finance_corrections` | Months rebuilt, corrections not yet re-applied | Rerun the same command; corrections run again and skip what is done. |
 | `hourly_activity` / `promo_performance` | Curated tables fine, marts stale | Rerun the same command. |
