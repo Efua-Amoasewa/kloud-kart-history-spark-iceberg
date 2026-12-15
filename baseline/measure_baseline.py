@@ -11,8 +11,13 @@ Runs inside the bundle's `pandas` service (2 CPUs, 2 GB, no swap):
     docker compose --profile baseline run --rm --entrypoint python pandas \
         /home/jovyan/work/baseline/measure_baseline.py --dataset history --script streaming
 
-Peak memory is read from the container's own cgroup (memory.peak), which is
-the figure the kernel compares with the 2 GB limit. Exit code 137 means the
+Two memory figures are recorded:
+  * peak_memory_mib: the container cgroup's memory.peak. It includes the
+    kernel's file cache, which is reclaimed under pressure, so a script that
+    reads a lot of data shows close to 2 GB here without being in danger.
+  * process_peak_rss_mib: the script's own peak resident memory
+    (getrusage of the child), the memory it actually needs. Being killed
+    (exit 137) is the decisive signal either way. Exit code 137 means the
 kernel killed the script for running out of memory. One JSON file per run is
 written to evidence/baseline/.
 """
@@ -22,6 +27,7 @@ import datetime as dt
 import json
 import os
 import platform
+import resource
 import subprocess
 import sys
 import time
@@ -70,6 +76,8 @@ def parse_args(argv=None):
     parser.add_argument("--dataset", required=True,
                         help="folder under /home/jovyan/data, e.g. dev, history, scale_0.20")
     parser.add_argument("--script", choices=sorted(SCRIPTS), default="analyst")
+    parser.add_argument("--chunk-days", type=int,
+                        help="streaming script only: days of events per chunk")
     return parser.parse_args(argv)
 
 
@@ -80,6 +88,8 @@ def main():
     EVIDENCE_DIR.mkdir(parents=True, exist_ok=True)
     out_csv = str(EVIDENCE_DIR / f"{stamp}_{args.script}_{args.dataset}_report.csv")
     command = [sys.executable, SCRIPTS[args.script], "--data", str(data), "--out", out_csv]
+    if args.chunk_days is not None:
+        command += ["--chunk-days", str(args.chunk_days)]
     started = time.perf_counter()
     # The streaming script imports the pipeline's own settings and file lists.
     child_env = {**os.environ, "PYTHONPATH": JOBS_DIR}
@@ -89,11 +99,15 @@ def main():
         "measured_at": stamp,
         "script": args.script,
         "dataset": args.dataset,
+        "chunk_days": args.chunk_days,
         "dataset_size": dataset_size(data),
         "exit_code": completed.returncode,
         "killed_out_of_memory": completed.returncode in OOM_KILLED_EXIT_CODES,
         "wall_seconds": round(seconds, 1),
         "peak_memory_mib": as_mib(read_first(CGROUP_PEAK_FILES)),
+        # ru_maxrss is in kilobytes on Linux
+        "process_peak_rss_mib": round(
+            resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss / 1024, 1),
         "memory_limit_mib": as_mib(read_first(CGROUP_LIMIT_FILES)),
         "cpus_visible": os.cpu_count(),
         "python": platform.python_version(),
@@ -107,7 +121,7 @@ def main():
     out_json.write_text(json.dumps(result, indent=2), encoding="utf-8")
     print(json.dumps({key: result[key] for key in
                       ("script", "dataset", "exit_code", "killed_out_of_memory",
-                       "wall_seconds", "peak_memory_mib")}))
+                       "wall_seconds", "peak_memory_mib", "process_peak_rss_mib")}))
     return 0
 
 
