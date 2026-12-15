@@ -78,16 +78,20 @@ def last_scan_metrics(spark):
     REST API: bytes and files the query actually read.
     """
     app_id = spark.sparkContext.applicationId
-    url = f"{ui_url(spark)}/api/v1/applications/{app_id}/sql?details=true&length=1&offset=0"
+    # The API lists executions oldest first; ask for enough to include the newest.
+    url = f"{ui_url(spark)}/api/v1/applications/{app_id}/sql?details=true&length=100000"
     executions = json.loads(urllib.request.urlopen(url).read())
     latest = max(executions, key=lambda execution: execution["id"])
-    wanted = {"total file size (bytes)": "bytes_read", "result data files": "files_read",
-              "skipped data files": "files_skipped"}
+    # Metric names as Iceberg 1.11 reports them on its BatchScan node.
+    wanted = {"total data file size (bytes)": "bytes_read",
+              "number of result data files": "files_read",
+              "number of skipped data files": "files_skipped"}
     found = {}
     for node in latest.get("nodes", []):
         for metric in node.get("metrics", []):
             if metric["name"] in wanted:
-                found[wanted[metric["name"]]] = metric["value"]
+                # The UI formats numbers with thousands separators ("50,473,735").
+                found[wanted[metric["name"]]] = int(metric["value"].replace(",", ""))
     return found
 
 
@@ -161,9 +165,20 @@ def raw_small_files(spark, dataset):
     return result
 
 
+def curated_queries(spark, label):
+    """Adwoa's two typical questions against the live curated table, as it is now."""
+    table = settings.EVENTS_TABLE
+    return {"label": label, **table_files(spark, table),
+            "daily_category_query": timed_query(spark, DAILY_CATEGORY_QUERY.format(table=table)),
+            "promo_window_query": timed_query(spark, PROMO_WINDOW_QUERY.format(table=table))}
+
+
 def parse_args(argv=None):
     parser = argparse.ArgumentParser(description="File layout experiments.")
     parser.add_argument("--dataset", default=settings.DEFAULT_DATASET)
+    parser.add_argument("--curated-only", metavar="LABEL",
+                        help="only time the two queries on the live curated table "
+                             "(e.g. before / after the mid-lab change)")
     parser.add_argument("--quiet", action="store_true")
     return parser.parse_args(argv)
 
@@ -175,6 +190,10 @@ def run(args):
     results = {"run_id": run_id, "window": [WINDOW_START, WINDOW_END], "variants": []}
     try:
         spark = run_stage(run_log, "start_spark", build_spark, f"kk-{run_id}", args.dataset)
+        if args.curated_only:
+            results["curated"] = run_stage(run_log, "curated_queries", curated_queries,
+                                           spark, args.curated_only)
+            return finish(run_log, results)
         spark.sql(f"CREATE NAMESPACE IF NOT EXISTS {EXPERIMENT_NS}")
         for name, partition_clause, write_order, compression in VARIANTS:
             outcome = run_stage(run_log, f"variant_{name}", build_variant, spark,
@@ -186,9 +205,13 @@ def run(args):
     except Exception:
         run_log.finish("failed")
         raise
+    return finish(run_log, results)
+
+
+def finish(run_log, results):
     EVIDENCE_DIR.mkdir(parents=True, exist_ok=True)
-    (EVIDENCE_DIR / f"{run_id}.json").write_text(json.dumps(results, indent=2),
-                                                 encoding="utf-8")
+    (EVIDENCE_DIR / f"{results['run_id']}.json").write_text(json.dumps(results, indent=2),
+                                                            encoding="utf-8")
     run_log.finish("succeeded")
     return results
 
