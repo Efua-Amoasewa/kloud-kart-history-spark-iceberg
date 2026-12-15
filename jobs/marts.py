@@ -23,7 +23,13 @@ DAYS_PER_WEEK = 7
 
 
 def hourly_events(events):
-    """Views, cart adds and purchases per hour and category, plus ALL."""
+    """
+    Views, cart adds and purchases per hour and category, plus ALL.
+
+    Every counted event has exactly one category (views, cart adds and
+    purchases always name a product), so the ALL row is the sum of the
+    category rows: the events are scanned once, not twice.
+    """
     counted = events.filter(F.col("event_type").isin("view", "cart_add", "purchase"))
     metrics = [
         F.count(F.when(F.col("event_type") == "view", 1)).alias("views"),
@@ -31,8 +37,10 @@ def hourly_events(events):
         F.count(F.when(F.col("event_type") == "purchase", 1)).alias("purchases"),
     ]
     hour = F.date_trunc("hour", "event_ts").alias("hour_ts")
-    by_category = counted.groupBy(hour, "category").agg(*metrics)
-    all_categories = (counted.groupBy(hour).agg(*metrics)
+    by_category = counted.groupBy(hour, "category").agg(*metrics).cache()
+    all_categories = (by_category.groupBy("hour_ts")
+                      .agg(*[F.sum(name).alias(name)
+                             for name in ("views", "cart_adds", "purchases")])
                       .withColumn("category", F.lit(ALL_CATEGORIES)))
     return by_category.unionByName(all_categories)
 
