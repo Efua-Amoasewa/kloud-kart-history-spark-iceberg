@@ -10,8 +10,6 @@ schemas.py. Any difference stops the run with the file name and the exact
 difference, which is what the "changed column" incident drill tests.
 """
 
-from pathlib import Path
-
 import pyarrow as pa
 import pyarrow.parquet as pq
 from pyspark.sql.types import (
@@ -104,8 +102,3 @@ def check_csv_header(file_path, spark_schema, source_name):
         raise SchemaContractError(
             f"{source_name} header {header} does not match the expected {expected} "
             f"in {file_path}. Nothing was written.")
-
-
-def parquet_files_under(folder):
-    """Every Parquet file below a folder, sorted so runs are repeatable."""
-    return sorted(str(path) for path in Path(folder).rglob("*.parquet"))
