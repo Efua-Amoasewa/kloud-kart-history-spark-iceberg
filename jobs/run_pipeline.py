@@ -80,7 +80,7 @@ def build_periods(run_log, spark, root, periods, products, run_id):
     """Events then order lines, period by period (one atomic commit each)."""
     for period in periods:
         run_stage(run_log, f"events_{period}", stages.build_period_events,
-                  spark, root, period, products, run_id)
+                  spark, root, period, products, run_id, settings.SPREAD_LEGACY_ROW_GROUPS)
         run_stage(run_log, f"order_lines_{period}", stages.build_period_order_lines,
                   spark, root, period, products, run_id)
 

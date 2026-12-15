@@ -185,16 +185,24 @@ def load_reference(spark, root, run_id):
     return products, counts
 
 
-def build_period_events(spark, root, month, products, run_id):
+def build_period_events(spark, root, month, products, run_id, spread_legacy_row_groups):
     """
     One month (or a Period of months) of curated events, replaced in one
     atomic commit. `month` is a raw_sources.Month or raw_sources.Period.
+
+    spread_legacy_row_groups: the legacy exporter wrote row groups of about a
+    million rows, which Spark cannot split, so one task got a million rows and
+    another a few thousand. True deals the legacy rows out evenly across
+    settings.SHUFFLE_PARTITIONS tasks before the heavy work (one extra
+    round-robin shuffle). Measured both ways in runtime_report.md.
     """
     legacy_files = raw_sources.legacy_event_files(root, month)
     platform_files = raw_sources.platform_event_files(root, month)
     period = (month.first_day, month.next_first_day)
     legacy = (transform_events.read_legacy(spark, legacy_files, *period)
               if legacy_files else None)
+    if legacy is not None and spread_legacy_row_groups:
+        legacy = legacy.repartition(settings.SHUFFLE_PARTITIONS)
     platform = (transform_events.read_platform(spark, platform_files, *period)
                 if platform_files else None)
     unified = transform_events.unify(legacy, platform)
