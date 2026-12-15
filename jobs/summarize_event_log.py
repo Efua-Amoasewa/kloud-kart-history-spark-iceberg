@@ -2,7 +2,8 @@
 summarize_event_log.py -- per-stage evidence from a finished Spark application.
 
     docker compose exec spark python /home/jovyan/work/jobs/summarize_event_log.py \
-        --app-name kk-20261214T143927Z-all --out evidence/spark_ui/untuned_rebuild_hash_distribution.json
+        --app-name kk-20261214T143927Z-all \
+        --out evidence/spark_ui/untuned_rebuild_hash_distribution.json
 
 Every job writes a Spark event log (spark-defaults.conf turns them on), the
 same file the history server (http://localhost:18080) draws its pages from.
@@ -17,6 +18,7 @@ import argparse
 import io
 import json
 import statistics
+import sys
 from pathlib import Path
 
 import zstandard
@@ -24,6 +26,8 @@ import zstandard
 EVENT_LOG_DIR = Path("/home/jovyan/lake/spark-events")
 WORK_ROOT = Path("/home/jovyan/work")
 MIB = 2**20
+STAGE_NAME_CHARS = 60           # stage names are cut to this length
+SLOWEST_STAGES_PRINTED = 5      # the console shows this many; the JSON has all
 
 
 def events_in(log_dir):
@@ -43,7 +47,11 @@ def events_in(log_dir):
             try:
                 for line in text:
                     yield json.loads(line)
-            except (zstandard.ZstdError, json.JSONDecodeError):
+            except (zstandard.ZstdError, json.JSONDecodeError) as error:
+                # Expected for a job that was killed mid-write; said out loud
+                # so a cut-short log is never mistaken for a complete one.
+                print(f"warning: {path.name} ends early ({type(error).__name__}); "
+                      f"events after that point are missing", file=sys.stderr)
                 return
 
 
@@ -84,7 +92,7 @@ def summarize(path):
         elif kind == "SparkListenerStageCompleted":
             info = event["Stage Info"]
             stages[info["Stage ID"]] = {
-                "name": info["Stage Name"][:60],
+                "name": info["Stage Name"][:STAGE_NAME_CHARS],
                 "wall_ms": (info.get("Completion Time", 0) or 0)
                 - (info.get("Submission Time", 0) or 0)}
     report = []
@@ -93,16 +101,24 @@ def summarize(path):
         if not stage_tasks:
             continue
         times = sorted(task["ms"] for task in stage_tasks)
+        median_ms = statistics.median(times)
+        slowest_ms = times[-1]
         report.append({
             "stage_id": stage_id, **stages[stage_id], "tasks": len(times),
-            "median_task_ms": round(statistics.median(times)),
-            "slowest_task_ms": times[-1],
-            "slowest_over_median": round(times[-1] / max(statistics.median(times), 1), 1),
-            "input_mib": round(sum(t["input"] for t in stage_tasks) / MIB, 1),
-            "shuffle_write_mib": round(sum(t["shuffle_write"] for t in stage_tasks) / MIB, 1),
-            "shuffle_read_mib": round(sum(t["shuffle_read"] for t in stage_tasks) / MIB, 1),
-            "spill_mib": round(sum(t["spill"] for t in stage_tasks) / MIB, 1)})
+            "median_task_ms": round(median_ms),
+            "slowest_task_ms": slowest_ms,
+            # max(..., 1) keeps the ratio defined when every task took 0 ms
+            "slowest_over_median": round(slowest_ms / max(median_ms, 1), 1),
+            "input_mib": total_mib(stage_tasks, "input"),
+            "shuffle_write_mib": total_mib(stage_tasks, "shuffle_write"),
+            "shuffle_read_mib": total_mib(stage_tasks, "shuffle_read"),
+            "spill_mib": total_mib(stage_tasks, "spill")})
     return report
+
+
+def total_mib(stage_tasks, field):
+    """Sum of one byte counter over a stage's tasks, in MiB."""
+    return round(sum(task[field] for task in stage_tasks) / MIB, 1)
 
 
 def main():
@@ -115,8 +131,8 @@ def main():
     out = WORK_ROOT / args.out
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(report, indent=2), encoding="utf-8")
-    slowest = sorted(report["stages"], key=lambda stage: -stage["wall_ms"])[:5]
-    for stage in slowest:
+    slowest = sorted(report["stages"], key=lambda stage: -stage["wall_ms"])
+    for stage in slowest[:SLOWEST_STAGES_PRINTED]:
         print(json.dumps(stage))
 
 

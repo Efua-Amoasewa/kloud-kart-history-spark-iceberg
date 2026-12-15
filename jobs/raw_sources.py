@@ -219,7 +219,7 @@ def unexpected_folders(root):
     """Folders in the export that no reader recognises (reported, never read)."""
     known = (LEGACY_FOLDER, PLATFORM_FOLDER)
     strange = [str(path) for path in (root / settings.CLICKSTREAM_DIR).iterdir()
-               if path.is_dir() and not any(p.match(path.name) for p in known)]
+               if path.is_dir() and not any(pattern.match(path.name) for pattern in known)]
     strange += [str(path) for path in (root / settings.ORDERS_DIR).iterdir()
                 if path.is_dir() and not EXPORT_FOLDER.match(path.name)]
     return sorted(strange)

@@ -25,6 +25,9 @@ import pyspark
 import settings
 
 
+CGROUP_CPU_MAX = "/sys/fs/cgroup/cpu.max"
+
+
 class StageError(RuntimeError):
     """A stage failed; the message starts with the stage's name."""
 
@@ -50,17 +53,36 @@ def cpu_model():
     return platform.processor() or platform.machine()
 
 
+def container_cpu_quota():
+    """CPUs the container may use (cgroup v2 cpu.max), e.g. 4.0; None if not limited."""
+    try:
+        quota, period = Path(CGROUP_CPU_MAX).read_text(encoding="utf-8").split()
+    except (OSError, ValueError):
+        return None
+    if quota == "max":
+        return None
+    return round(int(quota) / int(period), 2)
+
+
 def environment():
-    """Machine and software facts recorded with every run's timings."""
+    """
+    Machine and software facts recorded with every run's timings.
+
+    cpus_visible is what the operating system reports (the host's logical
+    CPUs); container_cpu_quota is the limit the container actually runs
+    under. The settings_* values are settings.py's; a job that overrides
+    Spark settings records its overrides next to this block.
+    """
     return {
         "python": platform.python_version(),
         "pyspark": pyspark.__version__,
         "os": platform.platform(),
         "cpu_model": cpu_model(),
         "cpus_visible": os.cpu_count(),
+        "container_cpu_quota": container_cpu_quota(),
         "spark_master": settings.SPARK_MASTER,
-        "shuffle_partitions": settings.SHUFFLE_PARTITIONS,
-        "adaptive_execution": settings.ADAPTIVE_EXECUTION,
+        "settings_shuffle_partitions": settings.SHUFFLE_PARTITIONS,
+        "settings_adaptive_execution": settings.ADAPTIVE_EXECUTION,
     }
 
 

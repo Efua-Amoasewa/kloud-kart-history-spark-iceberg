@@ -9,9 +9,10 @@ as the full rebuild, and leaves every other month untouched.
 Run it after `run_pipeline.py --month`. It reads both tables at the given
 earlier snapshots (time travel) and as they are now, and compares, month by
 month, a fingerprint of every row: the row count and the sum of a 64-bit hash
-of all the row's values. Equal fingerprints for the reprocessed month mean
-the same rows with the same values; equal fingerprints for every other month
-mean they were not touched. Columns that legitimately differ between runs
+of all the row's values. Equal fingerprints for the reprocessed month mean,
+with overwhelming probability (a 64-bit hash; this is a fingerprint, not a
+row-by-row diff), the same rows with the same values; equal fingerprints for
+every other month mean they were not touched. Columns that legitimately differ between runs
 (the source file path is identical, so none today) would be listed in
 IGNORED_COLUMNS. Results go to evidence/equivalence/<run_id>.json.
 """
@@ -32,13 +33,16 @@ IGNORED_COLUMNS = ()
 
 def fingerprints(frame, time_column):
     """Per month: rows and the sum of a hash of every column (order-independent)."""
-    columns = [c for c in frame.columns if c not in IGNORED_COLUMNS]
-    return {row["month"]: (row["rows"], row["fingerprint"]) for row in
-            frame.groupBy(F.date_format(time_column, "yyyy-MM").alias("month"))
-            .agg(F.count(F.lit(1)).alias("rows"),
-                 F.sum(F.xxhash64(*columns).cast("decimal(38,0)")).cast("string")
-                  .alias("fingerprint"))
-            .collect()}
+    columns = [column for column in frame.columns if column not in IGNORED_COLUMNS]
+    # Hash sums can exceed a 64-bit integer, so they are added up as decimals.
+    row_hash = F.xxhash64(*columns).cast("decimal(38,0)")
+    per_month = (frame.groupBy(F.date_format(time_column, "yyyy-MM").alias("month"))
+                 .agg(F.count(F.lit(1)).alias("rows"),
+                      F.sum(row_hash).cast("string").alias("fingerprint")))
+    result = {}
+    for row in per_month.collect():
+        result[row["month"]] = (row["rows"], row["fingerprint"])
+    return result
 
 
 def compare(spark, table, time_column, before_snapshot, month):
@@ -47,13 +51,20 @@ def compare(spark, table, time_column, before_snapshot, month):
                           time_column)
     after = fingerprints(spark.table(table), time_column)
     months = sorted(set(before) | set(after))
-    differing = [m for m in months if before.get(m) != after.get(m)]
+    differing = [period for period in months if before.get(period) != after.get(period)]
     return {"table": table, "before_snapshot": before_snapshot,
             "reprocessed_month": month,
             "reprocessed_month_identical": before.get(month) == after.get(month),
             "rows_in_reprocessed_month": after.get(month, (0, None))[0],
             "other_months_checked": len(months) - 1,
             "months_that_differ": differing}
+
+
+def write_result(result):
+    EVIDENCE_DIR.mkdir(parents=True, exist_ok=True)
+    (EVIDENCE_DIR / f"{result['run_id']}.json").write_text(json.dumps(result, indent=2),
+                                                           encoding="utf-8")
+    return {}
 
 
 def parse_args(argv=None):
@@ -77,12 +88,11 @@ def run(args):
                            "event_ts", args.before, args.month)
         lines = run_stage(run_log, "compare_order_lines", compare, spark,
                           settings.ORDER_LINES_TABLE, "order_ts", args.before_lines, args.month)
+        result = {"run_id": run_id, "events": events, "order_lines": lines}
+        run_stage(run_log, "write_result", write_result, result)
     except Exception:
         run_log.finish("failed")
         raise
-    result = {"run_id": run_id, "events": events, "order_lines": lines}
-    EVIDENCE_DIR.mkdir(parents=True, exist_ok=True)
-    (EVIDENCE_DIR / f"{run_id}.json").write_text(json.dumps(result, indent=2), encoding="utf-8")
     passed = all(part["reprocessed_month_identical"] and not part["months_that_differ"]
                  for part in (events, lines))
     run_log.finish("succeeded" if passed else "failed")

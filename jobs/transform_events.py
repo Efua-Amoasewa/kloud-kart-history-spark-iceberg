@@ -106,7 +106,7 @@ def unify_platform(platform):
 
 
 def unify(legacy, platform):
-    """Both systems in one shape, with the curated event type and the category."""
+    """Both systems in one shape, with the curated event type (add_category adds the category)."""
     frames = []
     if legacy is not None:
         frames.append(unify_legacy(legacy))

@@ -56,7 +56,7 @@ def add_correction_reason(spark):
     added = []
     if "correction_reason" not in present:
         spark.sql(f"""ALTER TABLE {settings.ORDER_LINES_TABLE} ADD COLUMNS (
-            correction_reason STRING COMMENT 'Why Finance corrected this line (null = not corrected)',
+            correction_reason STRING COMMENT 'Why Finance corrected it (null: not corrected)',
             corrected_on DATE COMMENT 'Date Finance raised the correction')""")
         added = ["correction_reason", "corrected_on"]
     return {"columns_added": len(added)}
@@ -77,9 +77,10 @@ def keep_writes_unordered(spark):
     No table-level sort order (see the module docstring for why it was
     removed). Re-stating it is a metadata no-op when already unordered.
     """
-    for table in (settings.EVENTS_TABLE, settings.ORDER_LINES_TABLE):
+    curated_tables = (settings.EVENTS_TABLE, settings.ORDER_LINES_TABLE)
+    for table in curated_tables:
         spark.sql(f"ALTER TABLE {table} WRITE UNORDERED")
-    return {"tables_unordered": 2}
+    return {"tables_unordered": len(curated_tables)}
 
 
 CHANGES = [add_correction_reason, partition_events_by_category, keep_writes_unordered]

@@ -26,7 +26,7 @@ import raw_sources
 import reference
 import settings
 import stages
-from runlog import RunLog, new_run_id, run_stage
+from runlog import RunLog, environment, new_run_id, run_stage
 from spark_session import build_spark
 
 EVIDENCE_DIR = Path(settings.WORK_ROOT) / "evidence" / "tuning"
@@ -43,6 +43,14 @@ SPARK_DEFAULTS = {"spark.sql.shuffle.partitions": "200",
 
 # (step name, Spark settings, Iceberg write distribution for curated.events).
 # Each step changes one thing from the step before it.
+# The steps record the literal values each was measured with (they are
+# evidence, so they don't follow later changes to settings.py). The last two
+# steps time the final settings with and without adaptive execution.
+FINAL_SETTINGS = {"spark.sql.shuffle.partitions": str(settings.SHUFFLE_PARTITIONS),
+                  "spark.sql.files.maxPartitionBytes": settings.MAX_PARTITION_BYTES,
+                  "spark.sql.files.openCostInBytes": settings.OPEN_COST_IN_BYTES,
+                  "spark.sql.adaptive.enabled": "true"}
+
 STEPS = [
     ("spark_defaults", {"spark.sql.shuffle.partitions": "200",
                         "spark.sql.adaptive.enabled": "true"}, "hash"),
@@ -79,6 +87,11 @@ STEPS += [
                                "spark.sql.files.maxPartitionBytes": "16m",
                                "spark.sql.files.openCostInBytes": "256k"}, "none"),
 ]
+STEPS += [
+    ("final_settings", FINAL_SETTINGS, settings.WRITE_DISTRIBUTION_MODE),
+    ("final_without_adaptive", {**FINAL_SETTINGS, "spark.sql.adaptive.enabled": "false"},
+     settings.WRITE_DISTRIBUTION_MODE),
+]
 SPREAD_STEPS = {"legacy_spread"}
 
 
@@ -110,7 +123,8 @@ def stage_report(spark, stage_id):
     summary = rest(spark, f"/stages/{stage_id}/{attempt}/taskSummary?quantiles=0.5,1.0")
     run_times = summary.get("executorRunTime", [0, 0])
     return {"stage_id": stage_id, "name": stage["name"][:NAME_CHARS], "tasks": stage["numTasks"],
-            "duration_ms": duration_ms, "description": (stage.get("description") or "")[:DESCRIPTION_CHARS],
+            "duration_ms": duration_ms,
+            "description": (stage.get("description") or "")[:DESCRIPTION_CHARS],
             "median_task_ms": round(run_times[0]), "slowest_task_ms": round(run_times[1]),
             "shuffle_write_mib": round(stage["shuffleWriteBytes"] / MIB, 1),
             "spill_mib": round(stage["diskBytesSpilled"] / MIB, 1),
@@ -118,9 +132,11 @@ def stage_report(spark, stage_id):
 
 
 def run_step(spark, root, month, products, run_id, name, distribution):
-    # Only the legacy_spread step deals legacy rows out; every other step
-    # measures the pipeline without it.
-    """Rebuild the month's events under the current settings and measure it."""
+    """
+    Rebuild the month's events under the current settings and measure it.
+    Only the legacy_spread step deals legacy rows out; every other step
+    measures the pipeline without it.
+    """
     spark.sql(f"ALTER TABLE {settings.EVENTS_TABLE} SET TBLPROPERTIES "
               f"('write.distribution-mode' = '{distribution}')")
     before = stage_ids(spark)
@@ -132,6 +148,24 @@ def run_step(spark, root, month, products, run_id, name, distribution):
     reports = [stage_report(spark, stage_id) for stage_id in new_stages]
     return {"step": name, "distribution": distribution, "seconds": round(seconds, 1),
             "rows_written": counts["written"], "stages": reports}
+
+
+def restore_table_settings(spark):
+    """Put curated.events back on the pipeline's own write distribution."""
+    spark.sql(f"ALTER TABLE {settings.EVENTS_TABLE} SET TBLPROPERTIES "
+              f"('write.distribution-mode' = '{settings.WRITE_DISTRIBUTION_MODE}')")
+    return {"write.distribution-mode": settings.WRITE_DISTRIBUTION_MODE}
+
+
+def load_products(spark, root):
+    return reference.check_products(reference.read_products(spark, root)).cache()
+
+
+def write_results(results):
+    EVIDENCE_DIR.mkdir(parents=True, exist_ok=True)
+    (EVIDENCE_DIR / f"{results['run_id']}.json").write_text(json.dumps(results, indent=2),
+                                                            encoding="utf-8")
+    return {"steps": len(results["steps"])}
 
 
 def parse_args(argv=None):
@@ -149,11 +183,13 @@ def run(args):
     run_log = RunLog(run_id, {"job": "measure_tuning", "dataset": args.dataset,
                               "month": args.month}, quiet=args.quiet)
     month = raw_sources.Month.parse(args.month)
-    results = {"run_id": run_id, "month": args.month, "steps": []}
+    results = {"run_id": run_id, "month": args.month, "environment": environment(),
+               "steps": []}
+    spark = None
     try:
         root = run_stage(run_log, "locate_dataset", raw_sources.dataset_root, args.dataset)
         spark = run_stage(run_log, "start_spark", build_spark, f"kk-{run_id}", args.dataset)
-        products = reference.check_products(reference.read_products(spark, root)).cache()
+        products = run_stage(run_log, "load_products", load_products, spark, root)
         # Steps run in the order given on the command line (repeats allowed, so
         # a warm repeat of the first step can be timed); default: STEPS order.
         by_name = {step[0]: step for step in STEPS}
@@ -165,12 +201,15 @@ def run(args):
                                 products, run_id, name, distribution)
             outcome["spark_settings"] = conf
             results["steps"].append(outcome)
+        run_stage(run_log, "write_results", write_results, results)
     except Exception:
         run_log.finish("failed")
         raise
-    EVIDENCE_DIR.mkdir(parents=True, exist_ok=True)
-    (EVIDENCE_DIR / f"{run_id}.json").write_text(json.dumps(results, indent=2),
-                                                 encoding="utf-8")
+    finally:
+        # A step leaves the table on that step's distribution; always restore
+        # the pipeline's own, even if a step failed.
+        if spark is not None:
+            run_stage(run_log, "restore_table_settings", restore_table_settings, spark)
     run_log.finish("succeeded")
     return results
 

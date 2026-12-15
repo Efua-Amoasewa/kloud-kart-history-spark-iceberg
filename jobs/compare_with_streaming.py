@@ -18,6 +18,7 @@ import argparse
 from pathlib import Path
 
 from pyspark.sql import functions as F
+from pyspark.sql.types import StringType, StructField, StructType
 
 import settings
 from runlog import RunLog, new_run_id, run_stage
@@ -31,18 +32,22 @@ MONEY_TOLERANCE_GHS = 1.0
 
 
 def read_streaming(spark, path):
-    """The streaming script's CSV, every column read as text, then typed."""
-    raw = spark.read.option("header", True).csv(path)
-    typed = raw.select("promo_code", *[F.col(m).cast("double").alias(f"{m}_streaming")
-                                      for m in COUNT_METRICS],
-                       F.col("net_revenue_ghs").cast("double").alias("net_streaming"))
-    return typed
+    """The streaming script's CSV, read with an explicit schema (all text), then typed."""
+    with open(path, encoding="utf-8") as handle:
+        header = handle.readline().strip().split(",")
+    text_schema = StructType([StructField(name, StringType()) for name in header])
+    raw = spark.read.schema(text_schema).option("header", True).csv(path)
+    counts = [F.col(metric).cast("double").alias(f"{metric}_streaming")
+              for metric in COUNT_METRICS]
+    return raw.select("promo_code", *counts,
+                      F.col("net_revenue_ghs").cast("double").alias("net_streaming"))
 
 
 def compare(spark, streaming_path):
+    spark_counts = [F.col(metric).cast("double").alias(f"{metric}_spark")
+                    for metric in COUNT_METRICS]
     spark_side = spark.table(settings.PROMO_PERFORMANCE_TABLE).select(
-        "promo_code", *[F.col(m).cast("double").alias(f"{m}_spark") for m in COUNT_METRICS],
-        F.col("net_revenue_ghs").cast("double").alias("net_spark"))
+        "promo_code", *spark_counts, F.col("net_revenue_ghs").cast("double").alias("net_spark"))
     joined = spark_side.join(read_streaming(spark, streaming_path), "promo_code", "full")
     differs = None
     for metric in COUNT_METRICS:

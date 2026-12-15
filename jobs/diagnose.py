@@ -26,9 +26,9 @@ from runlog import RunLog, new_run_id, run_stage
 from spark_session import build_spark
 
 EVIDENCE_ROOT = Path(settings.WORK_ROOT) / "evidence" / "diagnosis"
-SECONDS_PER_HOUR = 3600
-LATE_THRESHOLD_HOURS = 12        # anything later than this is a "slow" arrival
-BULK_QUANTITY = 20               # line quantities at or above this are bulk buys
+# Heuristic cut-off, not a verified customer type: a line of 20+ units is
+# called a bulk buy. The check's output says so in its `basis` column.
+BULK_QUANTITY = 20
 TOP_PRODUCTS = 10                # how many of the busiest products the skew check lists
 SHA2_BITS = 256                  # content hash length for comparing duplicate copies
 
@@ -179,7 +179,7 @@ def price_units(raw):
     """Shown price against list price, per system: are both in cedis?"""
     products = raw["products"].select("product_id", "list_price_ghs")
     views = raw["events"].filter(F.col("event_type") == "view").join(products, "product_id")
-    ratio = F.col("price_ghs") / F.col("list_price_ghs")
+    ratio = F.when(F.col("list_price_ghs") > 0, F.col("price_ghs") / F.col("list_price_ghs"))
     return (views.groupBy("source_system")
             .agg(F.percentile_approx(ratio, 0.5).alias("median_shown_over_list"),
                  F.min(ratio).alias("min_ratio"), F.max(ratio).alias("max_ratio")))
@@ -213,7 +213,10 @@ def bulk_buyers(raw):
             .groupBy("customer_id")
             .agg(F.count("*").alias("bulk_lines"), F.sum(line_value).alias("bulk_value_ghs")))
     total = orders.agg(F.sum(line_value).alias("all_value_ghs"))
-    return bulk.crossJoin(total).orderBy(F.desc("bulk_lines"))
+    basis = F.lit(f"heuristic: lines of {BULK_QUANTITY}+ units; a cut-off, "
+                  "not a known customer type")
+    return (bulk.crossJoin(total).withColumn("basis", basis)
+            .orderBy(F.desc("bulk_lines"), "customer_id"))
 
 
 def zero_price_lines(raw):
@@ -227,10 +230,12 @@ def product_skew(raw):
     per_product = raw["events"].filter(F.col("product_id").isNotNull()).groupBy(
         "product_id").count()
     ranked = per_product.withColumn(
-        "rank", F.row_number().over(Window.orderBy(F.desc("count"))))
+        "rank", F.row_number().over(Window.orderBy(F.desc("count"), "product_id")))
     total = per_product.agg(F.sum("count").alias("all_events"))
     return (ranked.filter(F.col("rank") <= TOP_PRODUCTS).crossJoin(total)
-            .withColumn("share", F.col("count") / F.col("all_events")).orderBy("rank"))
+            .withColumn("share", F.when(F.col("all_events") > 0,
+                                        F.col("count") / F.col("all_events")))
+            .orderBy("rank"))
 
 
 def outside_history(raw):
@@ -273,12 +278,20 @@ def parse_args(argv=None):
     return parser.parse_args(argv)
 
 
+def write_summary(folder, run_id, dataset, summary):
+    """The summary.json next to the check CSVs."""
+    (folder / "summary.json").write_text(json.dumps(
+        {"run_id": run_id, "dataset": dataset, "cohort": settings.COHORT,
+         "checks": summary}, indent=2), encoding="utf-8")
+    return {"checks": len(summary)}
+
+
 def run(args):
     run_id = new_run_id(f"diagnose-{args.dataset}")
     run_log = RunLog(run_id, {"job": "diagnose", "dataset": args.dataset}, quiet=args.quiet)
     folder = EVIDENCE_ROOT / args.dataset
-    folder.mkdir(parents=True, exist_ok=True)
     try:
+        folder.mkdir(parents=True, exist_ok=True)
         root = run_stage(run_log, "locate_dataset", raw_sources.dataset_root, args.dataset)
         spark = run_stage(run_log, "start_spark", build_spark, f"kk-{run_id}", args.dataset)
         raw = run_stage(run_log, "read_raw", read_raw, spark, root)
@@ -286,12 +299,10 @@ def run(args):
         for check in CHECKS:
             counts = run_stage(run_log, check.__name__, run_check, check, raw, folder)
             summary[check.__name__] = counts["rows"]
+        run_stage(run_log, "write_summary", write_summary, folder, run_id, args.dataset, summary)
     except Exception:
         run_log.finish("failed")
         raise
-    (folder / "summary.json").write_text(json.dumps(
-        {"run_id": run_id, "dataset": args.dataset, "cohort": settings.COHORT,
-         "checks": summary}, indent=2), encoding="utf-8")
     run_log.finish("succeeded")
     return run_log.record
 
