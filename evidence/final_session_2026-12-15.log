@@ -1,0 +1,20 @@
+15:27:19 before rebuild: events=414912417169221021 order_lines=2463686191050112829
+15:48:02 full rebuild exit 0
+15:50:57 rebuild equivalence exit 0
+15:51:25 after rebuild: events=7448786897700631517 order_lines=6156274661620317260
+15:53:34 month 2025-12 exit 0
+15:55:37 month 2026-02 exit 0
+15:57:58 month 2026-03 exit 0
+16:01:40 month equivalence exit 0
+16:06:37 tuning exit 0
+16:07:50 effects exit 0
+16:07:55 event log for kk-20261215T152726Z-all exit 0
+16:15:08 maintenance exit 0
+16:17:35 streaming exit 0
+16:18:00 compare exit 0
+16:18:35 trust exit 0
+16:18:35 SESSION DONE
+before: 3730659498445930267 895597203387459750
+aqe-off rebuild exit 0
+20261215T162041Z-all succeeded {'spark.sql.adaptive.enabled': 'false'} 1393.0
+aqe-off equivalence exit 0
