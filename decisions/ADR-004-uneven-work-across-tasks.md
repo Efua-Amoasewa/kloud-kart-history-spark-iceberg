@@ -64,7 +64,8 @@ counts aggregate partially on each task before shuffling.
 - **Why it is attractive:** It removes the 6.8x straggler.
 - **Why rejected:** It shuffles every legacy row, about 3.5 million per
   month, to fix the decode of two or three large row groups. Legacy quarters
-  already run in 66-99 s against 126-137 s for platform quarters, so they
+  already run in 66-99 s against 126-137 s for platform quarters (rebuild
+  `20261214T161345Z`; 95-122 s against 119-148 s in the final rebuild), so they
   are not what decides the 20-minute target. The option stays, off and
   documented, in case the legacy share of the data grows.
 
