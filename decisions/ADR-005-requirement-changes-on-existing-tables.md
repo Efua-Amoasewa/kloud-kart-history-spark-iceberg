@@ -48,10 +48,12 @@ is already in place.
 - **How it would work:** `rewrite_data_files` on every month after
   changing the spec.
 - **Why it is attractive:** Adwoa's category filter would prune old months too.
-- **Why rejected:** Her questions are about the last 90 days. Rewriting
-  624 files of older history buys nothing for those queries and rewrites
-  two years of data. Old months can be moved to the new spec later by
-  maintenance if questions about them become common.
+- **Why rejected (as part of the change):** Her questions are about the
+  last 90 days. Rewriting 624 files of older history to deliver the change
+  buys nothing for those queries and puts two years of data at risk on the
+  day of the change. Old months move to the new spec when routine
+  maintenance compacts them anyway, which is what happened at the next
+  scheduled compaction.
 
 ### Alternative C: A separate daily-by-category summary table instead
 
@@ -87,9 +89,12 @@ is already in place.
     row, to before it. In the order lines only March 2026 differs: its
     1,884 corrected lines now carry Finance's reason.
 - **What this costs:**
-  * The table now has two partition specs (624 files on the month spec,
-    125 on month plus category). Anyone reading the file layout has to know
-    that.
+  * Until maintenance runs, the table has two partition specs (624 files on
+    the month spec, 125 on month plus category). The next scheduled
+    compaction rewrote the older files into the new spec as part of its
+    normal work (all 130 files are spec 1 afterwards,
+    `evidence/run_logs/*-maintenance.json`). The requirement change itself
+    never rewrote them.
   * A query across all categories over a short time touches more, smaller
     files: the two-hour promotion query went from 0.60 s, 50 MB and 6 files
     to 0.92 s, 90 MB and 35 files.
