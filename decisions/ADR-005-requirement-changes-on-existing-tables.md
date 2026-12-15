@@ -10,7 +10,8 @@ Once the first build worked, two requests arrived:
 
 * **Finance:** every corrected order line must say why it was corrected.
 * **Adwoa:** most of her questions now look at the last 90 days, by day and
-  by category.
+  by category. The history ends on 30 September 2026, so these are the
+  history's last three months, July to September 2026.
 
 The brief says both changes must land on the tables that already exist,
 without rebuilding two years of history. Nana has been burned before by work
@@ -18,19 +19,11 @@ redone from scratch.
 
 ## Decision
 
-Both changes are made with Iceberg's metadata operations in
-`jobs/evolve_tables.py`:
-
-* **Finance:** two nullable columns, `correction_reason` and `corrected_on`,
-  are added to `curated.order_lines`. The next corrections run fills them on
-  the 1,884 corrected lines only.
-* **Adwoa:** `category` is added to the partition spec of `curated.events`.
-  Only months written after the change use the new spec: here, the last
-  three months, which were reprocessed with `run_pipeline.py --month`.
-
-The same script runs at the start of every pipeline run, so a clean clone
-ends up with the same tables by the same route. Each change is skipped if it
-is already in place.
+I add Finance's two reason columns to `curated.order_lines` and `category`
+to the partition spec of `curated.events` as metadata-only changes
+(`jobs/evolve_tables.py`), and reprocess only the months that should take
+the new layout. The same script runs at the start of every pipeline run, so
+a clean clone reaches the same tables by the same route.
 
 ## Alternatives considered
 
@@ -48,7 +41,7 @@ is already in place.
 - **How it would work:** `rewrite_data_files` on every month after
   changing the spec.
 - **Why it is attractive:** Adwoa's category filter would prune old months too.
-- **Why rejected (as part of the change):** Her questions are about the
+- **Why rejected:** As part of the change. Her questions are about the
   last 90 days. Rewriting 624 files of older history to deliver the change
   buys nothing for those queries and puts two years of data at risk on the
   day of the change. Old months move to the new spec when routine
@@ -60,7 +53,7 @@ is already in place.
 - **How it would work:** A new mart, leaving the curated tables alone.
 - **Why it is attractive:** The fastest possible answers for that one shape
   of question.
-- **Why rejected as the main answer:** It doesn't change the tables Adwoa
+- **Why rejected:** As the main answer. It doesn't change the tables Adwoa
   already writes SQL against, and it answers only the questions it was built
   for. `marts.hourly_activity` already gives day-by-category totals for
   counting questions. The partition change helps every query she writes
@@ -79,7 +72,7 @@ is already in place.
 
 ## Consequences
 
-- **What this buys** (measured, `evidence/layout/`, `evidence/equivalence/`):
+- **What this buys:** (measured, `evidence/layout/`, `evidence/equivalence/`)
   * Both changes took **2.5 seconds** and added no snapshot: the current
     snapshot ids were the same before and after, and all 677 data files
     were untouched.
@@ -95,9 +88,11 @@ is already in place.
     normal work (all 130 files are spec 1 afterwards,
     `evidence/run_logs/*-maintenance.json`). The requirement change itself
     never rewrote them.
-  * A query across all categories over a short time touches more, smaller
-    files: the two-hour promotion query went from 0.60 s, 50 MB and 6 files
-    to 0.92 s, 90 MB and 35 files.
+  * Until maintenance runs, a query across all categories over a short
+    time touches more, smaller files: the two-hour promotion query went from
+    0.60 s, 50 MB and 6 files to 0.92 s, 90 MB and 35 files. After the next
+    sorted compaction it took 0.52 s, reading 77 MB in 5 files
+    (`evidence/layout/20261215T085146Z-layout.json`).
   * The first run after the change re-applied all 1,884 corrections to fill
     the reasons (29.3 s), which pushed that one month run to 188 s, over the
     3-minute target. Later month runs took 124 s.

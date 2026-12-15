@@ -31,14 +31,10 @@ and bytes. The figures below are measured (`evidence/layout/`,
 
 ## Decision
 
-* **Events:** partitioned by `months(event_ts)` and, since Adwoa's change,
-  `category`.
-* **Order lines:** partitioned by `months(order_ts)`.
-* **Files:** zstd-compressed, 128 MB target size, written unsorted with
-  `write.distribution-mode = none`.
-* **Maintenance** (`jobs/maintain_tables.py`) compacts the small files the
-  pipeline leaves and sorts events by time while doing so. It also expires
-  snapshots older than a week, keeping the tagged ones.
+I partition events by month and category and order lines by month, and
+write zstd files of up to 128 MB unsorted. Maintenance then compacts them,
+sorting events by time, and expires snapshots older than a week (tagged
+ones kept).
 
 ## Alternatives considered
 
@@ -61,7 +57,7 @@ and bytes. The figures below are measured (`evidence/layout/`,
 - **Why it is attractive:** The best reads in the table above (0.91 s,
   68.8 MiB for Adwoa's query), and 12% smaller files, because sorted
   columns compress better.
-- **Why rejected (in the write path):** It took 111.0 s against 63.5 s to
+- **Why rejected:** In the write path only. It took 111.0 s against 63.5 s to
   write, against a rebuild already at the edge of its target. In the pipeline it also
   made Spark run each write's input twice, doubling the pipeline's in-write
   counts (`evidence/drills/2026-12-15_sort_order_double_count.md`). Instead

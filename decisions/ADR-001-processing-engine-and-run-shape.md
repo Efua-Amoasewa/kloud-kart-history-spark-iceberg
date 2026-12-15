@@ -23,13 +23,11 @@ measurements come from the provided containers with their pinned limits
 
 ## Decision
 
-No cluster and no bigger laptop. The curated history is built by PySpark in
-local mode on one ordinary machine: the lab container's 4 CPUs and 6 GB.
-It works month by month: a single month in one commit, or a full rebuild as
-quarter-sized commits through the same code. Adwoa's own question does not
-need Spark at all once it is written to stream, and that version is kept
-(`baseline/streaming_promo_report.py`) as both the cheaper alternative and
-a cross-check.
+I build the curated history with PySpark in local mode on one ordinary
+machine (the lab container's 4 CPUs and 6 GB), in month-sized commits
+through one code path, and rent no cluster. I keep the streaming
+single-machine report (`baseline/streaming_promo_report.py`) as the measured
+cheaper alternative and as an independent cross-check of the promotion figures.
 
 ## Alternatives considered
 
@@ -66,7 +64,7 @@ a cross-check.
   promotion table.
 - **Why it is attractive:** It answers Nana's question on Adwoa's own 2 GB
   laptop in about three and a half minutes, with nothing new to install.
-- **Why rejected as the system of record:** The brief asks for more than
+- **Why rejected:** Not as the system of record. The brief asks for more than
   one table:
   * a curated history everyone queries with SQL;
   * Finance's corrections, with a before/after an auditor can see;
@@ -83,7 +81,7 @@ a cross-check.
 
 - **How it would work:** A single-file SQL engine reading the Parquet directly.
 - **Why it is attractive:** Probably fast, and SQL for Adwoa.
-- **Why not chosen:** Not run here, so no claim is made for or against it.
+- **Why rejected:** Not run here, so no claim is made for or against it.
   The streaming script is the single-machine alternative that was actually
   measured.
 

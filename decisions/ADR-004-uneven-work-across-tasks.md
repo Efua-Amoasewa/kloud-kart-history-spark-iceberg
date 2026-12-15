@@ -26,14 +26,10 @@ counts aggregate partially on each task before shuffling.
 
 ## Decision
 
-1. Every curated table uses `write.distribution-mode = none`, so each task
-   writes its own files.
-2. Input splits are 16 MB, with a 256 KB per-file open cost, so platform
-   months get 16-20 tasks and micro-batch days are packed about 60 files to
-   a task.
-3. Legacy row groups are left as they are (the spread option stays off; see
-   Alternative C).
-4. Nothing shuffles by product.
+I let every task write its own files (`write.distribution-mode = none`) and
+size the input splits from the exports' own files: 16 MB splits with a
+256 KB per-file open cost. I leave the legacy row groups whole and shuffle
+nothing by product.
 
 ## Alternatives considered
 
@@ -52,7 +48,7 @@ counts aggregate partially on each task before shuffling.
   order, so tasks write contiguous time ranges.
 - **Why it is attractive:** Files cover disjoint time ranges, so a one-day
   query can skip more files.
-- **Why rejected (for now):** 101.0 s against 86.3 s for none on December
+- **Why rejected:** For now. 101.0 s against 86.3 s for none on December
   2025: the extra sampling and sort shuffle cost more than they saved at
   write time. Whether the read side earns that back is measured separately
   in the layout experiments (ADR-002).
@@ -76,7 +72,11 @@ counts aggregate partially on each task before shuffling.
 - **Why rejected:** The raw exports are evidence and must not be modified
   (brief). A compacted *copy* would mean every rebuild reads the small files
   anyway to make the copy. Packing them into fewer tasks gets most of the
-  benefit: August 2025 took 64.1 s, against 112.7 s with the default open cost.
+  benefit. Honestly framed: with 16 MB splits and the default 4 MB open
+  cost, August 2025 took 112.7 s. The 256 KB open cost brought it to 64.1 s,
+  which only gets back to where 128 MB splits already were (65.4 s). For
+  micro-batch months the open cost undoes the penalty of small splits; the
+  real gain of 16 MB splits is in the platform months.
 
 ## Consequences
 

@@ -1,7 +1,7 @@
 # ADR-003: Remove duplicates by key, keep the latest export, and apply Finance's corrections as one tagged MERGE
 
 - **Status:** Accepted
-- **Date:** 2026-12-14
+- **Date:** 2026-12-14 (updated 2026-12-15 for Finance's reason columns)
 - **Decision owner:** Esther Efua Acquandoh (data engineer)
 
 ## Context
@@ -28,13 +28,10 @@ they were taken at face value (counts from the full-history rebuild,
 
 ## Decision
 
-Events keep one row per `event_id`, the copy from the earliest file. Order
-lines keep one row per `(order_id, line_no)`, the copy from the latest
-export. Finance's list is checked row by row, every row gets exactly one
-outcome in `lake.audit.corrections_log`, and the applicable rows change
-`discount_ghs` (never `discount_ghs_recorded`) in a single MERGE whose
-before and after snapshots are tagged `before_finance_corrections` and
-`after_finance_corrections`.
+I keep one row per event id (the earliest file's copy) and one row per
+order line (the latest export's copy). I check Finance's list row by row,
+log an outcome for each, and apply the valid rows to `discount_ghs` in one
+MERGE, tagged before and after, leaving `discount_ghs_recorded` untouched.
 
 ## Alternatives considered
 
