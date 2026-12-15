@@ -1,0 +1,6 @@
+2026-12-15 16:17:41,521 INFO stage start_spark: started
+2026-12-15 16:17:41,966 INFO NumExpr defaulting to 8 threads.
+2026-12-15 16:17:49,337 INFO stage start_spark: ok in 7.8s 
+2026-12-15 16:17:49,337 INFO stage compare: started
+2026-12-15 16:17:59,518 INFO stage compare: ok in 10.2s {'promotions': 74, 'promotions_that_differ': 0, 'total_orders_spark': 195632.0, 'total_orders_streaming': 195632.0, 'total_net_spark': 447717219.07, 'total_net_streaming': 447717219.07}
+2026-12-15 16:17:59,544 INFO Closing down clientserver connection

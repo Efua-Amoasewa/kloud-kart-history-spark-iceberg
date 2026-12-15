@@ -1,0 +1,106 @@
+{
+  "run_id": "20261215T160644Z-effects",
+  "command": "/home/jovyan/work/jobs/measure_effects.py --quiet",
+  "cohort": "cohort_1",
+  "job": "measure_effects",
+  "started_at": "2026-12-15T16:06:44+00:00",
+  "finished_at": "2026-12-15T16:07:49+00:00",
+  "status": "succeeded",
+  "environment": {
+    "python": "3.13.14",
+    "pyspark": "4.1.2",
+    "os": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+    "cpu_model": "Intel(R) Core(TM) i7-10510U CPU @ 1.80GHz",
+    "cpus_visible": 8,
+    "container_cpu_quota": 4.0,
+    "spark_master": "local[4]",
+    "settings_shuffle_partitions": 16,
+    "settings_adaptive_execution": true
+  },
+  "stages": [
+    {
+      "stage": "start_spark",
+      "seconds": 6.9,
+      "status": "ok",
+      "counts": {}
+    },
+    {
+      "stage": "register_promo_lines",
+      "seconds": 3.2,
+      "status": "ok",
+      "counts": {
+        "view": "promo_lines"
+      }
+    },
+    {
+      "stage": "clock_error_effect",
+      "seconds": 29.7,
+      "status": "ok",
+      "counts": {
+        "rows": 43
+      }
+    },
+    {
+      "stage": "correction_effect",
+      "seconds": 3.3,
+      "status": "ok",
+      "counts": {
+        "rows": 1
+      }
+    },
+    {
+      "stage": "bulk_buyer_effect",
+      "seconds": 8.1,
+      "status": "ok",
+      "counts": {
+        "rows": 74
+      }
+    },
+    {
+      "stage": "status_effect",
+      "seconds": 9.4,
+      "status": "ok",
+      "counts": {
+        "rows": 74
+      }
+    },
+    {
+      "stage": "vocabulary_effect",
+      "seconds": 0.3,
+      "status": "ok",
+      "counts": {
+        "rows": 43
+      }
+    },
+    {
+      "stage": "reexport_effect",
+      "seconds": 0.2,
+      "status": "ok",
+      "counts": {
+        "rows": 1
+      }
+    },
+    {
+      "stage": "resend_effect",
+      "seconds": 0.2,
+      "status": "ok",
+      "counts": {
+        "rows": 0
+      }
+    },
+    {
+      "stage": "corrections_time_travel",
+      "seconds": 4.1,
+      "status": "ok",
+      "counts": {
+        "rows": 2
+      }
+    },
+    {
+      "stage": "write_summary",
+      "seconds": 0.0,
+      "status": "ok",
+      "counts": {}
+    }
+  ]
+}

@@ -1,0 +1,302 @@
+{
+  "run_id": "20261215T160800Z-maintenance",
+  "command": "/home/jovyan/work/jobs/maintain_tables.py --quiet",
+  "cohort": "cohort_1",
+  "job": "maintain_tables",
+  "started_at": "2026-12-15T16:08:00+00:00",
+  "finished_at": "2026-12-15T16:15:08+00:00",
+  "status": "succeeded",
+  "environment": {
+    "python": "3.13.14",
+    "pyspark": "4.1.2",
+    "os": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+    "cpu_model": "Intel(R) Core(TM) i7-10510U CPU @ 1.80GHz",
+    "cpus_visible": 8,
+    "container_cpu_quota": 4.0,
+    "spark_master": "local[4]",
+    "settings_shuffle_partitions": 16,
+    "settings_adaptive_execution": true
+  },
+  "stages": [
+    {
+      "stage": "start_spark",
+      "seconds": 7.6,
+      "status": "ok",
+      "counts": {}
+    },
+    {
+      "stage": "compact_curated.events",
+      "seconds": 364.5,
+      "status": "ok",
+      "counts": {
+        "before": {
+          "data_files": 3421,
+          "bytes": 1802498489,
+          "snapshots": 44,
+          "retained_files": 11740,
+          "retained_bytes": 11532728460
+        },
+        "after": {
+          "data_files": 120,
+          "bytes": 1525804145,
+          "snapshots": 45,
+          "retained_files": 11860,
+          "retained_bytes": 13058532605
+        },
+        "files_rewritten": 3421,
+        "files_added": 120
+      }
+    },
+    {
+      "stage": "manifests_curated.events",
+      "seconds": 2.1,
+      "status": "ok",
+      "counts": {
+        "manifests_rewritten": 12,
+        "manifests_added": 1
+      }
+    },
+    {
+      "stage": "expire_curated.events",
+      "seconds": 4.1,
+      "status": "ok",
+      "counts": {
+        "before": {
+          "data_files": 120,
+          "bytes": 1525804145,
+          "snapshots": 46,
+          "retained_files": 11860,
+          "retained_bytes": 13058532605
+        },
+        "after": {
+          "data_files": 120,
+          "bytes": 1525804145,
+          "snapshots": 46,
+          "retained_files": 11860,
+          "retained_bytes": 13058532605
+        },
+        "data_files_deleted": 0
+      }
+    },
+    {
+      "stage": "orphans_curated.events",
+      "seconds": 3.7,
+      "status": "ok",
+      "counts": {
+        "orphan_files": 30,
+        "dry_run": false,
+        "examples": [
+          "file:/home/jovyan/lake/warehouse/curated/events/metadata/v11.metadata.json",
+          "file:/home/jovyan/lake/warehouse/curated/events/metadata/v25.metadata.json",
+          "file:/home/jovyan/lake/warehouse/curated/events/metadata/v7.metadata.json",
+          "file:/home/jovyan/lake/warehouse/curated/events/metadata/v29.metadata.json",
+          "file:/home/jovyan/lake/warehouse/curated/events/metadata/v28.metadata.json"
+        ]
+      }
+    },
+    {
+      "stage": "compact_curated.order_lines",
+      "seconds": 22.9,
+      "status": "ok",
+      "counts": {
+        "before": {
+          "data_files": 369,
+          "bytes": 120108253,
+          "snapshots": 43,
+          "retained_files": 1669,
+          "retained_bytes": 769326039
+        },
+        "after": {
+          "data_files": 24,
+          "bytes": 113352265,
+          "snapshots": 44,
+          "retained_files": 1692,
+          "retained_bytes": 877402295
+        },
+        "files_rewritten": 368,
+        "files_added": 23
+      }
+    },
+    {
+      "stage": "manifests_curated.order_lines",
+      "seconds": 0.8,
+      "status": "ok",
+      "counts": {
+        "manifests_rewritten": 12,
+        "manifests_added": 1
+      }
+    },
+    {
+      "stage": "expire_curated.order_lines",
+      "seconds": 3.6,
+      "status": "ok",
+      "counts": {
+        "before": {
+          "data_files": 24,
+          "bytes": 113352265,
+          "snapshots": 45,
+          "retained_files": 1692,
+          "retained_bytes": 877402295
+        },
+        "after": {
+          "data_files": 24,
+          "bytes": 113352265,
+          "snapshots": 45,
+          "retained_files": 1692,
+          "retained_bytes": 877402295
+        },
+        "data_files_deleted": 0
+      }
+    },
+    {
+      "stage": "orphans_curated.order_lines",
+      "seconds": 2.5,
+      "status": "ok",
+      "counts": {
+        "orphan_files": 34,
+        "dry_run": false,
+        "examples": [
+          "file:/home/jovyan/lake/warehouse/curated/order_lines/metadata/v11.metadata.json",
+          "file:/home/jovyan/lake/warehouse/curated/order_lines/metadata/v25.metadata.json",
+          "file:/home/jovyan/lake/warehouse/curated/order_lines/metadata/v7.metadata.json",
+          "file:/home/jovyan/lake/warehouse/curated/order_lines/metadata/v29.metadata.json",
+          "file:/home/jovyan/lake/warehouse/curated/order_lines/metadata/v28.metadata.json"
+        ]
+      }
+    },
+    {
+      "stage": "compact_marts.hourly_activity",
+      "seconds": 4.0,
+      "status": "ok",
+      "counts": {
+        "before": {
+          "data_files": 108,
+          "bytes": 2262620,
+          "snapshots": 16,
+          "retained_files": 411,
+          "retained_bytes": 10755899
+        },
+        "after": {
+          "data_files": 24,
+          "bytes": 1753382,
+          "snapshots": 17,
+          "retained_files": 432,
+          "retained_bytes": 12298411
+        },
+        "files_rewritten": 105,
+        "files_added": 21
+      }
+    },
+    {
+      "stage": "manifests_marts.hourly_activity",
+      "seconds": 0.5,
+      "status": "ok",
+      "counts": {
+        "manifests_rewritten": 5,
+        "manifests_added": 1
+      }
+    },
+    {
+      "stage": "expire_marts.hourly_activity",
+      "seconds": 2.3,
+      "status": "ok",
+      "counts": {
+        "before": {
+          "data_files": 24,
+          "bytes": 1753382,
+          "snapshots": 18,
+          "retained_files": 432,
+          "retained_bytes": 12298411
+        },
+        "after": {
+          "data_files": 24,
+          "bytes": 1753382,
+          "snapshots": 18,
+          "retained_files": 432,
+          "retained_bytes": 12298411
+        },
+        "data_files_deleted": 0
+      }
+    },
+    {
+      "stage": "orphans_marts.hourly_activity",
+      "seconds": 2.3,
+      "status": "ok",
+      "counts": {
+        "orphan_files": 0,
+        "dry_run": false,
+        "examples": []
+      }
+    },
+    {
+      "stage": "compact_audit.quarantine",
+      "seconds": 1.9,
+      "status": "ok",
+      "counts": {
+        "before": {
+          "data_files": 5,
+          "bytes": 41616,
+          "snapshots": 95,
+          "retained_files": 22,
+          "retained_bytes": 214718
+        },
+        "after": {
+          "data_files": 1,
+          "bytes": 24127,
+          "snapshots": 96,
+          "retained_files": 23,
+          "retained_bytes": 238845
+        },
+        "files_rewritten": 5,
+        "files_added": 1
+      }
+    },
+    {
+      "stage": "manifests_audit.quarantine",
+      "seconds": 0.8,
+      "status": "ok",
+      "counts": {
+        "manifests_rewritten": 2,
+        "manifests_added": 1
+      }
+    },
+    {
+      "stage": "expire_audit.quarantine",
+      "seconds": 2.7,
+      "status": "ok",
+      "counts": {
+        "before": {
+          "data_files": 1,
+          "bytes": 24127,
+          "snapshots": 97,
+          "retained_files": 23,
+          "retained_bytes": 238845
+        },
+        "after": {
+          "data_files": 1,
+          "bytes": 24127,
+          "snapshots": 97,
+          "retained_files": 23,
+          "retained_bytes": 238845
+        },
+        "data_files_deleted": 0
+      }
+    },
+    {
+      "stage": "orphans_audit.quarantine",
+      "seconds": 1.3,
+      "status": "ok",
+      "counts": {
+        "orphan_files": 112,
+        "dry_run": false,
+        "examples": [
+          "file:/home/jovyan/lake/warehouse/audit/quarantine/metadata/v66.metadata.json",
+          "file:/home/jovyan/lake/warehouse/audit/quarantine/metadata/v48.metadata.json",
+          "file:/home/jovyan/lake/warehouse/audit/quarantine/metadata/v84.metadata.json",
+          "file:/home/jovyan/lake/warehouse/audit/quarantine/metadata/v70.metadata.json",
+          "file:/home/jovyan/lake/warehouse/audit/quarantine/metadata/v108.metadata.json"
+        ]
+      }
+    }
+  ]
+}

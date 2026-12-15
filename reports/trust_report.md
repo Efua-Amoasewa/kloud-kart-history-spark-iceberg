@@ -4,11 +4,11 @@
 
 ## Last pipeline run
 
-`20261215T111828Z-month-2026-03` (month-2026-03, scale_2.0): **succeeded**, finished 2026-12-15T11:21:37+00:00
+`20261215T155542Z-month-2026-03` (month-2026-03, history): **succeeded**, finished 2026-12-15T15:57:57+00:00
 
 ## Reconciliation
 
-64 source-periods checked (a month, or a full rebuild's three-month batch); 0 do not balance.
+64 source-periods checked (a month, or a full rebuild's batch of 3 months); 0 do not balance.
 
 ## Quarantined rows
 
@@ -53,6 +53,8 @@
 | 2026-09 | 27,882 | 10.9% |
 
 ## Promotions with at least 25% of lines pending
+
+The 25% line is a heuristic, a judgement call rather than a measured risk level: about one finished line in ten ends cancelled or returned, so above it a promotion's revenue could still move noticeably.
 
 | Promotion | Starts | Pending share |
 |---|---|---|

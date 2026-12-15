@@ -1,0 +1,25 @@
+{
+  "measured_at": "20261215T161512Z",
+  "script": "streaming",
+  "dataset": "history",
+  "chunk_days": null,
+  "dataset_size": {
+    "files": 9257,
+    "bytes": 2156991958
+  },
+  "exit_code": 0,
+  "killed_out_of_memory": false,
+  "wall_seconds": 141.7,
+  "peak_memory_mib": 2048.0,
+  "process_peak_rss_mib": 1525.9,
+  "memory_limit_mib": 2048.0,
+  "cpus_visible": 8,
+  "cpu_model": "Intel(R) Core(TM) i7-10510U CPU @ 1.80GHz",
+  "python": "3.13.14",
+  "pandas": "2.2.3",
+  "pyarrow": "24.0.0",
+  "os": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+  "stdout_tail": "[    3.1s] 2024-10 done\n[    6.3s] 2024-11 done\n[   10.6s] 2024-12 done\n[   13.6s] 2025-01 done\n[   17.9s] 2025-02 done\n[   21.3s] 2025-03 done\n[   24.8s] 2025-04 done\n[   28.1s] 2025-05 done\n[   33.1s] 2025-06 done\n[   44.7s] 2025-07 done\n[   60.6s] 2025-08 done\n[   74.7s] 2025-09 done\n[   82.0s] 2025-10 done\n[   86.4s] 2025-11 done\n[   92.7s] 2025-12 done\n[   96.5s] 2026-01 done\n[  103.8s] 2026-02 done\n[  108.1s] 2026-03 done\n[  113.1s] 2026-04 done\n[  117.6s] 2026-05 done\n[  121.8s] 2026-06 done\n[  126.1s] 2026-07 done\n[  131.2s] 2026-08 done\n[  137.0s] 2026-09 done\n[  140.0s] wrote 74 promotions to /home/jovyan/work/evidence/baseline/20261215T161512Z_streaming_history_report.csv\n",
+  "stderr_tail": "",
+  "report_rows": 74
+}

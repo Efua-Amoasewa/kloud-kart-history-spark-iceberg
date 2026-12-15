@@ -1,0 +1,42 @@
+{
+  "run_id": "20261215T161741Z-compare-streaming",
+  "command": "/home/jovyan/work/jobs/compare_with_streaming.py --streaming-report evidence/baseline/20261215T161512Z_streaming_history_report.csv --quiet",
+  "cohort": "cohort_1",
+  "job": "compare_with_streaming",
+  "streaming_report": "evidence/baseline/20261215T161512Z_streaming_history_report.csv",
+  "started_at": "2026-12-15T16:17:41+00:00",
+  "finished_at": "2026-12-15T16:17:59+00:00",
+  "status": "succeeded",
+  "environment": {
+    "python": "3.13.14",
+    "pyspark": "4.1.2",
+    "os": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+    "cpu_model": "Intel(R) Core(TM) i7-10510U CPU @ 1.80GHz",
+    "cpus_visible": 8,
+    "container_cpu_quota": 4.0,
+    "spark_master": "local[4]",
+    "settings_shuffle_partitions": 16,
+    "settings_adaptive_execution": true
+  },
+  "stages": [
+    {
+      "stage": "start_spark",
+      "seconds": 7.8,
+      "status": "ok",
+      "counts": {}
+    },
+    {
+      "stage": "compare",
+      "seconds": 10.2,
+      "status": "ok",
+      "counts": {
+        "promotions": 74,
+        "promotions_that_differ": 0,
+        "total_orders_spark": 195632.0,
+        "total_orders_streaming": 195632.0,
+        "total_net_spark": 447717219.07,
+        "total_net_streaming": 447717219.07
+      }
+    }
+  ]
+}

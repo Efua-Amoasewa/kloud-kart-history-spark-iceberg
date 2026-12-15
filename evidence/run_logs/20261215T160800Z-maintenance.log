@@ -1,0 +1,36 @@
+2026-12-15 16:08:00,380 INFO stage start_spark: started
+2026-12-15 16:08:00,701 INFO NumExpr defaulting to 8 threads.
+2026-12-15 16:08:07,960 INFO stage start_spark: ok in 7.6s 
+2026-12-15 16:08:07,962 INFO stage compact_curated.events: started
+2026-12-15 16:14:12,490 INFO stage compact_curated.events: ok in 364.5s {'before': {'data_files': 3421, 'bytes': 1802498489, 'snapshots': 44, 'retained_files': 11740, 'retained_bytes': 11532728460}, 'after': {'data_files': 120, 'bytes': 1525804145, 'snapshots': 45, 'retained_files': 11860, 'retained_bytes': 13058532605}, 'files_rewritten': 3421, 'files_added': 120}
+2026-12-15 16:14:12,493 INFO stage manifests_curated.events: started
+2026-12-15 16:14:14,564 INFO stage manifests_curated.events: ok in 2.1s {'manifests_rewritten': 12, 'manifests_added': 1}
+2026-12-15 16:14:14,565 INFO stage expire_curated.events: started
+2026-12-15 16:14:18,635 INFO stage expire_curated.events: ok in 4.1s {'before': {'data_files': 120, 'bytes': 1525804145, 'snapshots': 46, 'retained_files': 11860, 'retained_bytes': 13058532605}, 'after': {'data_files': 120, 'bytes': 1525804145, 'snapshots': 46, 'retained_files': 11860, 'retained_bytes': 13058532605}, 'data_files_deleted': 0}
+2026-12-15 16:14:18,636 INFO stage orphans_curated.events: started
+2026-12-15 16:14:22,304 INFO stage orphans_curated.events: ok in 3.7s {'orphan_files': 30, 'dry_run': False, 'examples': ['file:/home/jovyan/lake/warehouse/curated/events/metadata/v11.metadata.json', 'file:/home/jovyan/lake/warehouse/curated/events/metadata/v25.metadata.json', 'file:/home/jovyan/lake/warehouse/curated/events/metadata/v7.metadata.json', 'file:/home/jovyan/lake/warehouse/curated/events/metadata/v29.metadata.json', 'file:/home/jovyan/lake/warehouse/curated/events/metadata/v28.metadata.json']}
+2026-12-15 16:14:22,305 INFO stage compact_curated.order_lines: started
+2026-12-15 16:14:45,197 INFO stage compact_curated.order_lines: ok in 22.9s {'before': {'data_files': 369, 'bytes': 120108253, 'snapshots': 43, 'retained_files': 1669, 'retained_bytes': 769326039}, 'after': {'data_files': 24, 'bytes': 113352265, 'snapshots': 44, 'retained_files': 1692, 'retained_bytes': 877402295}, 'files_rewritten': 368, 'files_added': 23}
+2026-12-15 16:14:45,198 INFO stage manifests_curated.order_lines: started
+2026-12-15 16:14:46,033 INFO stage manifests_curated.order_lines: ok in 0.8s {'manifests_rewritten': 12, 'manifests_added': 1}
+2026-12-15 16:14:46,034 INFO stage expire_curated.order_lines: started
+2026-12-15 16:14:49,681 INFO stage expire_curated.order_lines: ok in 3.6s {'before': {'data_files': 24, 'bytes': 113352265, 'snapshots': 45, 'retained_files': 1692, 'retained_bytes': 877402295}, 'after': {'data_files': 24, 'bytes': 113352265, 'snapshots': 45, 'retained_files': 1692, 'retained_bytes': 877402295}, 'data_files_deleted': 0}
+2026-12-15 16:14:49,682 INFO stage orphans_curated.order_lines: started
+2026-12-15 16:14:52,210 INFO stage orphans_curated.order_lines: ok in 2.5s {'orphan_files': 34, 'dry_run': False, 'examples': ['file:/home/jovyan/lake/warehouse/curated/order_lines/metadata/v11.metadata.json', 'file:/home/jovyan/lake/warehouse/curated/order_lines/metadata/v25.metadata.json', 'file:/home/jovyan/lake/warehouse/curated/order_lines/metadata/v7.metadata.json', 'file:/home/jovyan/lake/warehouse/curated/order_lines/metadata/v29.metadata.json', 'file:/home/jovyan/lake/warehouse/curated/order_lines/metadata/v28.metadata.json']}
+2026-12-15 16:14:52,211 INFO stage compact_marts.hourly_activity: started
+2026-12-15 16:14:56,202 INFO stage compact_marts.hourly_activity: ok in 4.0s {'before': {'data_files': 108, 'bytes': 2262620, 'snapshots': 16, 'retained_files': 411, 'retained_bytes': 10755899}, 'after': {'data_files': 24, 'bytes': 1753382, 'snapshots': 17, 'retained_files': 432, 'retained_bytes': 12298411}, 'files_rewritten': 105, 'files_added': 21}
+2026-12-15 16:14:56,203 INFO stage manifests_marts.hourly_activity: started
+2026-12-15 16:14:56,737 INFO stage manifests_marts.hourly_activity: ok in 0.5s {'manifests_rewritten': 5, 'manifests_added': 1}
+2026-12-15 16:14:56,738 INFO stage expire_marts.hourly_activity: started
+2026-12-15 16:14:59,017 INFO stage expire_marts.hourly_activity: ok in 2.3s {'before': {'data_files': 24, 'bytes': 1753382, 'snapshots': 18, 'retained_files': 432, 'retained_bytes': 12298411}, 'after': {'data_files': 24, 'bytes': 1753382, 'snapshots': 18, 'retained_files': 432, 'retained_bytes': 12298411}, 'data_files_deleted': 0}
+2026-12-15 16:14:59,018 INFO stage orphans_marts.hourly_activity: started
+2026-12-15 16:15:01,325 INFO stage orphans_marts.hourly_activity: ok in 2.3s {'orphan_files': 0, 'dry_run': False, 'examples': []}
+2026-12-15 16:15:01,326 INFO stage compact_audit.quarantine: started
+2026-12-15 16:15:03,244 INFO stage compact_audit.quarantine: ok in 1.9s {'before': {'data_files': 5, 'bytes': 41616, 'snapshots': 95, 'retained_files': 22, 'retained_bytes': 214718}, 'after': {'data_files': 1, 'bytes': 24127, 'snapshots': 96, 'retained_files': 23, 'retained_bytes': 238845}, 'files_rewritten': 5, 'files_added': 1}
+2026-12-15 16:15:03,245 INFO stage manifests_audit.quarantine: started
+2026-12-15 16:15:04,075 INFO stage manifests_audit.quarantine: ok in 0.8s {'manifests_rewritten': 2, 'manifests_added': 1}
+2026-12-15 16:15:04,076 INFO stage expire_audit.quarantine: started
+2026-12-15 16:15:06,760 INFO stage expire_audit.quarantine: ok in 2.7s {'before': {'data_files': 1, 'bytes': 24127, 'snapshots': 97, 'retained_files': 23, 'retained_bytes': 238845}, 'after': {'data_files': 1, 'bytes': 24127, 'snapshots': 97, 'retained_files': 23, 'retained_bytes': 238845}, 'data_files_deleted': 0}
+2026-12-15 16:15:06,761 INFO stage orphans_audit.quarantine: started
+2026-12-15 16:15:08,068 INFO stage orphans_audit.quarantine: ok in 1.3s {'orphan_files': 112, 'dry_run': False, 'examples': ['file:/home/jovyan/lake/warehouse/audit/quarantine/metadata/v66.metadata.json', 'file:/home/jovyan/lake/warehouse/audit/quarantine/metadata/v48.metadata.json', 'file:/home/jovyan/lake/warehouse/audit/quarantine/metadata/v84.metadata.json', 'file:/home/jovyan/lake/warehouse/audit/quarantine/metadata/v70.metadata.json', 'file:/home/jovyan/lake/warehouse/audit/quarantine/metadata/v108.metadata.json']}
+2026-12-15 16:15:08,100 INFO Closing down clientserver connection
