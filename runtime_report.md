@@ -54,7 +54,7 @@
 | Data (cohort_1) | Size on disk | Result | Wall time | Peak memory |
 |---|---|---|---|---|
 | 2% (dev) | 84 MB | finished, 74 promotions | 81.7 s | 1,486 MiB |
-| **2.5%** | 95 MB | **finished, the largest scale it survives** | 82.9 s | 1,774 MiB |
+| **2.5%** | 95 MB | **finished, the largest scale it survives** | 82.9 s | 1,774 MiB (script's own peak 1,824 MiB in a 49.0 s rerun) |
 | 3% | 107 MB | killed out of memory | 83.4 s | 2,048 MiB (limit) |
 | 4% | 130 MB | killed out of memory | 72.3 s | 2,048 MiB |
 | 5% | 153 MB | killed out of memory | 65.5 s | 2,048 MiB |
@@ -75,15 +75,27 @@
 `baseline/streaming_promo_report.py` computes the same promotion table with
 the pipeline's own cleaning rules, on the same 2 GB laptop:
 
-| Data | Result | Wall time | Peak memory |
-|---|---|---|---|
-| 2% (dev) | finished | 33.6 s | 467 MiB |
-| 100% (history), whole months at a time | killed out of memory in the 14th month | 106.9 s | 2,048 MiB |
-| **100% (history), 8-day chunks** | **finished, 74 promotions** | **203.0 s** | **1,461 MiB** |
+| Data | Chunk | Result | Wall time | Container peak | Script's own peak |
+|---|---|---|---|---|---|
+| 2% (dev) | 1 month | finished | 33.6 s | 467 MiB | not recorded |
+| 1x (history) | 1 month | killed in the 14th month | 106.9 s | 2,048 MiB | not recorded |
+| **1x (history)** | **8 days** | **finished, 74 promotions** | 203.0 s (first run); **107.6 s** (rerun) | 1,461 / 1,484 MiB | **1,548 MiB** |
+| 2x (`--scale 2.0`, 4.13 GB) | 8 days | killed out of memory | 116.2 s | 2,048 MiB | 2,112 MiB |
+| **2x** | **4 days** | **finished, 74 promotions** | **231.7 s** | 1,744 MiB | **1,675 MiB** |
 
 It reads only the four to ten columns it needs, filters rows while
-scanning, and keeps only hourly totals. Memory depends on the chunk size,
-not on the length of the history.
+scanning, and keeps only hourly totals. **Memory follows the chunk size,
+not the length of the history:** twice the data with half-size chunks fits
+in the same 2 GB.
+
+"Container peak" is the cgroup's `memory.peak`, the figure the 2 GB limit is
+enforced on. It includes file cache the kernel reclaims under pressure, so
+it can sit near 2 GB without danger: two exploratory runs with smaller
+chunks (2x with 2-day chunks, 1x with 4-day chunks) read 2,048 and 1,963 MiB
+there and finished. "Script's own peak" is the script's peak resident memory
+(`getrusage`), recorded from the 107.6 s run on. The 1x run took 203.0 s the
+first time and 107.6 s when the files were already in the operating
+system's cache.
 
 ### The Spark pipeline (4 CPUs, 6 GB)
 

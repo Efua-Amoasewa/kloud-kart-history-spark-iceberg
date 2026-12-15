@@ -161,7 +161,7 @@ day cannot move it.
 * `decisions/ADR-001-processing-engine-and-run-shape.md`.
 
 **Likely question:** *So why use Spark at all?* The report alone fits one
-laptop when written carefully: 203 s at 1,461 MiB on the 2 GB laptop.
+laptop when written carefully: 203 s on the 2 GB laptop (container peak 1,461 MiB).
 Spark is used for what the report script doesn't do: a curated, corrected,
 reconciled history that many people query with SQL, maintained in place.
 And it runs on one machine. Neither answer needs a cluster.
