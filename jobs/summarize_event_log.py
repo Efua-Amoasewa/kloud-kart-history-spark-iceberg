@@ -2,7 +2,7 @@
 summarize_event_log.py -- per-stage evidence from a finished Spark application.
 
     docker compose exec spark python /home/jovyan/work/jobs/summarize_event_log.py \
-        --app-name kk-20261214T143927Z-all --out evidence/spark_ui/untuned_rebuild.json
+        --app-name kk-20261214T143927Z-all --out evidence/spark_ui/untuned_rebuild_hash_distribution.json
 
 Every job writes a Spark event log (spark-defaults.conf turns them on), the
 same file the history server (http://localhost:18080) draws its pages from.

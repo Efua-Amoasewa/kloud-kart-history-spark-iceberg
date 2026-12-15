@@ -1,7 +1,7 @@
 """
 reference.py -- the product catalogue and marketing's promotion calendar.
 
-Both are small (about 1,200 products and 75 promotions), so each run replaces
+Both are small (1,200 products and 74 promotions in cohort_1), so each run replaces
 them whole. They are still validated: a promotion with an unreadable time or
 an unknown category would silently drop out of Nana's table, so such rows are
 quarantined with a reason instead.

@@ -20,6 +20,9 @@ import settings
 
 ALL_CATEGORIES = "ALL"
 DAYS_PER_WEEK = 7
+PERCENT = 100
+# Sums of many DECIMAL(12,2) line amounts need more whole digits than one line.
+SUM_MONEY = "decimal(18,2)"
 
 
 def hourly_events(events):
@@ -72,9 +75,9 @@ def hourly_activity(events, order_lines):
     return (joined.fillna(zero_counts)
             .select("hour_ts", "category", "views", "cart_adds", "purchases", "orders",
                     "lines",
-                    F.coalesce("gross_ghs", F.lit(0)).cast("decimal(18,2)").alias("gross_ghs"),
-                    F.coalesce("discount_ghs", F.lit(0)).cast("decimal(18,2)").alias("discount_ghs"),
-                    F.coalesce("net_revenue_ghs", F.lit(0)).cast("decimal(18,2)")
+                    F.coalesce("gross_ghs", F.lit(0)).cast(SUM_MONEY).alias("gross_ghs"),
+                    F.coalesce("discount_ghs", F.lit(0)).cast(SUM_MONEY).alias("discount_ghs"),
+                    F.coalesce("net_revenue_ghs", F.lit(0)).cast(SUM_MONEY)
                      .alias("net_revenue_ghs"),
                     "pending_lines"))
 
@@ -143,7 +146,7 @@ def window_totals(windows, activity):
 
 def percent_change(actual, baseline):
     """(actual / baseline - 1) x 100, or null when there is no baseline to compare with."""
-    return F.when(F.col(baseline) > 0, (F.col(actual) / F.col(baseline) - 1) * 100)
+    return F.when(F.col(baseline) > 0, (F.col(actual) / F.col(baseline) - 1) * PERCENT)
 
 
 def promo_performance(promotions, activity):
@@ -173,8 +176,8 @@ def promo_performance(promotions, activity):
     return result.select(
         "promo_code", "promo_name", "category", "discount_pct", "starts_at", "ends_at",
         "views", "cart_adds", "purchases", "orders",
-        F.col("net_revenue_ghs").cast("decimal(18,2)").alias("net_revenue_ghs"),
-        F.col("discount_ghs").cast("decimal(18,2)").alias("discount_ghs"),
+        F.col("net_revenue_ghs").cast(SUM_MONEY).alias("net_revenue_ghs"),
+        F.col("discount_ghs").cast(SUM_MONEY).alias("discount_ghs"),
         F.coalesce("baseline_windows", F.lit(0)).alias("baseline_windows"),
         "baseline_views", "baseline_cart_adds", "baseline_purchases", "baseline_orders",
         "baseline_net_revenue_ghs", "lift_orders_pct", "lift_net_revenue_pct",

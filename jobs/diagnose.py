@@ -29,6 +29,8 @@ EVIDENCE_ROOT = Path(settings.WORK_ROOT) / "evidence" / "diagnosis"
 SECONDS_PER_HOUR = 3600
 LATE_THRESHOLD_HOURS = 12        # anything later than this is a "slow" arrival
 BULK_QUANTITY = 20               # line quantities at or above this are bulk buys
+TOP_PRODUCTS = 10                # how many of the busiest products the skew check lists
+SHA2_BITS = 256                  # content hash length for comparing duplicate copies
 
 
 def read_raw(spark, root):
@@ -71,7 +73,7 @@ def duplicate_event_ids(raw):
     content = F.sha2(F.concat_ws("|", "session_id", F.col("customer_id").cast("string"),
                                  F.col("product_id").cast("string"), "event_type_raw",
                                  F.col("event_ts").cast("string"),
-                                 F.col("price_ghs").cast("string")), 256)
+                                 F.col("price_ghs").cast("string")), SHA2_BITS)
     per_id = (events.withColumn("folder", folder).withColumn("content", content)
               .groupBy("event_id")
               .agg(F.count("*").alias("copies"),
@@ -227,7 +229,7 @@ def product_skew(raw):
     ranked = per_product.withColumn(
         "rank", F.row_number().over(Window.orderBy(F.desc("count"))))
     total = per_product.agg(F.sum("count").alias("all_events"))
-    return (ranked.filter(F.col("rank") <= 10).crossJoin(total)
+    return (ranked.filter(F.col("rank") <= TOP_PRODUCTS).crossJoin(total)
             .withColumn("share", F.col("count") / F.col("all_events")).orderBy("rank"))
 
 

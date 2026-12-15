@@ -30,6 +30,9 @@ from runlog import RunLog, new_run_id, run_stage
 from spark_session import build_spark
 
 EVIDENCE_DIR = Path(settings.WORK_ROOT) / "evidence" / "tuning"
+MIB = 2**20
+NAME_CHARS = 60          # stage names and descriptions are cut to this length
+DESCRIPTION_CHARS = 80
 
 # Spark's own defaults for every setting a step changes. Each step starts
 # from these, so a setting changed by one step never leaks into the next.
@@ -106,12 +109,12 @@ def stage_report(spark, stage_id):
                        - parse_ui_time(stage["firstTaskLaunchedTime"]))
     summary = rest(spark, f"/stages/{stage_id}/{attempt}/taskSummary?quantiles=0.5,1.0")
     run_times = summary.get("executorRunTime", [0, 0])
-    return {"stage_id": stage_id, "name": stage["name"][:60], "tasks": stage["numTasks"],
-            "duration_ms": duration_ms, "description": (stage.get("description") or "")[:80],
+    return {"stage_id": stage_id, "name": stage["name"][:NAME_CHARS], "tasks": stage["numTasks"],
+            "duration_ms": duration_ms, "description": (stage.get("description") or "")[:DESCRIPTION_CHARS],
             "median_task_ms": round(run_times[0]), "slowest_task_ms": round(run_times[1]),
-            "shuffle_write_mib": round(stage["shuffleWriteBytes"] / 2**20, 1),
-            "spill_mib": round(stage["diskBytesSpilled"] / 2**20, 1),
-            "input_mib": round(stage["inputBytes"] / 2**20, 1)}
+            "shuffle_write_mib": round(stage["shuffleWriteBytes"] / MIB, 1),
+            "spill_mib": round(stage["diskBytesSpilled"] / MIB, 1),
+            "input_mib": round(stage["inputBytes"] / MIB, 1)}
 
 
 def run_step(spark, root, month, products, run_id, name, distribution):

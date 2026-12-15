@@ -24,6 +24,11 @@ from pyspark.sql.types import (
 )
 
 
+# A changed export can break thousands of files; the message names this many
+# and counts the rest, so the error stays readable.
+MAX_FILES_SHOWN = 20
+
+
 class SchemaContractError(RuntimeError):
     """A raw export does not match the schema the pipeline was built for."""
 
@@ -84,8 +89,9 @@ def check_parquet_files(files, spark_schema, source_name):
         if problems:
             failures.append(f"{file_path}: " + "; ".join(problems))
     if failures:
-        shown = "\n  ".join(failures[:20])
-        more = f"\n  ... and {len(failures) - 20} more" if len(failures) > 20 else ""
+        shown = "\n  ".join(failures[:MAX_FILES_SHOWN])
+        hidden = len(failures) - MAX_FILES_SHOWN
+        more = f"\n  ... and {hidden} more" if hidden > 0 else ""
         raise SchemaContractError(
             f"{len(failures)} {source_name} file(s) do not match the expected schema. "
             f"Nothing was written. Fix the export or update schemas.py on purpose:\n  "
