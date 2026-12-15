@@ -139,7 +139,8 @@ def markdown(findings, colour, reasons):
               f"`{run.get('run_id')}` ({run.get('mode')}, {run.get('dataset')}): "
               f"**{run.get('status')}**, finished {run.get('finished_at')}", "",
               "## Reconciliation", "",
-              f"{findings['reconciliation']['months_checked']} source-months checked; "
+              f"{findings['reconciliation']['months_checked']} source-periods checked "
+              f"(a month, or a full rebuild's three-month batch); "
               f"{len(findings['reconciliation']['unbalanced'])} do not balance.", "",
               "## Quarantined rows", "", "| Source | Reason | Rows |", "|---|---|---|"]
     lines += [f"| {q['source']} | {q['reason']} | {q['rows']:,} |" for q in findings["quarantine"]]
