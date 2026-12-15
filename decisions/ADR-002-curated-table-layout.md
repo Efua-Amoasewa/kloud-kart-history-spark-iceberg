@@ -14,7 +14,7 @@ The curated tables are read in three ways:
   one-day windows across all categories.
 * **Module 5B:** will append live events and read recent history.
 
-They are written in a 22-minute full rebuild with a 20-minute target, or in
+They are written in a 19-22 minute full rebuild with a 20-minute target, or in
 a 2-minute single-month run. The exports arrive as 9,257 files, thousands of
 them under 100 KB. Every layout choice trades write time against read time
 and bytes. The figures below are measured (`evidence/layout/`,
@@ -62,7 +62,7 @@ and bytes. The figures below are measured (`evidence/layout/`,
   68.8 MiB for Adwoa's query), and 12% smaller files, because sorted
   columns compress better.
 - **Why rejected (in the write path):** It took 111.0 s against 63.5 s to
-  write, against a rebuild already over its target. In the pipeline it also
+  write, against a rebuild already at the edge of its target. In the pipeline it also
   made Spark run each write's input twice, doubling the pipeline's in-write
   counts (`evidence/drills/2026-12-15_sort_order_double_count.md`). Instead
   maintenance sorts during compaction: the same read benefit, paid

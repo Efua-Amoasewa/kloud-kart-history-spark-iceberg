@@ -4,7 +4,7 @@
 
 | Target (from the brief) | Measured | Met? |
 |---|---|---|
-| Full rebuild of the curated history in under 20 minutes on the lab machine | **22.4 minutes** (1,341 s) | **No, missed by 2.4 minutes** |
+| Full rebuild of the curated history in under 20 minutes on the lab machine | **19.2 minutes** (1,154 s), final code; the previous run of near-identical code took 22.4 minutes (1,341 s) | **Met in the final run, by 46 s. Borderline:** runs on this laptop vary by up to ±25% |
 | One month reprocessed in under 3 minutes, without touching the others | **131 s, 134 s, 139 s** (three different months) | **Yes** |
 | Single-month result identical to the full rebuild | identical row counts and row hashes, all 24 months, both tables | **Yes** |
 
@@ -105,7 +105,8 @@ system's cache.
 | Rebuild 1 (`20261214T150641Z`) | distribution none, id-only dedupe, counts observed during the write | **1,510 s (25.2 min)** | 1,020.9 s | 239.2 s |
 | Rebuild 2 (`20261214T153216Z`) | filters pushed down to raw files | 1,572 s (26.2 min) | 1,103.1 s | 235.7 s |
 | Rebuild 3 (`20261214T161345Z`) | three months per commit, 16 MB splits, edge folders only for the outside-history search | 1,424 s (23.7 min) | 999.7 s | 146.1 s |
-| **Final (`20261215T072609Z`)** | 256 KB file open cost, hourly activity in one scan | **1,341 s (22.4 min)** | 1,047.5 s (78.1%) | 155.5 s (11.6%) |
+| Rebuild 4 (`20261215T072609Z`) | 256 KB file open cost, hourly activity in one scan | 1,341 s (22.4 min) | 1,047.5 s (78.1%) | 155.5 s (11.6%) |
+| **Final code (`20261215T105157Z`)** | mid-lab partition spec in place (month + category), repeated ids kept inside Spark (the 2x fix) | **1,154 s (19.2 min)** | 883.8 s (76.6%) | 135.0 s (11.7%) |
 
 Rebuild 2 had faster code than rebuild 1 but took longer. That is the
 laptop's run-to-run variation, and it is why single-run comparisons below
@@ -114,6 +115,24 @@ are backed by stage-level evidence and not by totals alone.
 Every one of these runs reconciled every raw row: 107,923,388 events (583
 outside the history window, 429,495 re-sent duplicates removed) and
 5,310,290 order lines (220,811 superseded by the November re-export).
+
+### Twice the volume (`--scale 2.0`, the generator's maximum)
+
+| Run | Result | Wall time |
+|---|---|---|
+| First attempt (`20261215T094944Z`) | **killed for memory** in the duplicate quarter after five quarters had committed (the driver held about 863,000 repeated ids; fixed, `evidence/drills/2026-12-15_2x_driver_out_of_memory.md`) | 1,461 s before the kill |
+| After the fix (`20261215T101613Z`) | succeeded: 216,001,964 events (863,142 duplicates, 827 outside the window) and 10,621,155 order lines reconcile | **2,069 s (34.5 min)** |
+
+Twice the data took 1.54x the time. ADR-001 projects triple volume from these two points.
+
+### Two independent implementations agree
+
+The Spark promotion table and the single-machine streaming report share
+only the business rules. Compared promotion by promotion
+(`evidence/analysis/streaming_vs_spark.csv`, `jobs/compare_with_streaming.py`),
+**all 74 promotions match**: views, cart adds, purchases and orders exactly,
+and net revenue within one cedi. Both total 195,632 orders and
+GH₵447,717,219.07.
 
 ### Single-month reprocessing
 
@@ -124,6 +143,8 @@ outside the history window, 429,495 re-sent duplicates removed) and
 | 2026-03 (Finance's corrections) | 139 s | 61.6 s | corrections re-applied: 26.6 s |
 | 2026-07, first run after the mid-lab change | **188 s (over target)** | 100.7 s | re-applied all 1,884 corrections to fill the new reason column (29.3 s) |
 | 2026-08, 2026-09 after the change | 124 s, 124 s | 59.9 s, 58.7 s | |
+| **2025-12 at twice the volume** | **218 s (over target)** | 132.2 s | `--dataset scale_2.0` |
+| **2026-03 at twice the volume** | **189 s (over target)** | 98.0 s | corrections re-applied: 31.6 s |
 
 After the three runs (December, February, March),
 `jobs/check_month_matches_full.py` compared both tables with the full
@@ -198,11 +219,13 @@ On the live table, before and after the mid-lab partition change (ADR-005):
 
 ## Caveats
 
-- **The full-rebuild target was missed.** Of the 1,341 s, 78.1% goes on
-  reading, checking, de-duplicating and writing the 107.9 million events.
-  Of that, the July-September 2025 quarter (its thousands of micro-batch
-  files) costs 190 s, against 119-148 s for a platform quarter. What would
-  close the gap:
+- **The full-rebuild target is borderline.** The final code's run took
+  19.2 minutes; the run before it, with nearly the same code, took 22.4.
+  About three quarters of a rebuild goes on reading, checking,
+  de-duplicating and writing the 107.9 million events (76.6% in the final
+  run). The July-September 2025 quarter, with its thousands of micro-batch
+  files, costs the most: 178.5 s against 75.8-117.3 s for the other
+  quarters. What would make the target safe rather than borderline:
   1. A machine with more cores. The work is spread over every core; the
      tasks are no longer the bottleneck.
   2. Writing snappy instead of zstd: 23% faster writes, but 39% more bytes
@@ -210,9 +233,13 @@ On the live table, before and after the mid-lab partition change (ADR-005):
   3. Not rebuilding in full at all: a month takes about 2 minutes, and
      nothing in the brief's day-to-day work needs a full rebuild.
 - **Variation between runs.** Identical runs differed by up to ±25%. The
-  full-rebuild figure is one run, not a median: each costs 22 minutes, and
-  four rebuilds of the evolving code were measured instead of repeating
-  one. Treat the totals as ±5 minutes; the stage-level comparisons are firmer.
+  full-rebuild figures are single runs, not medians: each costs about 20
+  minutes, and five rebuilds of the evolving code were measured instead of
+  repeating one. Treat the totals as ±5 minutes; the stage-level
+  comparisons are firmer.
+- **After the final-code rebuild**, both tables were compared with their
+  state before it: identical row for row in all 24 months
+  (`evidence/equivalence/20261215T111118Z-equivalence-2026-02.json`).
 - **The 72-minute figure for the first version is a projection** from its
   first two months, not a measurement.
 - **Warm against cold.** In-session tuning steps after the first are warm;

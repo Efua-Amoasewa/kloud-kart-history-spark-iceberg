@@ -18,8 +18,8 @@ measurements come from the provided containers with their pinned limits
 | Data | 2.16 GB, 9,257 files, 113.2 million rows | 4.13 GB, 9,279 Parquet files |
 | Adwoa's script, 2 GB laptop | killed at 2,048 MiB after 44.2 s; survives at most 2.5% of the history | not run (it fails at 3% of today) |
 | Same question, written to work through the history in pieces, 2 GB laptop | finished: 107.6-203.0 s, script's own peak 1,548 MiB (8-day chunks) | killed with 8-day chunks; **finished with 4-day chunks: 231.7 s, 1,675 MiB** |
-| Full curated history, one machine, 4 CPUs / 6 GB | 1,341 s (22.4 min) | see "What this survives" |
-| One month reprocessed | 131-139 s | |
+| Full curated history, one machine, 4 CPUs / 6 GB | 1,154-1,341 s (19.2-22.4 min) | **2,069 s (34.5 min)**, every row reconciled (216,001,964 events, 10,621,155 order lines) |
+| One month reprocessed | 131-139 s | 189-218 s |
 
 ## Decision
 
@@ -42,7 +42,7 @@ a cross-check.
 - **Why rejected:**
   * There is no cloud budget, and the data doesn't need one. The whole
     history is 2.16 GB on disk, 108 million events. One machine rebuilds it
-    in 22 minutes and reprocesses a month in about 2.
+    in 19-22 minutes and reprocesses a month in about 2.
   * A cluster adds what Kloud Kart has no one to run: networking,
     credentials and costs that accrue while idle.
   * The work that has to happen often (a month at a time) already takes a
@@ -96,8 +96,8 @@ a cross-check.
     Adwoa's question on her laptop in under four) are met with room to
     spare.
 - **What this costs:**
-  * The full-rebuild target (20 minutes) is missed by 2.4 minutes on this
-    machine (`runtime_report.md`, Caveats).
+  * The full-rebuild target (20 minutes) is only just met: 19.2 minutes in
+    the final run, 22.4 in the run before (`runtime_report.md`, Caveats).
   * One machine means one at a time: a rebuild and maintenance cannot run
     together.
 - **What it costs the client if I am wrong:**
@@ -118,7 +118,21 @@ a cross-check.
     in proportion, triple volume fits in 2 GB with chunks of about 2-3
     days. That is a projection from the 1x and 2x measurements; triple
     itself can't be generated (the generator stops at 2.0).
-  * *The curated history on one machine:* see the measured 2x rebuild
-    below, and the projection from it.
+  * *The curated history on one machine:* twice the volume rebuilt in
+    2,069 s against 1,341 s (the 1x run of the same week's code), 1.54x
+    the time for twice the data, because fixed costs are spread over more
+    rows. A straight line through those two measured points gives about
+    2,800 s (47 minutes) at triple volume:
+    a projection, not a measurement. That is slow for a full rebuild, but a
+    full rebuild is rare. One month at twice the volume took
+    189-218 s, just over the 3-minute target. The same straight line puts a
+    month at triple volume at roughly 4-5 minutes (projection).
+    Spark spread both runs over all four cores, so a machine with more
+    cores, still one ordinary machine and no cluster, is the expected next
+    step. That expectation was not measured here.
+  * *A scaling flaw found by this test:* the first 2x run was killed for
+    memory. The duplicate-removal step collected about 863,000 repeated ids
+    into the driver. It now keeps them inside Spark, and the rerun succeeded
+    (`evidence/drills/2026-12-15_2x_driver_out_of_memory.md`).
 - **Module 5B:** it appends to the same tables on the same machine. If
   that ever needs more cores, it is the first thing to move.

@@ -39,7 +39,7 @@ is already in place.
 - **How it would work:** Drop and recreate both tables with the final
   layout, and run `--all`.
 - **Why it is attractive:** One uniform layout. No old-spec files.
-- **Why rejected:** It is exactly what the brief rules out. A 22-minute
+- **Why rejected:** It is exactly what the brief rules out. A 19-22 minute
   rebuild, and the snapshot history (including the tagged before/after
   corrections versions an auditor needs) would be gone.
 

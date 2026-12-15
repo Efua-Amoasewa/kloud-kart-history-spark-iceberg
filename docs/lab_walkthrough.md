@@ -160,7 +160,15 @@ day cannot move it.
 * `baseline/streaming_promo_report.py`: the single-machine alternative.
 * `decisions/ADR-001-processing-engine-and-run-shape.md`.
 
-**Likely question:** *So why use Spark at all?* The report alone fits one
+**Likely questions:**
+* *How do you know your numbers are right?* Two separate implementations
+  (the Spark pipeline and the single-machine report) agree on all 74
+  promotions, to the order and to the cedi
+  (`evidence/analysis/streaming_vs_spark.csv`).
+* *What about triple the volume?* Twice the volume was rebuilt in 34.5
+  minutes, every row reconciled. That test also found a memory flaw (a list
+  held in the driver), which was fixed (`evidence/drills/`).
+* *So why use Spark at all?* The report alone fits one
 laptop when written carefully: 203 s on the 2 GB laptop (container peak 1,461 MiB).
 Spark is used for what the report script doesn't do: a curated, corrected,
 reconciled history that many people query with SQL, maintained in place.
@@ -173,7 +181,8 @@ And it runs on one machine. Neither answer needs a cluster.
 
 **Likely question:** *Did you meet the targets?*
 * Single month: yes, 131-139 s against 180 s.
-* Full rebuild: no, 22.4 minutes against 20. The report says why (78% of
+* Full rebuild: just. 19.2 minutes with the final code, 22.4 in the run
+  before it. The report says why it is borderline (about three quarters of
   the time is writing the 108 million events), and what would close it.
 
 ## Step 10: The mid-lab requirement changes
