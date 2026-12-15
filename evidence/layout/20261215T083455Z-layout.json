@@ -1,0 +1,21 @@
+{
+  "run_id": "20261215T083455Z-layout",
+  "window": [
+    "2026-07-01",
+    "2026-10-01"
+  ],
+  "variants": [],
+  "raw_small_files": {
+    "month": "2025-08",
+    "raw_files": 3936,
+    "raw_rows": 5598751,
+    "raw_read_seconds": 46.3,
+    "compacted": {
+      "data_files": 70,
+      "bytes": 104959102
+    },
+    "compacted_rows": 5598751,
+    "compacted_read_seconds": 1.5,
+    "same_content": true
+  }
+}

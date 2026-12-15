@@ -140,6 +140,13 @@ def build_variant(spark, source, name, partition_clause, write_order, compressio
     return result
 
 
+def full_read(frame):
+    """(rows, total length of event ids): forces every file's event_id column to be read."""
+    row = frame.agg(F.count(F.lit(1)).alias("rows"),
+                    F.sum(F.length("event_id")).alias("checksum")).first()
+    return int(row["rows"]), int(row["checksum"])
+
+
 def raw_small_files(spark, dataset):
     """
     One micro-batch month of raw clickstream (as exported) read twice: from
@@ -148,19 +155,23 @@ def raw_small_files(spark, dataset):
     root = raw_sources.dataset_root(dataset)
     month = raw_sources.Month.parse("2025-08")
     files = raw_sources.platform_event_files(root, month)
+    # Both reads sum the length of every event id, so both must read a real
+    # column: a bare count(*) is answered from file metadata, which would
+    # time the bookkeeping rather than the read.
     started = time.perf_counter()
-    raw_rows = transform_events.read_platform(spark, files).count()
+    raw_rows, raw_checksum = full_read(transform_events.read_platform(spark, files))
     raw_seconds = time.perf_counter() - started
     compacted = f"{EXPERIMENT_NS}.raw_compacted"
     spark.sql(f"DROP TABLE IF EXISTS {compacted} PURGE")
     transform_events.read_platform(spark, files).writeTo(compacted).using("iceberg").create()
     started = time.perf_counter()
-    compacted_rows = spark.table(compacted).count()
+    compacted_rows, compacted_checksum = full_read(spark.table(compacted))
     compacted_seconds = time.perf_counter() - started
     result = {"month": str(month), "raw_files": len(files), "raw_rows": raw_rows,
-              "raw_count_seconds": round(raw_seconds, 1),
+              "raw_read_seconds": round(raw_seconds, 1),
               "compacted": table_files(spark, compacted), "compacted_rows": compacted_rows,
-              "compacted_count_seconds": round(compacted_seconds, 1)}
+              "compacted_read_seconds": round(compacted_seconds, 1),
+              "same_content": raw_checksum == compacted_checksum}
     spark.sql(f"DROP TABLE IF EXISTS {compacted} PURGE")
     return result
 
@@ -176,6 +187,8 @@ def curated_queries(spark, label):
 def parse_args(argv=None):
     parser = argparse.ArgumentParser(description="File layout experiments.")
     parser.add_argument("--dataset", default=settings.DEFAULT_DATASET)
+    parser.add_argument("--raw-only", action="store_true",
+                        help="only the raw small-files experiment")
     parser.add_argument("--curated-only", metavar="LABEL",
                         help="only time the two queries on the live curated table "
                              "(e.g. before / after the mid-lab change)")
@@ -195,7 +208,8 @@ def run(args):
                                            spark, args.curated_only)
             return finish(run_log, results)
         spark.sql(f"CREATE NAMESPACE IF NOT EXISTS {EXPERIMENT_NS}")
-        for name, partition_clause, write_order, compression in VARIANTS:
+        variants = [] if args.raw_only else VARIANTS
+        for name, partition_clause, write_order, compression in variants:
             outcome = run_stage(run_log, f"variant_{name}", build_variant, spark,
                                 settings.EVENTS_TABLE, name, partition_clause,
                                 write_order, compression)
