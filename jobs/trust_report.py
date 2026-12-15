@@ -44,11 +44,12 @@ PENDING_SHARE_FLAG = 0.25
 RED_EXIT_CODE = 2
 
 
-def last_pipeline_run():
-    """The newest run_pipeline.py run log (any mode)."""
+def last_pipeline_run(dataset):
+    """The newest run_pipeline.py run log for this dataset (any mode)."""
     logs = sorted(RUN_LOG_DIR.glob("*-all.json")) + sorted(RUN_LOG_DIR.glob("*-month-*.json"))
     records = [json.loads(path.read_text(encoding="utf-8")) for path in logs]
-    pipeline_runs = [record for record in records if record.get("job") == "run_pipeline"]
+    pipeline_runs = [record for record in records
+                     if record.get("job") == "run_pipeline" and record.get("dataset") == dataset]
     if not pipeline_runs:
         return None
     latest = max(pipeline_runs, key=lambda record: record["run_id"])
@@ -140,26 +141,31 @@ def markdown(findings, colour, reasons):
               f"**{run.get('status')}**, finished {run.get('finished_at')}", "",
               "## Reconciliation", "",
               f"{findings['reconciliation']['months_checked']} source-periods checked "
-              f"(a month, or a full rebuild's three-month batch); "
+              f"(a month, or a full rebuild's batch of "
+              f"{settings.FULL_REBUILD_MONTHS_PER_BATCH} months); "
               f"{len(findings['reconciliation']['unbalanced'])} do not balance.", "",
               "## Quarantined rows", "", "| Source | Reason | Rows |", "|---|---|---|"]
-    lines += [f"| {q['source']} | {q['reason']} | {q['rows']:,} |" for q in findings["quarantine"]]
+    lines += [f"| {entry['source']} | {entry['reason']} | {entry['rows']:,} |"
+              for entry in findings["quarantine"]]
     lines += ["", "## Finance corrections", "", "| Outcome | Rows |", "|---|---|"]
     lines += [f"| {outcome} | {count:,} |" for outcome, count in
               sorted(findings["corrections"].items())]
     lines += ["", "## Months with order lines still pending", "",
               "| Month | Pending lines | Share |", "|---|---|---|"]
-    lines += [f"| {p['month']} | {p['pending_lines']:,} | {p['share']:.1%} |"
-              for p in findings["pending_by_month"]]
+    lines += [f"| {month['month']} | {month['pending_lines']:,} | {month['share']:.1%} |"
+              for month in findings["pending_by_month"]]
     lines += ["", f"## Promotions with at least {PENDING_SHARE_FLAG:.0%} of lines pending", "",
+              f"The {PENDING_SHARE_FLAG:.0%} line is a heuristic, a judgement call rather than a "
+              "measured risk level: about one finished line in ten ends cancelled or returned, "
+              "so above it a promotion's revenue could still move noticeably.", "",
               "| Promotion | Starts | Pending share |", "|---|---|---|"]
-    lines += [f"| {p['promo_code']} | {p['starts_at']} | {p['pending_share']:.1%} |"
-              for p in findings["flagged_promotions"]]
+    lines += [f"| {promo['promo_code']} | {promo['starts_at']} | {promo['pending_share']:.1%} |"
+              for promo in findings["flagged_promotions"]]
     return "\n".join(lines) + "\n"
 
 
-def collect(spark):
-    return {"last_run": last_pipeline_run(), "reconciliation": reconciliation(spark),
+def collect(spark, dataset):
+    return {"last_run": last_pipeline_run(dataset), "reconciliation": reconciliation(spark),
             "quarantine": quarantine(spark), "corrections": corrections(spark),
             "pending_by_month": pending_by_month(spark),
             "flagged_promotions": flagged_promotions(spark)}
@@ -188,7 +194,7 @@ def run(args):
     run_log = RunLog(run_id, {"job": "trust_report", "dataset": args.dataset}, quiet=args.quiet)
     try:
         spark = run_stage(run_log, "start_spark", build_spark, f"kk-{run_id}", args.dataset)
-        findings = run_stage(run_log, "collect", collect, spark)
+        findings = run_stage(run_log, "collect", collect, spark, args.dataset)
         outcome = run_stage(run_log, "write_report", write_report, findings)
     except Exception:
         run_log.finish("failed")
