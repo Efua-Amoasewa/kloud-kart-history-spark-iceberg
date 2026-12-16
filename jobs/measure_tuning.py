@@ -26,11 +26,14 @@ import raw_sources
 import reference
 import settings
 import stages
-from runlog import RunLog, environment, new_run_id, run_stage
+from runlog import RunLog
+from runlog import StageError
+from runlog import environment
+from runlog import new_run_id
+from runlog import run_stage
 from spark_session import build_spark
 
 EVIDENCE_DIR = Path(settings.WORK_ROOT) / "evidence" / "tuning"
-MIB = 2**20
 NAME_CHARS = 60          # stage names and descriptions are cut to this length
 DESCRIPTION_CHARS = 80
 
@@ -39,7 +42,8 @@ DESCRIPTION_CHARS = 80
 SPARK_DEFAULTS = {"spark.sql.shuffle.partitions": "200",
                   "spark.sql.adaptive.enabled": "true",
                   "spark.sql.files.maxPartitionBytes": "128m",
-                  "spark.sql.files.openCostInBytes": "4m"}
+                  "spark.sql.files.openCostInBytes": "4m",
+                  "spark.sql.sources.parallelPartitionDiscovery.threshold": "32"}
 
 # (step name, Spark settings, Iceberg write distribution for curated.events).
 # Each step changes one thing from the step before it.
@@ -49,6 +53,8 @@ SPARK_DEFAULTS = {"spark.sql.shuffle.partitions": "200",
 FINAL_SETTINGS = {"spark.sql.shuffle.partitions": str(settings.SHUFFLE_PARTITIONS),
                   "spark.sql.files.maxPartitionBytes": settings.MAX_PARTITION_BYTES,
                   "spark.sql.files.openCostInBytes": settings.OPEN_COST_IN_BYTES,
+                  "spark.sql.sources.parallelPartitionDiscovery.threshold":
+                      str(settings.PARALLEL_LISTING_THRESHOLD),
                   "spark.sql.adaptive.enabled": "true"}
 
 STEPS = [
@@ -91,8 +97,10 @@ STEPS += [
     ("final_settings", FINAL_SETTINGS, settings.WRITE_DISTRIBUTION_MODE),
     ("final_without_adaptive", {**FINAL_SETTINGS, "spark.sql.adaptive.enabled": "false"},
      settings.WRITE_DISTRIBUTION_MODE),
+    # ADR-004's revisit: the legacy spread again, at the final settings.
+    ("final_legacy_spread", FINAL_SETTINGS, settings.WRITE_DISTRIBUTION_MODE),
 ]
-SPREAD_STEPS = {"legacy_spread"}
+SPREAD_STEPS = {"legacy_spread", "final_legacy_spread"}
 
 
 def rest(spark, path):
@@ -126,9 +134,9 @@ def stage_report(spark, stage_id):
             "duration_ms": duration_ms,
             "description": (stage.get("description") or "")[:DESCRIPTION_CHARS],
             "median_task_ms": round(run_times[0]), "slowest_task_ms": round(run_times[1]),
-            "shuffle_write_mib": round(stage["shuffleWriteBytes"] / MIB, 1),
-            "spill_mib": round(stage["diskBytesSpilled"] / MIB, 1),
-            "input_mib": round(stage["inputBytes"] / MIB, 1)}
+            "shuffle_write_mib": round(stage["shuffleWriteBytes"] / settings.BYTES_PER_MIB, 1),
+            "spill_mib": round(stage["diskBytesSpilled"] / settings.BYTES_PER_MIB, 1),
+            "input_mib": round(stage["inputBytes"] / settings.BYTES_PER_MIB, 1)}
 
 
 def run_step(spark, root, month, products, run_id, name, distribution):
@@ -182,11 +190,12 @@ def run(args):
     run_id = new_run_id(f"tuning-{args.month}")
     run_log = RunLog(run_id, {"job": "measure_tuning", "dataset": args.dataset,
                               "month": args.month}, quiet=args.quiet)
-    month = raw_sources.Month.parse(args.month)
     results = {"run_id": run_id, "month": args.month, "environment": environment(),
                "steps": []}
     spark = None
+    first_error = None
     try:
+        month = run_stage(run_log, "parse_month", raw_sources.Month.parse, args.month)
         root = run_stage(run_log, "locate_dataset", raw_sources.dataset_root, args.dataset)
         spark = run_stage(run_log, "start_spark", build_spark, f"kk-{run_id}", args.dataset)
         products = run_stage(run_log, "load_products", load_products, spark, root)
@@ -202,15 +211,25 @@ def run(args):
             outcome["spark_settings"] = conf
             results["steps"].append(outcome)
         run_stage(run_log, "write_results", write_results, results)
-    except Exception:
-        run_log.finish("failed")
+    except Exception as error:
+        first_error = error
         raise
     finally:
         # A step leaves the table on that step's distribution; always restore
-        # the pipeline's own, even if a step failed.
+        # the pipeline's own, even if a step failed. A failed restore is in
+        # the run log either way, and raised only if nothing failed before
+        # it, so it never hides the error that stopped a step.
+        restore_error = None
         if spark is not None:
-            run_stage(run_log, "restore_table_settings", restore_table_settings, spark)
-    run_log.finish("succeeded")
+            try:
+                run_stage(run_log, "restore_table_settings", restore_table_settings, spark)
+            except StageError as error:
+                restore_error = error
+            spark.stop()
+        failed = first_error is not None or restore_error is not None
+        run_log.finish("failed" if failed else "succeeded")
+        if restore_error is not None and first_error is None:
+            raise restore_error
     return results
 
 

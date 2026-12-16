@@ -1,0 +1,14 @@
+2026-12-16 14:56:20,223 INFO stage find_files: started
+2026-12-16 14:56:20,267 INFO stage find_files: ok in 0.0s {'files': 8555}
+2026-12-16 14:56:20,268 INFO stage list_threshold_32_trial_1: started
+2026-12-16 14:56:20,677 INFO NumExpr defaulting to 8 threads.
+2026-12-16 14:57:58,972 INFO stage list_threshold_32_trial_1: ok in 98.7s {'threshold': '32', 'trial': 1, 'seconds': 86.2, 'files_listed': 8555}
+2026-12-16 14:57:58,973 INFO stage list_threshold_100000_trial_1: started
+2026-12-16 14:58:05,426 INFO stage list_threshold_100000_trial_1: ok in 6.4s {'threshold': '100000', 'trial': 1, 'seconds': 3.1, 'files_listed': 8555}
+2026-12-16 14:58:05,427 INFO stage list_threshold_32_trial_2: started
+2026-12-16 14:59:17,484 INFO stage list_threshold_32_trial_2: ok in 72.1s {'threshold': '32', 'trial': 2, 'seconds': 66.4, 'files_listed': 8555}
+2026-12-16 14:59:17,486 INFO stage list_threshold_100000_trial_2: started
+2026-12-16 14:59:22,986 INFO stage list_threshold_100000_trial_2: ok in 5.5s {'threshold': '100000', 'trial': 2, 'seconds': 2.4, 'files_listed': 8555}
+2026-12-16 14:59:22,987 INFO stage write_results: started
+2026-12-16 14:59:23,005 INFO stage write_results: ok in 0.0s {'trials': 4}
+2026-12-16 14:59:23,024 INFO Closing down clientserver connection

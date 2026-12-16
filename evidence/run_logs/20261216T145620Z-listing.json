@@ -1,0 +1,83 @@
+{
+  "run_id": "20261216T145620Z-listing",
+  "command": "/home/jovyan/work/jobs/measure_listing.py",
+  "cohort": "cohort_1",
+  "job": "measure_listing",
+  "dataset": "history",
+  "started_at": "2026-12-16T14:56:20+00:00",
+  "finished_at": "2026-12-16T14:59:23+00:00",
+  "status": "succeeded",
+  "environment": {
+    "python": "3.13.14",
+    "pyspark": "4.1.2",
+    "os": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+    "cpu_model": "Intel(R) Core(TM) i7-10510U CPU @ 1.80GHz",
+    "cpus_visible": 8,
+    "container_cpu_quota": 4.0,
+    "spark_master": "local[4]",
+    "settings_shuffle_partitions": 16,
+    "settings_adaptive_execution": true
+  },
+  "stages": [
+    {
+      "stage": "find_files",
+      "seconds": 0.0,
+      "status": "ok",
+      "counts": {
+        "files": 8555
+      }
+    },
+    {
+      "stage": "list_threshold_32_trial_1",
+      "seconds": 98.7,
+      "status": "ok",
+      "counts": {
+        "threshold": "32",
+        "trial": 1,
+        "seconds": 86.2,
+        "files_listed": 8555
+      }
+    },
+    {
+      "stage": "list_threshold_100000_trial_1",
+      "seconds": 6.4,
+      "status": "ok",
+      "counts": {
+        "threshold": "100000",
+        "trial": 1,
+        "seconds": 3.1,
+        "files_listed": 8555
+      }
+    },
+    {
+      "stage": "list_threshold_32_trial_2",
+      "seconds": 72.1,
+      "status": "ok",
+      "counts": {
+        "threshold": "32",
+        "trial": 2,
+        "seconds": 66.4,
+        "files_listed": 8555
+      }
+    },
+    {
+      "stage": "list_threshold_100000_trial_2",
+      "seconds": 5.5,
+      "status": "ok",
+      "counts": {
+        "threshold": "100000",
+        "trial": 2,
+        "seconds": 2.4,
+        "files_listed": 8555
+      }
+    },
+    {
+      "stage": "write_results",
+      "seconds": 0.0,
+      "status": "ok",
+      "counts": {
+        "trials": 4
+      }
+    }
+  ]
+}

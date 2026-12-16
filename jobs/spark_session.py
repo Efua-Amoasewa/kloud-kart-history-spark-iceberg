@@ -20,6 +20,8 @@ def tuning_config():
         "spark.sql.adaptive.enabled": str(settings.ADAPTIVE_EXECUTION).lower(),
         "spark.sql.files.maxPartitionBytes": settings.MAX_PARTITION_BYTES,
         "spark.sql.files.openCostInBytes": settings.OPEN_COST_IN_BYTES,
+        "spark.sql.sources.parallelPartitionDiscovery.threshold":
+            str(settings.PARALLEL_LISTING_THRESHOLD),
         "spark.sql.session.timeZone": settings.SESSION_TIME_ZONE,
         "spark.sql.parquet.compression.codec": settings.PARQUET_COMPRESSION,
     }
