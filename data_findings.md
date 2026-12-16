@@ -27,10 +27,12 @@ Nana's promotion numbers if left in:
 * Lagos orders;
 * the best-selling phone's share of traffic.
 
-Every figure below comes from a file in `evidence/` and can be rerun:
+Every figure below comes from a file in `evidence/` or `reports/` and can be
+rerun:
 * the checks: `jobs/diagnose.py --dataset history`, output in `evidence/diagnosis/history/`;
 * the effects on promotions: `jobs/measure_effects.py`, output in `evidence/analysis/`;
-* the row counts: the pipeline's run log, `evidence/run_logs/20261215T072609Z-all.json`.
+* the row counts: the pipeline's run log, `evidence/run_logs/20261215T152726Z-all.json`;
+* the pending lines: `jobs/trust_report.py`, output in `reports/trust_report.json`.
 
 ## Reconciliation
 
@@ -92,8 +94,8 @@ budget on.
 
 - **What it is:** The legacy storefront called events `page_view` and
   `cart_add`. The platform, live from 14 July 2025, calls them `view` and
-  `add_to_cart` (`event_type_vocabulary.csv`). The other three types kept
-  their names.
+  `add_to_cart` (`evidence/diagnosis/history/event_type_vocabulary.csv`).
+  The other three types kept their names.
 - **How I detected it:** The event types per source system: each system
   has five values, and two pairs differ only in spelling.
 - **Scale:** 54,353,439 platform views and 7,415,279 platform cart adds.
@@ -114,14 +116,16 @@ budget on.
   re-export of the whole of November on 5 January 2026. All 220,811 lines
   appear twice. In the re-export, lines that had been `pending` carry their
   final status: 28,123 delivered, 1,751 cancelled, 1,138 returned
-  (`reexported_order_lines.csv`).
+  (`evidence/diagnosis/history/reexported_order_lines.csv`).
 - **How I detected it:** Order lines (order id plus line number) found in
   more than one export folder, with their status in each.
 - **Scale:** One month: the one with Black Friday 2025.
 - **Effect on the client's number:** Read naively, **every November line
   counts twice**. Black Friday 2025 (9,102 orders, GH₵17.9M net revenue)
-  would double. It is one of the two largest promotions and the one the
-  "sales pay for themselves" argument leans on most.
+  would double. It is the largest promotion by orders (Black Friday 2024 is
+  next with 7,147; several flash sales earned more net revenue,
+  `evidence/analysis/streaming_vs_spark.csv`), and the one the "sales pay
+  for themselves" argument leans on most.
 - **What I did about it:** The latest export of each line wins
   (`keep_latest_export`). The superseded copies are counted in the
   reconciliation. ADR-003 explains why "latest" and not "exact duplicate".
@@ -151,10 +155,13 @@ budget on.
 ### F-05: Part of February 2026 re-sent — Severity: medium
 
 - **What it is:** Events from 9 to 13 February 2026 arrived twice: once in
-  their own day's folder and again in the folder for 16 February. That is
-  429,495 events, each copy identical in every column
-  (`duplicate_event_ids.csv`: every repeated id has exactly 2 copies and 1
-  distinct content).
+  their own day's folder (or one of the next few) and again in the folder
+  for 16 February. That is 429,495 events. Every repeated id has exactly 2 copies, and
+  the copies are identical in the six columns the check compares (session,
+  customer, product, event type, time and price:
+  `evidence/diagnosis/history/duplicate_event_ids.csv`, 1 distinct content
+  per id). Device, city, referrer, order id and app version were not
+  compared.
 - **How I detected it:** Event ids seen more than once, where the copies
   sit, and a hash of their content.
 - **Scale:** 429,495 of February 2026's 4,849,196 raw rows: about 9%.
@@ -173,8 +180,9 @@ budget on.
 - **What it is:** Each month's export runs on the 2nd of the next month.
   About two thirds of the lines ordered in a month's last five days are
   still `pending` (63-67% by day, against 0% earlier in the month;
-  `pending_by_day_of_month.csv`). Only November 2025, re-exported, has
-  final statuses. In total 554,092 curated lines (10.9%) are pending.
+  `evidence/diagnosis/history/pending_by_day_of_month.csv`). Only November
+  2025, re-exported, has final statuses. In total 554,092 curated lines (10.9%) are pending
+  (the sum of `pending_by_month` in `reports/trust_report.json`).
 - **How I detected it:** The share of pending lines by days before
   month-end.
 - **Scale:** 12 of the 74 promotions have at least a quarter of their lines
@@ -198,7 +206,7 @@ budget on.
 
 - **What it is:** Customer 100001 orders 20-200 units a line (37,063 such
   lines over two years) at normal prices. It looks like a reseller
-  (`bulk_buyers.csv`).
+  (`evidence/diagnosis/history/bulk_buyers.csv`).
 - **How I detected it:** Line quantities of 20 or more, by customer: one
   account holds all of them.
 - **Scale:** GH₵2.39bn of the history's GH₵6.76bn line value. Inside the
@@ -219,14 +227,26 @@ budget on.
 ### F-08: Late arrivals and folders named by arrival — Severity: low, for reprocessing
 
 - **What it is:** Folders are named by when events *arrived*, not when
-  they happened. 13% of platform events arrive a day or more later, up to
-  7 days (`arrival_lag.csv`). 158,061 legacy events are filed under the
-  following month's folder (`legacy_month_spill.csv`).
-- **How I detected it:** Folder date against event date.
-- **Scale:** 9,678,736 platform events (13.3%) arrived a day or more after
-  they happened; 158,061 legacy events are in a later month's folder.
+  they happened. 12.8% of platform events arrive a day or more later, at
+  most 4 days later (`evidence/diagnosis/history/arrival_lag.csv`).
+  158,061 legacy events are filed under the following month's folder
+  (`evidence/diagnosis/history/legacy_month_spill.csv`).
+- **How I detected it:** Folder date against event date. The lags of 5, 6
+  and 7 days in the arrival-lag file are not late arrivals: they are F-05's
+  re-sent copies of 11, 10 and 9 February, filed on 16 February. Their
+  counts (142,290, 141,611 and 124) equal the re-sent copies of those days
+  in `evidence/diagnosis/history/duplicate_event_ids.csv`.
+- **Scale:**
+  * The arrival-lag file counts 9,678,736 platform rows filed a day or more
+    after their event. 429,495 of them are F-05's re-sent copies: all of
+    the 5-7 day lags, 145,180 of the 145,217 rows at 4 days (re-sends of
+    12 February) and 290 of the rows at 3 days (13 February).
+  * That leaves 9,249,241 genuinely late events: 12.8% of the 72,155,649
+    platform events left once the re-sent copies are removed. Only 37 of
+    them arrived 4 days late.
+  * 158,061 legacy events are in a later month's folder.
 - **Effect on the client's number:** None when everything is read at once.
-  Reprocessing one month by its folders would miss up to 7 days of late
+  Reprocessing one month by its folders would miss up to 4 days of late
   events and double-count none.
 - **What I did about it:** A month reads its own folders plus 10 days of
   the next (`LATE_ARRIVAL_DAYS`), filters by the event's own time, and the
@@ -240,10 +260,11 @@ budget on.
 - **What it is:**
   * **Customer ids:** the legacy system writes numbers and leaves anonymous
     shoppers null; the platform writes `C0001234` in orders and 0 for
-    anonymous shoppers in events (`customer_id_formats.csv`).
+    anonymous shoppers in events
+    (`evidence/diagnosis/history/customer_id_formats.csv`).
   * **Prices:** legacy prices are cedis, platform prices are whole pesewas
-    (`price_units.csv`: shown price over list price is 1.00 in both
-    systems once converted).
+    (`evidence/diagnosis/history/price_units.csv`: shown price over list
+    price is 1.00 in both systems once converted).
 - **How I detected it:** Comparing each system's column types (the schema
   check reads them from every file), the forms anonymous shoppers take, and
   shown prices against list prices.
@@ -262,9 +283,11 @@ budget on.
 
 ### F-10: Thousands of tiny files from the early platform exporter — Severity: low; speed, not correctness
 
-- **What it is:** Until 13 October 2025 the platform wrote 96 files a day
-  of about 1,200 rows each.
-- **How I detected it:** Files per export folder (`files_per_folder.csv`).
+- **What it is:** Until 13 October 2025 the platform wrote 96 files a day,
+  each small: August 2025's 3,936 files held 5,598,751 rows, about 1,400
+  per file (`evidence/layout/20261215T083455Z-layout.json`).
+- **How I detected it:** Files per export folder
+  (`evidence/diagnosis/history/files_per_folder.csv`).
 - **Scale:** 8,843 of the 9,229 clickstream files, in 93 daily folders.
 - **Effect on the client's number:** None on the figures. Reading is slow:
   August 2025 took 46.3 s from its raw files against 1.5 s compacted
@@ -281,11 +304,11 @@ budget on.
 | Almost no data on 12 and 13 July 2025 (258 and 87 events, against about 120,000 a day) | A two-day hole in the history | It is the cut-over weekend before the platform went live on the 14th. The few events are shoppers browsing just before midnight ahead of early orders. These days are excluded as comparison days for baselines |
 | Legacy timestamps have no time zone; platform ones are UTC | Mixing them could shift every legacy event | Ghana is UTC+0 with no summer time. The hour-of-day profile is the same in both systems: peak at 20:00 (8.54% and 8.17% of events), low at 03:00 (0.43% in both) |
 | 11,637 order lines with a price of zero | Looks like missing prices | All carry promo code `FREEGIFT`: the free gift added to some flash-sale orders |
-| 266,000 order lines from Lagos | Lagos is in Nigeria; the shop is Ghanaian | A real, consistent city in both systems, with normal orders. Not filtered. See "Could not verify" |
+| 266,000 order lines from Lagos | Lagos is in Nigeria; the shop is Ghanaian | The sixth-largest city in the order exports (265,945 raw lines, `evidence/diagnosis/history/cities.csv`), with nothing that marks its lines as broken. Not filtered. See "Could not verify" |
 | One phone has 14.4% of all product events, the next 11.6% | Looks like a duplicated product | Two genuine best-sellers. It would skew any step that shuffled by product; none does (ADR-004) |
 | Searches have no product and no price | Missing values | A search names no product. Not flagged |
 | 31% of events are anonymous (null or 0 customer) | Missing customer ids | Shoppers who haven't signed in; both systems mark them, in different ways (F-09) |
-| Products with no events before a date | Missing history | 12% of products launched during the history; they have no events before launch, as they shouldn't |
+| Products with no events before a date | Missing history | Read as products launched during the history, which have no events before launch, as they shouldn't. How many products this covers was not measured |
 
 ## Could not verify
 
