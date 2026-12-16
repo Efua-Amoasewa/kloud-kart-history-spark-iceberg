@@ -2,11 +2,11 @@
 
 ## Target
 
-| Target (from the brief) | Measured | Met? |
+| Target (from the brief) | Measured with the final code | Met? |
 |---|---|---|
-| Full rebuild of the curated history in under 20 minutes on the lab machine | **19.2 minutes** (1,154 s), final code; the previous run of near-identical code took 22.4 minutes (1,341 s) | **Met in the final run, by 46 s. Borderline:** runs on this laptop vary by up to ±25% |
-| One month reprocessed in under 3 minutes, without touching the others | **131 s, 134 s, 139 s** (three different months) | **Yes** |
-| Single-month result identical to the full rebuild | identical row counts and row hashes, all 24 months, both tables | **Yes** |
+| Full rebuild of the curated history in under 20 minutes on the lab machine | 1,155 s (19.3 min) and 1,235 s (20.6 min) in two runs | **Borderline:** met in one run by 45 s, missed in the other by 35 s |
+| One month reprocessed in under 3 minutes, without touching the others | 117 s, 124 s, 135 s (three different months); every other month proven unchanged | **Yes** |
+| Single-month result identical to the full rebuild | Identical row counts and row hashes, all 24 months, both tables | **Yes** |
 
 ## Method
 
@@ -19,35 +19,47 @@
   * The Pandas baseline runs in the bundle's `pandas` service, pinned to 2 CPUs and 2 GB, no swap.
   * The limits were never changed.
   * Every run log records the environment it ran in (`environment` in each
-    `evidence/run_logs/*.json`). `cpus_visible` there reports the host's 8
-    logical CPUs; the container's quota is 4.
+    `evidence/run_logs/*.json`). `cpus_visible` reports the host's 8 logical
+    CPUs; logs from the final code also record `container_cpu_quota`: 4.0.
 - **Data:** the `cohort_1` history from `generate_history.py` at scale 1.0:
-  2,156,991,958 bytes in 9,257 files; 107,923,388 events and 5,310,290 order lines.
+  2,156,991,958 bytes in 9,257 files (9,255 Parquet, 2 CSV); 107,923,388
+  events and 5,310,290 order lines.
 - **What was timed:**
-  * Full rebuild and month runs: from the run log's `started_at` to
-    `finished_at` (`run_pipeline.py`, submitted with `spark-submit`). This
-    covers every stage from the contract check to the promotion table; only
+  * Full rebuilds and month runs: wall time from the run log's `started_at`
+    to `finished_at` (`run_pipeline.py` under `spark-submit`). This covers
+    every stage from the contract check to the promotion table; only
     `spark-submit`'s own launch is outside it.
-  * Stage times are the `seconds` of each stage in the same log.
-  * Baseline: wall time of the report script as a child process; peak
-    memory from the container's cgroup (`memory.peak`), the figure the 2 GB
-    limit is enforced on.
+  * Stage times are the `seconds` of each stage in the same log. They add up
+    to the wall time to within a second.
+  * Baseline: wall time of the report script as a child process; memory from
+    the container's cgroup and the script's own peak (see that section).
 - **Runs, warm or cold, and which figure is reported:**
   * Each full rebuild and month run is a fresh `spark-submit`, so cold.
-  * The tuning steps run one after another in one session. The first step
-    of a session runs cold and was 20-25 s slower in every session that
-    repeated a step, so warm repeats are reported where they exist.
+  * Tuning steps run one after another in one session. The first step of a
+    session runs cold; where a step was repeated, the warm repeat is reported.
   * The laptop's timings vary by up to ±25% between identical runs
     (OneDrive sync and a browser were running), so single runs are labelled
-    as such.
+    as such, and medians are given where a scenario ran more than once.
 - **How to reproduce:** the commands in `README.md`. Tuning:
   `jobs/measure_tuning.py --month <m> --steps ...`. Layout:
   `jobs/measure_layout.py`. Baselines: `baseline/measure_baseline.py`.
-  Per-stage Spark evidence: `jobs/summarize_event_log.py` on the run's
-  event log, or the history server (`docker compose --profile history up -d
+  Per-stage Spark evidence: `jobs/summarize_event_log.py` on the run's event
+  log, or the history server (`docker compose --profile history up -d
   spark-history`, then http://localhost:18080).
 
 ## Results
+
+Every scenario measured with the final code. p95 is not given for scenarios
+with three runs or fewer: with so few runs it would be the worst run.
+
+| Scenario | Runs | Median | p95 | Worst | Target met? |
+|---|---|---|---|---|---|
+| Full rebuild, 1x history, adaptive execution on | 2 | 1,195 s (19.9 min) | n/a | 1,235 s (20.6 min) | Borderline: 1 of 2 runs under 20 min |
+| Full rebuild, 1x, adaptive execution off | 1 | 1,393 s (23.2 min) | n/a | 1,393 s | No (setting rejected) |
+| One month, 1x (2025-12, 2026-02, 2026-03) | 3 | 124 s | n/a | 135 s | Yes (under 180 s) |
+| Full rebuild, 2x volume | 1 | 2,069 s (34.5 min) | n/a | 2,069 s | No (2x is beyond the brief's volume) |
+| One month, 2x volume (2025-12, 2026-03) | 2 | 204 s | n/a | 218 s | No (just over 180 s) |
+| Promotion report on the 2 GB laptop, 1x (single-machine alternative) | 3 | 141.7 s | n/a | 203.0 s | Finished every time (no target set) |
 
 ### Where Adwoa's Pandas script fails (2 GB, 2 CPUs)
 
@@ -62,143 +74,178 @@
 
 **Why:**
 * It reads every column of every file into memory and concatenates them.
-  Parquet's compressed columns become uncompressed pandas objects, with
-  text held as one Python object per value.
+  Parquet's compressed columns become uncompressed pandas objects, with text
+  held as one Python object per value.
 * Before it can compute anything, it needs the whole history in memory at
   once.
-* Peak memory is already 1,486 MiB at 2% of the data, and memory grows
-  with the data. A bigger laptop only moves the wall: the full history
-  would need tens of gigabytes this way.
+* Peak memory is already 1,486 MiB at 2% of the data, and memory grows with
+  the data. A bigger laptop only moves the wall: the full history would need
+  tens of gigabytes this way.
 
 ### The same job on one machine, done differently (2 GB, 2 CPUs)
 
-`baseline/streaming_promo_report.py` computes the same promotion table with
-the pipeline's own cleaning rules, on the same 2 GB laptop:
+`baseline/streaming_promo_report.py` computes the promotion table with the
+pipeline's business rules on the same 2 GB laptop:
 
 | Data | Chunk | Result | Wall time | Container peak | Script's own peak |
 |---|---|---|---|---|---|
 | 2% (dev) | 1 month | finished | 33.6 s | 467 MiB | not recorded |
 | 1x (history) | 1 month | killed in the 14th month | 106.9 s | 2,048 MiB | not recorded |
-| **1x (history)** | **8 days** | **finished, 74 promotions** | 203.0 s (first run); **107.6 s** (rerun) | 1,461 / 1,484 MiB | **1,548 MiB** |
+| **1x (history)** | **8 days** | **finished, 74 promotions** | 203.0 s, 107.6 s, **141.7 s** (final code) | 1,461 / 1,484 / 2,048 MiB | 1,548 / **1,526 MiB** |
 | 2x (`--scale 2.0`, 4.13 GB) | 8 days | killed out of memory | 116.2 s | 2,048 MiB | 2,112 MiB |
 | **2x** | **4 days** | **finished, 74 promotions** | **231.7 s** | 1,744 MiB | **1,675 MiB** |
 
-It reads only the four to ten columns it needs, filters rows while
-scanning, and keeps only hourly totals. **Memory follows the chunk size,
-not the length of the history:** twice the data with half-size chunks fits
-in the same 2 GB.
+It reads only the four to ten columns it needs, filters rows while scanning,
+and keeps only hourly totals. **Memory follows the chunk size, not the
+length of the history:** twice the data with half-size chunks fits in the
+same 2 GB.
 
 "Container peak" is the cgroup's `memory.peak`, the figure the 2 GB limit is
 enforced on. It includes file cache the kernel reclaims under pressure, so
-it can sit near 2 GB without danger: two exploratory runs with smaller
-chunks (2x with 2-day chunks, 1x with 4-day chunks) read 2,048 and 1,963 MiB
-there and finished. "Script's own peak" is the script's peak resident memory
-(`getrusage`), recorded from the 107.6 s run on. The 1x run took 203.0 s the
-first time and 107.6 s when the files were already in the operating
-system's cache.
+it can sit at 2 GB without danger: the final-code run read 2,048 MiB there
+and finished, its own memory peaking at 1,526 MiB. "Script's own peak" is
+the script's peak resident memory (`getrusage`), recorded from the 107.6 s
+run on. Wall times vary with how much of the data is already in the
+operating system's file cache.
 
 ### The Spark pipeline (4 CPUs, 6 GB)
 
 | Run | What changed | Wall time | Events part | Order-lines part |
 |---|---|---|---|---|
 | First version (`20261214T143927Z`) | Iceberg's default hash write distribution, full-row dedupe window, cached counting pass | stopped after 2 of 24 months (kill rehearsal); 265.1 s for 6,663,713 events; **projected about 72 minutes** in proportion to events (a projection, not a measurement) | 228.0 s for 2 months | 37.1 s for 2 months |
-| Rebuild 1 (`20261214T150641Z`) | distribution none, id-only dedupe, counts observed during the write | **1,510 s (25.2 min)** | 1,020.9 s | 239.2 s |
-| Rebuild 2 (`20261214T153216Z`) | filters pushed down to raw files | 1,572 s (26.2 min) | 1,103.1 s | 235.7 s |
-| Rebuild 3 (`20261214T161345Z`) | three months per commit, 16 MB splits, edge folders only for the outside-history search | 1,424 s (23.7 min) | 999.7 s | 146.1 s |
+| Rebuild 1 (`20261214T150641Z`) | distribution none, id-only dedupe, counts observed during the write | 1,511 s (25.2 min) | 1,020.9 s | 239.2 s |
+| Rebuild 2 (`20261214T153216Z`) | filters pushed down to raw files | 1,573 s (26.2 min) | 1,103.1 s | 235.7 s |
+| Rebuild 3 (`20261214T161345Z`) | three months per commit, 16 MB splits, edge folders only for the outside-history search | 1,425 s (23.8 min) | 999.7 s | 146.1 s |
 | Rebuild 4 (`20261215T072609Z`) | 256 KB file open cost, hourly activity in one scan | 1,341 s (22.4 min) | 1,047.5 s (78.1%) | 155.5 s (11.6%) |
-| **Final code (`20261215T105157Z`)** | mid-lab partition spec in place (month + category), repeated ids kept inside Spark (the 2x fix) | **1,154 s (19.2 min)** | 883.8 s (76.6%) | 135.0 s (11.7%) |
+| Rebuild 5 (`20261215T105157Z`) | mid-lab partition spec in place, repeated ids kept inside Spark (the 2x fix) | **1,155 s (19.3 min)** | 883.8 s (76.6%) | 135.0 s (11.7%) |
+| **Final code** (`20261215T152726Z`) | the review's fixes (rollback, null checks; no change to the work done) | **1,235 s (20.6 min)** | 942.0 s (76.3%) | 167.7 s (13.6%) |
+| Final code, adaptive execution off (`20261215T162041Z`) | `--spark-conf spark.sql.adaptive.enabled=false` | 1,393 s (23.2 min) | 1,064.2 s | 205.8 s |
 
-Rebuild 2 had faster code than rebuild 1 but took longer. That is the
-laptop's run-to-run variation, and it is why single-run comparisons below
-are backed by stage-level evidence and not by totals alone.
+Rebuild 2 had faster code than rebuild 1 but took longer, and rebuild 5
+and the final-code run did the same work 80 s apart. That is the laptop's run-to-run
+variation, which is why the comparisons below lean on stage-level evidence
+and not on totals alone.
 
-Every one of these runs reconciled every raw row: 107,923,388 events (583
-outside the history window, 429,495 re-sent duplicates removed) and
-5,310,290 order lines (220,811 superseded by the November re-export).
+Every run reconciled every raw row: 107,923,388 events (583 outside the
+history window, 429,495 re-sent duplicates removed) and 5,310,290 order
+lines (220,811 superseded by the November re-export). After each of the
+last three rebuilds, both tables were compared with their state before it:
+identical row for row in all 24 months
+(`evidence/equivalence/20261215T111118Z-...`, `...154808Z-...`, `...164402Z-...`).
 
 ### Twice the volume (`--scale 2.0`, the generator's maximum)
 
 | Run | Result | Wall time |
 |---|---|---|
-| First attempt (`20261215T094944Z`) | **killed for memory** in the duplicate quarter after five quarters had committed (the driver held about 863,000 repeated ids; fixed, `evidence/drills/2026-12-15_2x_driver_out_of_memory.md`) | 1,461 s before the kill |
+| First attempt (`20261215T094944Z`) | **killed for memory** in the duplicate quarter after five quarters had committed (the driver held about 863,000 repeated ids; fixed, `evidence/drills/2026-12-15_2x_driver_out_of_memory.md`) | 1,462 s before the kill |
 | After the fix (`20261215T101613Z`) | succeeded: 216,001,964 events (863,142 duplicates, 827 outside the window) and 10,621,155 order lines reconcile | **2,069 s (34.5 min)** |
 
-Twice the data took 1.54x the time. ADR-001 projects triple volume from these two points.
+Twice the data took 1.79x the time of rebuild 5, which ran exactly the same
+code (1,155 s). ADR-001 projects triple volume from these two points.
 
 ### Two independent implementations agree
 
-The Spark promotion table and the single-machine streaming report share
-only the business rules. Compared promotion by promotion
+The Spark promotion table and the single-machine streaming report share only
+the business rules. Compared promotion by promotion
 (`evidence/analysis/streaming_vs_spark.csv`, `jobs/compare_with_streaming.py`),
 **all 74 promotions match**: views, cart adds, purchases and orders exactly,
 and net revenue within one cedi. Both total 195,632 orders and
-GH₵447,717,219.07.
+GH₵447,717,219.07. The comparison was repeated with the final code of both,
+with the same result.
 
 ### Single-month reprocessing
 
-| Month | Wall time | Events stage | Note |
-|---|---|---|---|
-| 2025-12 (busiest month) | 131 s | 65.1 s | |
-| 2026-02 (the re-sent days) | 134 s | 65.3 s | |
-| 2026-03 (Finance's corrections) | 139 s | 61.6 s | corrections re-applied: 26.6 s |
-| 2026-07, first run after the mid-lab change | **188 s (over target)** | 100.7 s | re-applied all 1,884 corrections to fill the new reason column (29.3 s) |
-| 2026-08, 2026-09 after the change | 124 s, 124 s | 59.9 s, 58.7 s | |
-| **2025-12 at twice the volume** | **218 s (over target)** | 132.2 s | `--dataset scale_2.0` |
-| **2026-03 at twice the volume** | **189 s (over target)** | 98.0 s | corrections re-applied: 31.6 s |
+| Month | Code | Wall time | Events stage | Note |
+|---|---|---|---|---|
+| 2025-12 (busiest month) | final | **124 s** | 59.9 s | |
+| 2026-02 (the re-sent days) | final | **117 s** | 63.0 s | |
+| 2026-03 (Finance's corrections) | final | **135 s** | 54.4 s | corrections re-applied |
+| 2025-12, 2026-02, 2026-03 | before the review | 131 s, 134 s, 139 s | 65.1 s, 65.3 s, 61.6 s | |
+| 2026-07, first run after the mid-lab change | before the review | 188 s (over target) | 100.7 s | re-applied all 1,884 corrections to fill the new reason column (29.3 s) |
+| 2026-08, 2026-09 after the change | before the review | 124 s, 124 s | 59.9 s, 58.7 s | |
+| 2025-12 at twice the volume | rebuild-5 code | 218 s (over target) | 132.2 s | `--dataset scale_2.0` |
+| 2026-03 at twice the volume | rebuild-5 code | 189 s (over target) | 98.0 s | corrections re-applied: 31.6 s |
 
-After the three runs (December, February, March),
-`jobs/check_month_matches_full.py` compared both tables with the full
-rebuild's snapshot. Row counts and a hash of every row's values matched in
-all 24 months (`evidence/equivalence/20261215T075707Z-equivalence-2026-03.json`).
+After the three final-code month runs, `jobs/check_month_matches_full.py`
+compared both tables with the full rebuild's snapshot: row counts and a
+hash of every row's values matched in all 24 months
+(`evidence/equivalence/20261215T155802Z-equivalence-2026-02.json`).
+
+### Open-table operations
+
+* **Time travel on Finance's corrections.** The order lines read at the
+  tagged snapshots (`VERSION AS OF 'before_finance_corrections'` and
+  `'after_finance_corrections'`, `evidence/analysis/corrections_time_travel.csv`):
+
+  | Version | Lines | Total discount | Net revenue | FS2603A net revenue |
+  |---|---|---|---|---|
+  | before_finance_corrections | 5,089,479 | GH₵113,329,123.69 | GH₵6,359,239,344.68 | GH₵2,382,056.08 |
+  | after_finance_corrections | 5,089,479 | GH₵113,676,706.20 | GH₵6,358,891,762.17 | GH₵2,034,473.57 |
+
+  The difference is exactly Finance's GH₵347,582.51, all in one promotion.
+* **Maintenance**, with its effect (`evidence/run_logs/*-maintenance.json`):
+
+  | Run | Compaction | Snapshot expiry | Orphan clean-up |
+  |---|---|---|---|
+  | `20261215T083752Z`, expiry window 12 h | events 749 to 130 files (1.77 GB to 1.53 GB, sorted by time) in 743.7 s | events 89 to 19 snapshots, 4,957 unreferenced data files deleted; retained bytes 10.8 GB to 5.66 GB | dry run: 0 |
+  | `20261215T160800Z`, default one-week window | events 3,421 to 120 files in 364.5 s; order lines 369 to 24 | nothing old enough to expire | 176 orphan files removed: superseded table-metadata versions (`vN.metadata.json`) left by earlier commits. No orphan data files: the killed and rolled-back writes had left none |
 
 ## Before / after
 
 ### Tuning steps on one month of events
 
-December 2025, 6,785,351 events (`evidence/tuning/`). Each row changes one
-thing. The first block ran the first version of the month build, the second
-the reworked one.
+December 2025, 6,785,351 events (`evidence/tuning/`). The first block ran
+the first version of the month build, the second the reworked one, the
+third the final settings. Where a row changes more than one thing, it says so.
 
-| Step | Before | After | Change | Why (Spark UI evidence) |
+| Query / stage | Before | After | Change | Why (Spark UI evidence) |
 |---|---|---|---|---|
 | Adaptive execution off (Spark defaults: 200 shuffle partitions, AQE on) | 122.2 s (cold, first step) | 100.2 s | -18% (partly warm-up) | |
-| Shuffle partitions 200 to 16 (AQE on) | 100.2 s | 92.2 s | -8% | fewer, fuller shuffle tasks for 4 CPUs |
+| Shuffle partitions 200 to 16 **and** adaptive execution back on (two changes) | 100.2 s | 92.2 s | -8% | fewer, fuller shuffle tasks for 4 CPUs |
 | Write distribution hash to none | 92.2 s | 86.3 s | -6% | hash sent each month to one writing task |
 | Write distribution none to range (sorted) | 86.3 s | 101.0 s | +17%, rejected | extra sampling and sort shuffle |
 | Code rework: id-only dedupe, counts observed during the write (both warm, distribution none, 128 MB splits) | 86.3 s | 43.2 s | -50% | removes a 546 MiB shuffle with 397 MiB spilled, and a 44 s cached counting pass |
 | Input splits 128 MB to 16 MB (warm repeats) | 43.2 s, 43.8 s | 39.7 s | -9% | 4 tasks became 18; slowest task 24.8 s became 9.6 s |
+| Adaptive execution off at the final settings (two alternating pairs) | 76.5 s, 82.9 s (median 79.7 s) | 71.5 s, 47.9 s (median 59.7 s) | -25% on this month | but a whole rebuild with it off took 1,393 s against 1,155-1,235 s with it on, so it stays on |
 
 On August 2025 (micro-batch month, 3,936 raw files):
 
-| Step | Before | After | Change | Why |
+| Query / stage | Before | After | Change | Why |
 |---|---|---|---|---|
 | 16 MB splits with the default 4 MB open cost | 65.4 s at 128 MB | 112.7 s (warm) | +72% | each task held about 3 tiny files: 984 tasks |
 | Open cost 4 MB to 1 MB | 112.7 s | 75.9 s | -33% | 246 tasks |
 | Open cost 1 MB to 256 KB | 75.9 s | 64.1 s | -16% | 70 tasks |
 
-Against the original 128 MB splits (65.4 s warm), the 16 MB / 256 KB pair
-is about level on a micro-batch month (-2%). The open cost removes the
-penalty that small splits put on small files; the gain of 16 MB splits is on
-the platform months (December above).
+Against the original 128 MB splits (65.4 s warm), the 16 MB / 256 KB pair is
+about level on a micro-batch month (-2%). The open cost removes the penalty
+that small splits put on small files; the gain of 16 MB splits is on the
+platform months (December above).
 
 ### Stage-level evidence of uneven work
 
-From the event logs, `evidence/spark_ui/untuned_rebuild_hash_distribution.json`:
+From the event logs (`jobs/summarize_event_log.py`):
 
-* **Writes on one task.** Under hash distribution, the October and November
-  2024 writes each ran as one task: 24.7 s and 30.3 s, reading 234.3 MiB and
-  243.0 MiB of shuffle, while the other three CPUs idled.
-* **Read stragglers.** A legacy read stage's slowest task took 62.3 s
-  against a median of 9.1 s (6.8x). The legacy exporter wrote row groups of
-  1,048,576 rows, which no task can split.
-
-ADR-004 has the full analysis.
+* **First version** (`evidence/spark_ui/untuned_rebuild_hash_distribution.json`):
+  * **Writes on one task.** Under hash distribution, the October and
+    November 2024 writes each ran as one task: 24.7 s and 30.3 s, reading
+    234.3 MiB and 243.0 MiB of shuffle, while the other three CPUs idled.
+  * **Read stragglers.** A legacy read stage's slowest task took 62.3 s
+    against a median of 9.1 s (6.8x). The legacy exporter wrote row groups
+    of 1,048,576 rows, which no task can split.
+* **Final code** (`evidence/spark_ui/final_rebuild.json`): the one-task
+  writes are gone (the three longest write stages ran 155, 20 and 41
+  tasks), but stragglers remain. Their slowest tasks took 11.2x, 3.2x and
+  9.1x the median (24.1 s against 2.2 s in the worst), in the quarters with
+  legacy files. That is the legacy row-group effect ADR-004 chose to leave
+  alone; its revisit trigger (a ratio above 3) is now met, and ADR-004
+  records the next step.
 
 ### File layout experiments
 
-The last 90 days of events (2026-07-01 to 2026-09-30, 16.35 million rows),
-written six ways. Each query is the median of 3 warm runs; files and bytes
-read come from Iceberg's own scan metrics (`evidence/layout/20261215T082513Z-layout.json`).
+The history's last three months of events (2026-07-01 to 2026-09-30, 16.35
+million rows), written six ways. Each query is the median of 3 runs; files
+and bytes read come from Iceberg's own scan metrics
+(`evidence/layout/20261215T082513Z-layout.json`).
 
 | Layout | Write | Files | Size | 90 days, one category | 2-hour promotion, all categories |
 |---|---|---|---|---|---|
@@ -217,34 +264,33 @@ event id).
 
 On the live table, before and after the mid-lab partition change (ADR-005):
 
-| Query | Before | After | Change | After the next compaction |
+| Query / stage | Before | After | Change | After the next compaction |
 |---|---|---|---|---|
 | 90 days, one category | 3.41 s, 53 files, 265 MB read | **1.24 s, 25 files, 82 MB read** | -64% time, -69% bytes | 1.21 s, 3 files, 71 MB |
 | 2 hours, all categories | 0.60 s, 6 files, 50 MB | 0.92 s, 35 files, 90 MB | +53% time, +79% bytes | 0.52 s, 5 files, 77 MB |
 
 ## Caveats
 
-- **The full-rebuild target is borderline.** The final code's run took
-  19.2 minutes; the run before it, with nearly the same code, took 22.4.
-  About three quarters of a rebuild goes on reading, checking,
-  de-duplicating and writing the 107.9 million events (76.6% in the final
-  run). The July-September 2025 quarter, with its thousands of micro-batch
-  files, costs the most: 178.5 s against 75.8-117.3 s for the other
-  quarters. What would make the target safe rather than borderline:
+- **The full-rebuild target is borderline.** Two runs of the final work took
+  19.3 and 20.6 minutes; earlier versions took 22-26. About three quarters of
+  a rebuild goes on reading, checking, de-duplicating and writing the 107.9
+  million events (76.3% in the final run). The July-September 2025 quarter,
+  with its thousands of micro-batch files and the last legacy month, costs
+  the most: 216.9 s against 76.4-126.1 s for the others. What would make the
+  target safe rather than borderline:
   1. A machine with more cores. The work is spread over every core; the
-     tasks are no longer the bottleneck.
+     tasks are no longer the bottleneck (expected, not measured here).
   2. Writing snappy instead of zstd: 23% faster writes, but 39% more bytes
      for every later query.
-  3. Not rebuilding in full at all: a month takes about 2 minutes, and
+  3. Spreading the legacy row groups (ADR-004, Alternative C), now that its
+     revisit trigger is met.
+  4. Not rebuilding in full at all: a month takes about two minutes, and
      nothing in the brief's day-to-day work needs a full rebuild.
-- **Variation between runs.** Identical runs differed by up to ±25%. The
-  full-rebuild figures are single runs, not medians: each costs about 20
-  minutes, and five rebuilds of the evolving code were measured instead of
-  repeating one. Treat the totals as ±5 minutes; the stage-level
-  comparisons are firmer.
-- **After the final-code rebuild**, both tables were compared with their
-  state before it: identical row for row in all 24 months
-  (`evidence/equivalence/20261215T111118Z-equivalence-2026-02.json`).
+- **Variation between runs.** Identical runs differed by up to ±25%. Treat
+  each total as ±5 minutes; the stage-level comparisons are firmer.
+- **The adaptive-execution result depends on scope.** On one month it was
+  faster off; on a whole rebuild it was slower off. The whole-rebuild result
+  decides, because that is what the target measures.
 - **The 72-minute figure for the first version is a projection** from its
   first two months, not a measurement.
 - **Warm against cold.** In-session tuning steps after the first are warm;
