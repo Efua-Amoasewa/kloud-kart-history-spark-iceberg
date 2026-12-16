@@ -22,7 +22,9 @@ import schemas
 import settings
 import transform_events
 import transform_orders
-from runlog import RunLog, new_run_id, run_stage
+from runlog import RunLog
+from runlog import new_run_id
+from runlog import run_stage
 from spark_session import build_spark
 
 EVIDENCE_ROOT = Path(settings.WORK_ROOT) / "evidence" / "diagnosis"
@@ -290,6 +292,7 @@ def run(args):
     run_id = new_run_id(f"diagnose-{args.dataset}")
     run_log = RunLog(run_id, {"job": "diagnose", "dataset": args.dataset}, quiet=args.quiet)
     folder = EVIDENCE_ROOT / args.dataset
+    spark = None
     try:
         folder.mkdir(parents=True, exist_ok=True)
         root = run_stage(run_log, "locate_dataset", raw_sources.dataset_root, args.dataset)
@@ -303,6 +306,9 @@ def run(args):
     except Exception:
         run_log.finish("failed")
         raise
+    finally:
+        if spark is not None:
+            spark.stop()      # release the driver's memory and the UI port
     run_log.finish("succeeded")
     return run_log.record
 

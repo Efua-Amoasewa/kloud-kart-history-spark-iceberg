@@ -33,7 +33,9 @@ clone ends up with the same tables by the same route.
 import argparse
 
 import settings
-from runlog import RunLog, new_run_id, run_stage
+from runlog import RunLog
+from runlog import new_run_id
+from runlog import run_stage
 from spark_session import build_spark
 
 
@@ -102,13 +104,18 @@ def parse_args(argv=None):
 
 def run(args):
     run_id = new_run_id("evolve")
-    run_log = RunLog(run_id, {"job": "evolve_tables"}, quiet=args.quiet)
+    run_log = RunLog(run_id, {"job": "evolve_tables", "dataset": args.dataset},
+                     quiet=args.quiet)
+    spark = None
     try:
         spark = run_stage(run_log, "start_spark", build_spark, f"kk-{run_id}", args.dataset)
         apply_all(run_log, spark)
     except Exception:
         run_log.finish("failed")
         raise
+    finally:
+        if spark is not None:
+            spark.stop()      # release the driver's memory and the UI port
     run_log.finish("succeeded")
     return run_log.record
 

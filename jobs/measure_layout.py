@@ -29,7 +29,10 @@ from pyspark.sql import functions as F
 import raw_sources
 import settings
 import transform_events
-from runlog import RunLog, environment, new_run_id, run_stage
+from runlog import RunLog
+from runlog import environment
+from runlog import new_run_id
+from runlog import run_stage
 from spark_session import build_spark
 
 EXPERIMENT_NS = f"{settings.CATALOG}.experiments"
@@ -39,6 +42,8 @@ WINDOW_END = "2026-10-01"
 # Each query runs this many times and the median is reported. There is no
 # separate warm-up run: the first of the three is usually the slowest.
 QUERY_REPEATS = 3
+# The first full month of the early platform exporter's micro-batch files.
+RAW_SMALL_FILES_MONTH = "2025-08"
 
 # One row per variant: (name, partition clause, write order, compression).
 VARIANTS = [
@@ -52,6 +57,10 @@ VARIANTS = [
 ]
 
 # Adwoa's typical new question: one category, every day of the last 90 days.
+# Both queries are kept exactly as measured, so the evidence can be rerun.
+# The daily query covers 90 days (2 July to 29 September 2026) of one
+# category, Fashion; the promotion query is a two-hour evening window
+# (19:00-21:00, when promotions run) on a day inside the same months.
 DAILY_CATEGORY_QUERY = """
     SELECT event_date, COUNT_IF(event_type = 'view') AS views,
            COUNT_IF(event_type = 'cart_add') AS cart_adds,
@@ -160,7 +169,7 @@ def raw_small_files(spark, dataset):
     its thousands of small files, then from a compacted copy of the same rows.
     """
     root = raw_sources.dataset_root(dataset)
-    month = raw_sources.Month.parse("2025-08")
+    month = raw_sources.Month.parse(RAW_SMALL_FILES_MONTH)
     files = raw_sources.platform_event_files(root, month)
     # Both reads sum the length of every event id, so both must read a real
     # column: a bare count(*) is answered from file metadata, which would
@@ -210,6 +219,7 @@ def run(args):
                      quiet=args.quiet)
     results = {"run_id": run_id, "window": [WINDOW_START, WINDOW_END],
                "environment": environment(), "variants": []}
+    spark = None
     try:
         spark = run_stage(run_log, "start_spark", build_spark, f"kk-{run_id}", args.dataset)
         if args.curated_only:
@@ -231,6 +241,9 @@ def run(args):
     except Exception:
         run_log.finish("failed")
         raise
+    finally:
+        if spark is not None:
+            spark.stop()      # release the driver's memory and the UI port
     run_log.finish("succeeded")
     return results
 

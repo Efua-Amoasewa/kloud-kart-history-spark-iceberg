@@ -18,7 +18,9 @@ from pathlib import Path
 
 import corrections
 import settings
-from runlog import RunLog, new_run_id, run_stage
+from runlog import RunLog
+from runlog import new_run_id
+from runlog import run_stage
 from spark_session import build_spark
 
 EVIDENCE_DIR = Path(settings.WORK_ROOT) / "evidence" / "analysis"
@@ -185,6 +187,7 @@ def write_summary(run_id):
 def run(args):
     run_id = new_run_id("effects")
     run_log = RunLog(run_id, {"job": "measure_effects"}, quiet=args.quiet)
+    spark = None
     try:
         EVIDENCE_DIR.mkdir(parents=True, exist_ok=True)
         spark = run_stage(run_log, "start_spark", build_spark, f"kk-{run_id}")
@@ -195,6 +198,9 @@ def run(args):
     except Exception:
         run_log.finish("failed")
         raise
+    finally:
+        if spark is not None:
+            spark.stop()      # release the driver's memory and the UI port
     run_log.finish("succeeded")
     return run_log.record
 

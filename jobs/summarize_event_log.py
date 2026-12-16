@@ -23,9 +23,10 @@ from pathlib import Path
 
 import zstandard
 
-EVENT_LOG_DIR = Path("/home/jovyan/lake/spark-events")
-WORK_ROOT = Path("/home/jovyan/work")
-MIB = 2**20
+import settings
+
+EVENT_LOG_DIR = Path(settings.SPARK_EVENT_LOG_DIR)
+WORK_ROOT = Path(settings.WORK_ROOT)
 STAGE_NAME_CHARS = 60           # stage names are cut to this length
 SLOWEST_STAGES_PRINTED = 5      # the console shows this many; the JSON has all
 
@@ -118,7 +119,7 @@ def summarize(path):
 
 def total_mib(stage_tasks, field):
     """Sum of one byte counter over a stage's tasks, in MiB."""
-    return round(sum(task[field] for task in stage_tasks) / MIB, 1)
+    return round(sum(task[field] for task in stage_tasks) / settings.BYTES_PER_MIB, 1)
 
 
 def main():

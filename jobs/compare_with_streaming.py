@@ -18,10 +18,14 @@ import argparse
 from pathlib import Path
 
 from pyspark.sql import functions as F
-from pyspark.sql.types import StringType, StructField, StructType
+from pyspark.sql.types import StringType
+from pyspark.sql.types import StructField
+from pyspark.sql.types import StructType
 
 import settings
-from runlog import RunLog, new_run_id, run_stage
+from runlog import RunLog
+from runlog import new_run_id
+from runlog import run_stage
 from spark_session import build_spark
 
 EVIDENCE_FILE = Path(settings.WORK_ROOT) / "evidence" / "analysis" / "streaming_vs_spark.csv"
@@ -78,6 +82,7 @@ def run(args):
     run_id = new_run_id("compare-streaming")
     run_log = RunLog(run_id, {"job": "compare_with_streaming",
                               "streaming_report": args.streaming_report}, quiet=args.quiet)
+    spark = None
     try:
         spark = run_stage(run_log, "start_spark", build_spark, f"kk-{run_id}")
         run_stage(run_log, "compare", compare, spark,
@@ -85,6 +90,9 @@ def run(args):
     except Exception:
         run_log.finish("failed")
         raise
+    finally:
+        if spark is not None:
+            spark.stop()      # release the driver's memory and the UI port
     run_log.finish("succeeded")
     return run_log.record
 

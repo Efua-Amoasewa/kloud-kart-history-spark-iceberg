@@ -39,6 +39,9 @@ from pathlib import Path
 import pandas
 import pyarrow
 
+# The same folders as jobs/settings.py. This launcher runs in the bundle's
+# pandas container without the jobs folder on its import path; it hands that
+# path to the streaming script, which imports settings itself.
 DATA_ROOT = Path("/home/jovyan/data")
 EVIDENCE_DIR = Path("/home/jovyan/work/evidence/baseline")
 JOBS_DIR = "/home/jovyan/work/jobs"
