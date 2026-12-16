@@ -87,6 +87,8 @@ is `Copy-Item`, and in Git Bash prefix `docker compose exec` with
 | Effect of each data problem on the promotions | `spark-submit /home/jovyan/work/jobs/measure_effects.py` |
 | File layout experiments | `spark-submit /home/jovyan/work/jobs/measure_layout.py` |
 | Tuning steps on one month | `spark-submit /home/jovyan/work/jobs/measure_tuning.py --month 2025-12` |
+| Time listing the micro-batch quarter's files | `spark-submit /home/jovyan/work/jobs/measure_listing.py` |
+| Compare the Spark promotion table with the single-machine report | `spark-submit /home/jovyan/work/jobs/compare_with_streaming.py --streaming-report evidence/baseline/<stamp>_streaming_history_report.csv` |
 | Prove a month run matches the full rebuild | `spark-submit /home/jovyan/work/jobs/check_month_matches_full.py --month <m> --before <events snapshot> --before-lines <order_lines snapshot>` |
 | Trust report (the improvement) | `spark-submit /home/jovyan/work/jobs/trust_report.py` |
 | Per-stage evidence from a finished run | `python /home/jovyan/work/jobs/summarize_event_log.py --app-name kk-<run_id> --out evidence/spark_ui/<name>.json` |
@@ -125,6 +127,8 @@ docker compose --profile baseline run --rm --entrypoint python pandas \
 | `jobs/measure_effects.py` | What each data problem would have done to the promotion figures |
 | `jobs/measure_layout.py` | File-layout experiments, and timing Adwoa's queries on the live table |
 | `jobs/measure_tuning.py` | Before/after tuning steps on one month |
+| `jobs/measure_listing.py` | Times listing the 8,555 July-September 2025 micro-batch files with Spark's default listing threshold against a raised one; output `evidence/tuning/<run_id>-listing.json` |
+| `jobs/compare_with_streaming.py` | Joins the Spark promotion table with the single-machine report, promotion by promotion; output `evidence/analysis/streaming_vs_spark.csv` |
 | `jobs/check_month_matches_full.py` | Proves a single-month run equals the full rebuild |
 | `jobs/summarize_event_log.py` | Per-stage figures from a Spark event log |
 | `jobs/trust_report.py` | The improvement: "can I trust today's numbers?" |
@@ -137,6 +141,12 @@ docker compose --profile baseline run --rm --entrypoint python pandas \
 | `evidence/equivalence/` | Month-run versus full-rebuild proofs |
 | `evidence/drills/` | The kill rehearsal, the sort-order incident and the twice-volume out-of-memory incident |
 | `evidence/generation/` | Generator logs (times and sizes of the generated data) |
+| `evidence/equivalence_before_snapshots.txt` | Snapshot ids of both curated tables before the first month-versus-full-rebuild check (15 December, 07:46-07:47 UTC) |
+| `evidence/evolution_before_snapshots.txt` | Snapshot ids of both curated tables just before the mid-lab changes |
+| `evidence/evolution_after_metadata_change.txt` | The same tables just after them: unchanged snapshot ids, all 677 event files still on the first partition spec, and the order lines' new reason columns |
+| `evidence/final_rebuild_before_snapshots.txt` | Snapshot ids of both curated tables before rebuild 5 (`20261215T105157Z`), used by its equivalence check |
+| `evidence/retuned_rebuild_before_snapshots.txt` | Snapshot ids of both curated tables before the re-tuned final rebuilds of 16 December, used by their equivalence check |
+| `evidence/final_session_2026-12-15.log` | Timeline of the final measurement session on 15 December (UTC): snapshot ids before and after the final rebuild, the exit code of each step, then the rebuild with adaptive execution off and its equivalence check |
 | `environment.lock.txt` | Exact package versions of the pinned image |
 | `data_findings.md`, `runtime_report.md`, `client_memo.md`, `improvement.md` | The written deliverables |
 | `decisions/` | Architecture decision records |
@@ -151,3 +161,55 @@ docker compose --profile baseline run --rm --entrypoint python pandas \
 | `/home/jovyan/data` | Docker volume `kk-data` | generated raw exports (read-only by rule) |
 | `/home/jovyan/lake/warehouse` | Docker volume `kk-lake` | Iceberg catalog `lake` (the full history) |
 | `/home/jovyan/lake/warehouse_<dataset>` | Docker volume `kk-lake` | the same catalog for other datasets (dev, scale_2.0), kept apart |
+
+## Data, privacy and metric definitions
+
+**All data is synthetic.** Every customer id, order id, event, product,
+promotion and money figure in this repository was made by the bundle's
+generator, `generate_history.py`, from the cohort name (`cohort_1`). The
+same cohort and scale always give the same data. No real Kloud Kart
+customer appears anywhere.
+
+**Personal data.** The exports hold no names, email addresses, phone numbers
+or street addresses. A shopper appears only as a synthetic customer number
+(null for anonymous shoppers), a session id, a device and a city. The
+curated tables keep those columns and add nothing that identifies a person.
+What is kept, and for how long:
+
+* **Raw exports:** kept unchanged in the `kk-data` volume. They are evidence
+  and are never modified.
+* **Curated tables:** the full two-year history.
+* **Older table versions (snapshots):** expired after 7 days by
+  `jobs/maintain_tables.py` (`SNAPSHOT_RETENTION_HOURS = 7 * 24` in
+  `jobs/settings.py`). The 5 most recent snapshots of each table and
+  Finance's two tagged versions are always kept.
+* **`evidence/` and `reports/`:** counts and totals. A customer number
+  appears only where a finding needs it: customer 100001, the bulk buyer
+  (`data_findings.md` F-07).
+
+**The promotion table** (`lake.marts.promo_performance`, built by
+`jobs/marts.py`):
+
+* **Grain:** one row per promotion in the promotion calendar (74 rows).
+* **Window:** the promotion's own start and end, in whole hours (start
+  included, end excluded). Times are UTC, which is Ghana time (UTC+0, no
+  summer time). Orders use the corrected order time (`data_findings.md` F-01).
+* **Category:** every measure counts only the promotion's own category; the
+  2 store-wide promotions (category `ALL`) count every category.
+* **Refresh:** rebuilt in full at the end of every `jobs/run_pipeline.py` run
+  (`--all` or `--month`), after Finance's corrections. Nothing schedules it
+  in this lab, so it is as fresh as the last successful run; the trust
+  report shows when that was.
+
+| Column | Definition | Unit |
+|---|---|---|
+| `views`, `cart_adds`, `purchases` | Events of that type in the window | count |
+| `orders` | Distinct orders with at least one delivered or pending line in the window | count |
+| `net_revenue_ghs` | Sum over those lines of quantity x unit price, minus the discount after Finance's corrections. Cancelled and returned lines are left out | GH₵ |
+| `discount_ghs` | Discount on those lines, after Finance's corrections | GH₵ |
+| `baseline_windows` | Usable comparison windows: the same weekday and clock window 1 to 4 weeks before and after (at most 8), skipping any that overlap a promotion, contain a day with no data or one of the two cut-over days (12-13 July 2025, `CUTOVER_DAYS` in `jobs/settings.py`), or fall outside the history | count |
+| `baseline_views`, `baseline_cart_adds`, `baseline_purchases`, `baseline_orders`, `baseline_net_revenue_ghs` | The median of the same measure over the usable comparison windows | as the measure |
+| `lift_orders_pct` | (`orders` / `baseline_orders` - 1) x 100. Empty when there is no baseline or it is 0 | per cent |
+| `lift_net_revenue_pct` | (`net_revenue_ghs` / `baseline_net_revenue_ghs` - 1) x 100, empty in the same cases | per cent |
+| `extra_net_revenue_ghs` | `net_revenue_ghs` - `baseline_net_revenue_ghs` | GH₵ |
+| `pending_share` | Pending lines / all delivered and pending lines in the window. The trust report flags 0.25 and above (a heuristic) | fraction, 0 to 1 |
