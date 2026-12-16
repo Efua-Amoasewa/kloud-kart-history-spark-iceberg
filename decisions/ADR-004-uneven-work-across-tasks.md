@@ -58,12 +58,13 @@ nothing by product.
 - **How it would work:** `repartition(16)` straight after reading legacy
   files (`SPREAD_LEGACY_ROW_GROUPS`).
 - **Why it is attractive:** It removes the 6.8x straggler.
-- **Why rejected:** It shuffles every legacy row, about 3.5 million per
-  month, to fix the decode of two or three large row groups. Legacy quarters
-  already run in 66-99 s against 126-137 s for platform quarters (rebuild
-  `20261214T161345Z`; 95-122 s against 119-148 s in the final rebuild), so they
-  are not what decides the 20-minute target. The option stays, off and
-  documented, in case the legacy share of the data grows.
+- **Why rejected:** For now. It shuffles every legacy row, about 3.5 million
+  per month, to fix the decode of two or three large row groups. Legacy
+  quarters are on average no slower than platform quarters: 66-99 s against
+  126-137 s in rebuild `20261214T161345Z`; in the final rebuild
+  (`20261215T152726Z`) 76.4-126.1 s (mean 95.7 s) against 97.4-120.7 s
+  (mean 109.5 s). The option stays,
+  off and documented, and is the first thing to test next (see below).
 
 ### Alternative D: Compact the raw exports first
 
@@ -87,10 +88,15 @@ nothing by product.
   The 122.2 s run was the first of its session (cold), so part of that gap
   is warm-up. `runtime_report.md` separates the two.
 - **What this costs:**
-  * Distribution `none` writes up to one file per task per partition, so a
-    month lands as 16-20 files of a few tens of MB rather than a few of
-    ~128 MB. The maintenance job compacts them (`jobs/maintain_tables.py`).
-  * Legacy months keep one slow task.
+  * Distribution `none` writes up to one file per task per partition. With
+    the category partition (ADR-005) that is one file per task per category:
+    a full rebuild leaves about 3,400 small event files instead of a few
+    hundred of ~128 MB. The maintenance job compacts them to 120
+    (`jobs/maintain_tables.py`, ADR-002).
+  * Legacy months keep one slow task. In the final rebuild the slowest task
+    of three stages took 11.2x, 3.2x and 9.1x the median (24.1 s against
+    2.2 s in the worst), in the quarters with legacy files
+    (`evidence/spark_ui/final_rebuild.json`).
 - **What it costs the client if I am wrong:**
   * The target-time figures in `runtime_report.md` would not hold on a
     machine with more CPUs without retuning.
@@ -102,7 +108,10 @@ nothing by product.
     tuned to these exporters.
   * More CPUs.
   * A slowest-over-median ratio above 3 on any stage in a new run's event
-    log (`jobs/summarize_event_log.py`).
+    log (`jobs/summarize_event_log.py`). **This trigger is now met** by the
+    final rebuild (11.2x). The next step is to measure Alternative C
+    (`SPREAD_LEGACY_ROW_GROUPS = True`) on a full rebuild and keep it only
+    if the legacy quarters get faster overall; it was not run in this lab.
 
 ## What this survives
 

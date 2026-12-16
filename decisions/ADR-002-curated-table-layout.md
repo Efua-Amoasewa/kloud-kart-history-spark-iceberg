@@ -14,7 +14,8 @@ The curated tables are read in three ways:
   one-day windows across all categories.
 * **Module 5B:** will append live events and read recent history.
 
-They are written in a 19-22 minute full rebuild with a 20-minute target, or in
+They are written in a full rebuild of about 20 minutes (19.3 and 20.6 in the
+final runs) against a 20-minute target, or in
 a 2-minute single-month run. The exports arrive as 9,257 files, thousands of
 them under 100 KB. Every layout choice trades write time against read time
 and bytes. The figures below are measured (`evidence/layout/`,
@@ -93,16 +94,21 @@ ones kept).
     reprocessing relies on.
   * Category pruning cut Adwoa's typical query from 265 MB to 82 MB read,
     under a third, before compaction.
-  * After maintenance, the 108 million events sit in 130 sorted files
-    (1.53 GB, down from 749 files and 1.77 GB). Expiry cut the bytes kept
-    for time travel from 10.8 GB to 5.66 GB.
+  * After maintenance, the 108 million events sit in 120 sorted files of
+    1.53 GB (`evidence/run_logs/20261215T160800Z-maintenance.json`, down
+    from 3,421 files and 1.80 GB). Expiry with a 12-hour window cut the
+    bytes kept for time travel from 10.8 GB to 5.66 GB
+    (`20261215T083752Z-maintenance.json`).
 - **What this costs:**
   * Between a rebuild and the next maintenance run, the files are small.
     With the category partition, each writing task writes one file per
-    category, so the final full rebuild left 3,481 event files; compaction
-    brought them to 120 in 368 s (`evidence/run_logs/20261215T112248Z-maintenance.json`).
+    category, so a full rebuild leaves about 3,400-3,500 event files;
+    compaction brought them to 120 in 368 s and 364.5 s in two runs
+    (`evidence/run_logs/20261215T112248Z-maintenance.json`, `20261215T160800Z-maintenance.json`).
     Maintenance therefore belongs straight after any full rebuild.
-  * A sorted compaction of the whole history takes 12.4 minutes (743.7 s).
+  * A sorted compaction of the whole history takes about 6 minutes on the
+    category-partitioned table (364.5-368 s); before the category
+    partition it took 12.4 minutes (743.7 s).
   * A query spanning many months but one hour of the day gets no help from
     partitioning.
 - **What it costs the client if I am wrong:**

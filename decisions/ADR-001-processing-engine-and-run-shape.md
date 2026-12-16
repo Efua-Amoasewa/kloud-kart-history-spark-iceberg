@@ -17,9 +17,9 @@ measurements come from the provided containers with their pinned limits
 |---|---|---|
 | Data | 2.16 GB, 9,257 files, 113.2 million rows | 4.13 GB, 9,279 Parquet files |
 | Adwoa's script, 2 GB laptop | killed at 2,048 MiB after 44.2 s; survives at most 2.5% of the history | not run (it fails at 3% of today) |
-| Same question, written to work through the history in pieces, 2 GB laptop | finished: 107.6-203.0 s, script's own peak 1,548 MiB (8-day chunks) | killed with 8-day chunks; **finished with 4-day chunks: 231.7 s, 1,675 MiB** |
-| Full curated history, one machine, 4 CPUs / 6 GB | 1,154-1,341 s (19.2-22.4 min) | **2,069 s (34.5 min)**, every row reconciled (216,001,964 events, 10,621,155 order lines) |
-| One month reprocessed | 131-139 s | 189-218 s |
+| Same question, written to work through the history in pieces, 2 GB laptop | finished: 107.6-203.0 s (141.7 s with the final code), script's own peak 1,526-1,548 MiB (8-day chunks) | killed with 8-day chunks; **finished with 4-day chunks: 231.7 s, 1,675 MiB** |
+| Full curated history, one machine, 4 CPUs / 6 GB | 1,155 s and 1,235 s (19.3 and 20.6 min) with the final work | **2,069 s (34.5 min)**, every row reconciled (216,001,964 events, 10,621,155 order lines) |
+| One month reprocessed | 117-135 s with the final code | 189-218 s |
 
 ## Decision
 
@@ -40,7 +40,7 @@ cheaper alternative and as an independent cross-check of the promotion figures.
 - **Why rejected:**
   * There is no cloud budget, and the data doesn't need one. The whole
     history is 2.16 GB on disk, 108 million events. One machine rebuilds it
-    in 19-22 minutes and reprocesses a month in about 2.
+    in about 20 minutes and reprocesses a month in about 2.
   * A cluster adds what Kloud Kart has no one to run: networking,
     credentials and costs that accrue while idle.
   * The work that has to happen often (a month at a time) already takes a
@@ -94,8 +94,8 @@ cheaper alternative and as an independent cross-check of the promotion figures.
     Adwoa's question on her laptop in under four) are met with room to
     spare.
 - **What this costs:**
-  * The full-rebuild target (20 minutes) is only just met: 19.2 minutes in
-    the final run, 22.4 in the run before (`runtime_report.md`, Caveats).
+  * The full-rebuild target (20 minutes) is borderline: the final work took
+    19.3 minutes in one run and 20.6 in the other (`runtime_report.md`, Caveats).
   * One machine means one at a time: a rebuild and maintenance cannot run
     together.
 - **What it costs the client if I am wrong:**
@@ -117,10 +117,10 @@ cheaper alternative and as an independent cross-check of the promotion figures.
     days. That is a projection from the 1x and 2x measurements; triple
     itself can't be generated (the generator stops at 2.0).
   * *The curated history on one machine:* twice the volume rebuilt in
-    2,069 s against 1,341 s (the 1x run of the same week's code), 1.54x
+    2,069 s against 1,155 s for the 1x run of exactly the same code, 1.79x
     the time for twice the data, because fixed costs are spread over more
     rows. A straight line through those two measured points gives about
-    2,800 s (47 minutes) at triple volume:
+    2,983 s (50 minutes) at triple volume:
     a projection, not a measurement. That is slow for a full rebuild, but a
     full rebuild is rare. One month at twice the volume took
     189-218 s, just over the 3-minute target. The same straight line puts a
