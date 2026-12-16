@@ -170,7 +170,7 @@ day cannot move it.
   minutes, every row reconciled. That test also found a memory flaw (a list
   held in the driver), which was fixed (`evidence/drills/`).
 * *So why use Spark at all?* The report alone fits one
-laptop when written carefully: 203 s on the 2 GB laptop (container peak 1,461 MiB).
+laptop when written carefully: 107.6-203.0 s on the 2 GB laptop in three runs.
 Spark is used for what the report script doesn't do: a curated, corrected,
 reconciled history that many people query with SQL, maintained in place.
 And it runs on one machine. Neither answer needs a cluster.
@@ -181,10 +181,11 @@ And it runs on one machine. Neither answer needs a cluster.
 `runtime_report.md`, ADR-004.
 
 **Likely question:** *Did you meet the targets?*
-* Single month: yes, 131-139 s against 180 s.
-* Full rebuild: just. 19.2 minutes with the final code, 22.4 in the run
-  before it. The report says why it is borderline (about three quarters of
-  the time is writing the 108 million events), and what would close it.
+* Single month: yes, 117-135 s against 180 s with the final code.
+* Full rebuild: borderline. The final code took 19.3 minutes in one run
+  and 20.6 in the other. The report says why (about three quarters of the
+  time goes on reading, checking, de-duplicating and writing the 108
+  million events) and what would make it safe.
 
 ## Step 10: The mid-lab requirement changes
 
@@ -202,10 +203,11 @@ and all 677 files were untouched. Only the history's last three months
 
 **Run:** `spark-submit /home/jovyan/work/jobs/maintain_tables.py`
 
-**Likely question:** *What did maintenance actually do?* Events went from
-749 files to 130 sorted ones; 4,957 unreferenced old files were deleted;
-the bytes kept for time travel fell from 10.8 GB to 5.66 GB. Finance's
-tagged snapshots were kept.
+**Likely question:** *What did maintenance actually do?* After the final
+rebuild, events went from 3,421 files to 120 sorted ones in 364.5 s, and
+176 leftover metadata files were removed. In the first run, 4,957
+unreferenced old files were deleted and the bytes kept for time travel fell
+from 10.8 GB to 5.66 GB. Finance's tagged snapshots were kept.
 
 ## Step 12: Ready for the incident drills
 
