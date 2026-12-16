@@ -82,9 +82,9 @@ STEPS = [
     ("legacy_spread", {"spark.sql.shuffle.partitions": "16",
                        "spark.sql.files.maxPartitionBytes": "16m"}, "none"),
 ]
-# Micro-batch months (thousands of ~50 KB files): Spark charges each file a
+# Micro-batch months (thousands of small files): Spark charges each file a
 # 4 MB "open cost" when packing files into tasks, so 16 MB splits hold only
-# about 3 tiny files each. A smaller open cost packs more files per task.
+# about 4 files each. A smaller open cost packs more files per task.
 STEPS += [
     ("small_files_open_1m", {"spark.sql.shuffle.partitions": "16",
                              "spark.sql.files.maxPartitionBytes": "16m",

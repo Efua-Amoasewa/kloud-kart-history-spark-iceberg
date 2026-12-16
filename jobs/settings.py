@@ -72,9 +72,11 @@ HISTORY_END = dt.date(2026, 9, 30)
 
 # Events reach the export days after they happen (late arrivals). A month's
 # events are read from its own export folders plus this many days of the next
-# month. The longest lag measured is 7 days (evidence/diagnosis/*/arrival_lag.csv);
-# 10 keeps a margin, and the full-rebuild reconciliation fails loudly if an
-# event ever arrives later than this.
+# month. Genuine late arrivals reach 4 days
+# (evidence/diagnosis/history/arrival_lag.csv; its 5-7 day lags are the
+# February re-sends, data_findings.md F-05 and F-08). 10 keeps a wide margin,
+# and the full-rebuild reconciliation fails loudly if an event ever arrives
+# later than this.
 LATE_ARRIVAL_DAYS = 10
 
 # Order exports switched to the platform's layout (customer_id as "C0001234")
@@ -158,15 +160,17 @@ SPARK_MASTER = "local[4]"            # the container is pinned to 4 CPUs
 SHUFFLE_PARTITIONS = 16              # Spark's default is 200
 ADAPTIVE_EXECUTION = True
 MAX_PARTITION_BYTES = "16m"          # 128m gave 4-5 tasks a month on 4 CPUs
-# Spark charges every file this much when packing files into tasks. The
-# default 4m put only ~3 of the micro-batch exporter's ~50 KB files in a
-# 16m task (984 tasks for August 2025); 256k packs ~60 (70 tasks).
+# Spark charges every file this much when packing files into tasks. With the
+# default 4m, August 2025's 3,936 small micro-batch files went about 4 to a
+# 16m task (984 tasks); 256k packs about 56 (70 tasks;
+# evidence/tuning/20261214T163800Z-tuning-2025-08.json).
 OPEN_COST_IN_BYTES = "256k"
 # Spark lists the input files of a read with a distributed job, one task per
 # path, once a read names more than spark.sql.sources.parallelPartitionDiscovery
 # .threshold paths (default 32). July-September 2025 names 8,555 micro-batch
-# files, and that listing job took 62 s of the final rebuild; listed in the
-# driver they take seconds (evidence/tuning/20261216T145620Z-listing.json).
+# files, and that listing job took 62 s of the final rebuild (stage 156 in
+# evidence/spark_ui/final_rebuild.json); listed in the driver they take
+# seconds (evidence/tuning/20261216T145620Z-listing.json).
 # The value only has to exceed the 9,254 raw export files of the history.
 PARALLEL_LISTING_THRESHOLD = 100_000
 TARGET_FILE_SIZE_BYTES = 128 * 1024 * 1024   # Iceberg write.target-file-size-bytes
