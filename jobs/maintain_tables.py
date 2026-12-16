@@ -4,7 +4,7 @@ maintain_tables.py -- keep the curated tables fast and tidy.
     spark-submit /home/jovyan/work/jobs/maintain_tables.py
     spark-submit /home/jovyan/work/jobs/maintain_tables.py --orphans-older-than-hours 1
 
-For each curated table, in this order:
+For every table the pipeline owns (tables.ALL_TABLES), in this order:
     1. compact      rewrite small data files into ~128 MB ones (rewrite_data_files)
     2. manifests    merge small manifest files (rewrite_manifests)
     3. expire       drop snapshots older than the retention, keeping the last
@@ -22,11 +22,12 @@ import argparse
 import datetime as dt
 
 import settings
-from runlog import RunLog, new_run_id, run_stage
+import tables
+from runlog import RunLog
+from runlog import new_run_id
+from runlog import run_stage
 from spark_session import build_spark
 
-MAINTAINED_TABLES = [settings.EVENTS_TABLE, settings.ORDER_LINES_TABLE,
-                     settings.HOURLY_ACTIVITY_TABLE, settings.QUARANTINE_TABLE]
 
 SNAPSHOTS_ALWAYS_KEPT = 5       # never expire the most recent few
 DEFAULT_ORPHAN_AGE_HOURS = 24   # a running job's uncommitted files are younger
@@ -57,11 +58,6 @@ def table_footprint(spark, table):
             "retained_files": int(retained["files"]), "retained_bytes": int(retained["bytes"])}
 
 
-def short_name(table):
-    """'lake.curated.events' -> 'curated.events', as the procedures expect."""
-    return table.split(".", 1)[1]
-
-
 def compact(spark, table):
     """Rewrite small files into ~128 MB ones (sorted by time for SORTED_COMPACTION tables)."""
     before = table_footprint(spark, table)
@@ -69,7 +65,7 @@ def compact(spark, table):
     strategy = f", strategy => 'sort', sort_order => '{sort_order}'" if sort_order else ""
     result = spark.sql(f"""
         CALL {settings.CATALOG}.system.rewrite_data_files(
-            table => '{short_name(table)}'{strategy},
+            table => '{tables.table_without_catalog(table)}'{strategy},
             options => map('target-file-size-bytes', '{settings.TARGET_FILE_SIZE_BYTES}',
                            'min-input-files', '{MIN_INPUT_FILES}'))
     """).first()
@@ -81,7 +77,7 @@ def compact(spark, table):
 
 def rewrite_manifests(spark, table):
     result = spark.sql(f"""
-        CALL {settings.CATALOG}.system.rewrite_manifests(table => '{short_name(table)}')
+        CALL {settings.CATALOG}.system.rewrite_manifests(table => '{tables.table_without_catalog(table)}')
     """).first()
     return {"manifests_rewritten": int(result["rewritten_manifests_count"]),
             "manifests_added": int(result["added_manifests_count"])}
@@ -93,7 +89,7 @@ def expire_snapshots(spark, table, older_than_hours):
     cutoff = dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=older_than_hours)
     result = spark.sql(f"""
         CALL {settings.CATALOG}.system.expire_snapshots(
-            table => '{short_name(table)}',
+            table => '{tables.table_without_catalog(table)}',
             older_than => TIMESTAMP '{cutoff:%Y-%m-%d %H:%M:%S}',
             retain_last => {SNAPSHOTS_ALWAYS_KEPT})
     """).first()
@@ -106,7 +102,7 @@ def remove_orphans(spark, table, older_than_hours, dry_run):
     cutoff = dt.datetime.now(dt.timezone.utc) - dt.timedelta(hours=older_than_hours)
     removed = spark.sql(f"""
         CALL {settings.CATALOG}.system.remove_orphan_files(
-            table => '{short_name(table)}',
+            table => '{tables.table_without_catalog(table)}',
             older_than => TIMESTAMP '{cutoff:%Y-%m-%d %H:%M:%S}',
             dry_run => {str(dry_run).lower()})
     """).collect()
@@ -137,11 +133,13 @@ def parse_args(argv=None):
 
 def run(args):
     run_id = new_run_id("maintenance")
-    run_log = RunLog(run_id, {"job": "maintain_tables"}, quiet=args.quiet)
+    run_log = RunLog(run_id, {"job": "maintain_tables", "dataset": args.dataset},
+                     quiet=args.quiet)
+    spark = None
     try:
         spark = run_stage(run_log, "start_spark", build_spark, f"kk-{run_id}", args.dataset)
-        for table in MAINTAINED_TABLES:
-            name = short_name(table)
+        for table in tables.ALL_TABLES:
+            name = tables.table_without_catalog(table)
             run_stage(run_log, f"compact_{name}", compact, spark, table)
             run_stage(run_log, f"manifests_{name}", rewrite_manifests, spark, table)
             run_stage(run_log, f"expire_{name}", expire_snapshots, spark, table,
@@ -151,6 +149,9 @@ def run(args):
     except Exception:
         run_log.finish("failed")
         raise
+    finally:
+        if spark is not None:
+            spark.stop()      # release the driver's memory and the UI port
     run_log.finish("succeeded")
     return run_log.record
 

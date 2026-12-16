@@ -26,6 +26,11 @@ COMMON_PROPERTIES = {
 }
 
 
+def table_without_catalog(table):
+    """'lake.curated.events' -> 'curated.events', the form Iceberg procedures take."""
+    return table.split(".", 1)[1]
+
+
 def properties_sql(extra=None):
     merged = dict(COMMON_PROPERTIES)
     if extra:
@@ -126,7 +131,7 @@ CREATE TABLE IF NOT EXISTS {settings.QUARANTINE_TABLE} (
     quarantine_reason  STRING,
     row_key            STRING,
     source_file        STRING,
-    raw_row            STRING COMMENT 'The row as JSON, exactly as read',
+    raw_row            STRING COMMENT 'The row as JSON after conversion to curated units (cedis, UTC, curated event type)',
     run_id             STRING
 )
 USING iceberg
@@ -215,7 +220,9 @@ ALL_DDL = [EVENTS_DDL, ORDER_LINES_DDL, PRODUCTS_DDL, PROMOTIONS_DDL, QUARANTINE
            PROMO_PERFORMANCE_DDL]
 
 
-TABLES_WITH_COMMON_PROPERTIES = [
+# Every table the pipeline owns: all carry the common properties, and
+# jobs/maintain_tables.py maintains every one of them.
+ALL_TABLES = [
     settings.EVENTS_TABLE, settings.ORDER_LINES_TABLE, settings.PRODUCTS_TABLE,
     settings.PROMOTIONS_TABLE, settings.QUARANTINE_TABLE, settings.RECONCILIATION_TABLE,
     settings.CORRECTIONS_LOG_TABLE, settings.HOURLY_ACTIVITY_TABLE,
@@ -235,5 +242,5 @@ def create_all(spark):
         spark.sql(ddl)
     current = ", ".join(f"'{key}' = '{value}'" for key, value in COMMON_PROPERTIES.items()
                         if key != "format-version")
-    for table in TABLES_WITH_COMMON_PROPERTIES:
+    for table in ALL_TABLES:
         spark.sql(f"ALTER TABLE {table} SET TBLPROPERTIES ({current})")

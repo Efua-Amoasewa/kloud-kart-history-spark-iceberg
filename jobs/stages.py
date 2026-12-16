@@ -55,21 +55,24 @@ def current_snapshot_id(spark, table):
     return row["snapshot_id"] if row else None
 
 
-def table_without_catalog(table):
-    """'lake.curated.events' -> 'curated.events', the form Iceberg procedures take."""
-    return table.split(".", 1)[1]
-
-
 def rollback(spark, table, snapshot_id):
     """
-    Put a table back on snapshot_id after a write that failed its checks.
-    The bad commit stays in the history (it is not deleted), so what happened
-    can still be inspected; readers see the previous version again.
+    Put a table back on snapshot_id, the version it had before a write that
+    failed (or failed its checks). The bad commit stays in the history (it is
+    not deleted), so what happened can still be inspected; readers see the
+    previous version again.
+
+    snapshot_id None means the table was empty before the write: its rows
+    are deleted, which is that empty version. If the write never committed,
+    the table is still on snapshot_id and nothing is done.
     """
+    if current_snapshot_id(spark, table) == snapshot_id:
+        return
     if snapshot_id is None:
+        spark.sql(f"DELETE FROM {table}")
         return
     spark.sql(f"CALL {settings.CATALOG}.system.rollback_to_snapshot("
-              f"'{table_without_catalog(table)}', {snapshot_id})")
+              f"'{tables.table_without_catalog(table)}', {snapshot_id})")
 
 
 def write_quarantine(spark, rows, source, periods, key_column, run_id, time_column=None):
@@ -127,7 +130,9 @@ def check_quarantine_share(source, period, quarantined, raw_in_period):
             f"{source} {period}: {quarantined:,} of {raw_in_period:,} rows "
             f"({quarantined / raw_in_period:.1%}) fail the value checks, above the "
             f"{settings.QUARANTINE_ALARM_SHARE:.0%} alarm. The export has probably changed "
-            f"meaning. Nothing was written for this month; see runbooks/recovery.md section 5.")
+            f"meaning. The table keeps its previous version of this period (order lines "
+            f"are checked before writing, events are rolled back after); see "
+            f"runbooks/recovery.md section 5.")
 
 
 def check_balance(source, period, counts, removed_keys):
@@ -160,16 +165,16 @@ def check_raw_contracts(root, months, every_file):
         legacy_orders, platform_orders = raw_sources.order_export_folders(root, months[0])
     checked = contracts.check_parquet_files(sorted(set(legacy_events)),
                                             schemas.LEGACY_EVENTS_SCHEMA,
-                                            "legacy clickstream")
+                                            "legacy clickstream", "event_ts")
     checked += contracts.check_parquet_files(sorted(set(platform_events)),
                                              schemas.PLATFORM_EVENTS_SCHEMA,
-                                             "platform clickstream")
+                                             "platform clickstream", "event_ts")
     checked += contracts.check_parquet_files(legacy_orders,
                                              schemas.LEGACY_ORDERS_SCHEMA,
-                                             "legacy order export")
+                                             "legacy order export", "order_ts")
     checked += contracts.check_parquet_files(platform_orders,
                                              schemas.PLATFORM_ORDERS_SCHEMA,
-                                             "platform order export")
+                                             "platform order export", "order_ts")
     return {"files_checked": checked,
             "unrecognised_folders": len(raw_sources.unexpected_folders(root))}
 
@@ -215,15 +220,17 @@ def build_period_events(spark, root, month, products, run_id, spread_legacy_row_
     platform = (transform_events.read_platform(spark, platform_files, *period)
                 if platform_files else None)
     unified = transform_events.unify(legacy, platform)
-    labelled = transform_events.label_problems(transform_events.add_category(unified, products))
+    labelled = transform_events.label_problems(reference.add_category(unified, products))
     month_rows = transform_events.in_window(labelled, month.first_day, month.next_first_day)
     is_valid = F.col("quarantine_reason").isNull()
 
-    # The month is read once to find repeated ids (two narrow columns) and
-    # once to write. The repeated ids stay inside Spark: collecting them into
-    # the driver worked at today's volume (429,495 ids) but at twice the
-    # volume (859k) the container ran out of memory and the kernel killed the
-    # job (evidence/drills/2026-12-15_2x_driver_out_of_memory.md). Raw and
+    # The month is read twice: once to find repeated ids (only the id and
+    # file name are shuffled, but the validity filter needs the checked
+    # columns and the catalogue join) and once to write. The repeated ids
+    # stay inside Spark: collecting them into the driver worked at today's
+    # volume (429,495 ids) but at twice the volume (859k) the container ran
+    # out of memory and the kernel killed the job
+    # (evidence/drills/2026-12-15_2x_driver_out_of_memory.md). Raw and
     # quarantined rows are counted *during* the write with an Observation.
     repeated = transform_events.repeated_event_ids(month_rows.filter(is_valid)).persist()
     extra_copies = repeated.agg(F.sum(F.col("copies") - 1).alias("extra")).first()["extra"]
@@ -237,21 +244,22 @@ def build_period_events(spark, root, month, products, run_id, spread_legacy_row_
     previous_snapshot = current_snapshot_id(spark, settings.EVENTS_TABLE)
     try:
         curated.writeTo(settings.EVENTS_TABLE).overwrite(month_condition("event_ts", month))
-    finally:
-        repeated.unpersist()      # released whether or not the write succeeded
-    seen = observation.get
-    counts = {"raw_in_period": int(seen["raw_in_period"]),
-              "quarantined": int(seen["quarantined"]),
-              "duplicates_removed": duplicates_removed,
-              "written": latest_added_records(spark, settings.EVENTS_TABLE)}
-    try:
+        seen = observation.get
+        counts = {"raw_in_period": int(seen["raw_in_period"]),
+                  "quarantined": int(seen["quarantined"]),
+                  "duplicates_removed": duplicates_removed,
+                  "written": latest_added_records(spark, settings.EVENTS_TABLE)}
         check_quarantine_share("events", str(month), counts["quarantined"],
                                counts["raw_in_period"])
         check_balance("events", str(month), counts, ("quarantined", "duplicates_removed"))
     except Exception:
-        # The month's new version failed its checks: put the previous one back.
+        # The period's new version failed, or failed its checks: put the
+        # previous one back. Readers could see the new version only in the
+        # seconds between its commit and this rollback.
         rollback(spark, settings.EVENTS_TABLE, previous_snapshot)
         raise
+    finally:
+        repeated.unpersist()      # released whether or not the write succeeded
     bad_rows = month_rows.filter(~is_valid) if counts["quarantined"] else None
     write_quarantine(spark, bad_rows, "events", [str(each) for each in month.months],
                      F.col("event_id"), run_id, time_column="event_ts")
@@ -273,36 +281,44 @@ def build_period_order_lines(spark, root, month, products, run_id):
     clocked = transform_orders.correct_gateway_clock(transform_orders.unify(legacy, platform))
     month_rows = transform_orders.in_window(clocked, month.first_day,
                                             month.next_first_day).persist()
-    raw_in_period = month_rows.count()
-    kept, superseded = transform_orders.keep_latest_export(month_rows)
-    superseded_count = superseded.count()
-    labelled = transform_orders.label_problems(transform_orders.add_category(
-        transform_orders.add_money_columns(kept), products)).persist()
-    quarantined = labelled.filter(F.col("quarantine_reason").isNotNull())
-    valid = labelled.filter(F.col("quarantine_reason").isNull())
-    quarantined_count = quarantined.count()
-    check_quarantine_share("order_lines", str(month), quarantined_count,
-                           raw_in_period - superseded_count)
-    curated = transform_orders.curated_columns(valid)
-    previous_snapshot = current_snapshot_id(spark, settings.ORDER_LINES_TABLE)
-    curated.writeTo(settings.ORDER_LINES_TABLE).overwrite(month_condition("order_ts", month))
-    counts = {"raw_in_period": raw_in_period,
-              "superseded_by_reexport": superseded_count,
-              "quarantined": quarantined_count,
-              "written": latest_added_records(spark, settings.ORDER_LINES_TABLE)}
+    labelled = None
     try:
-        check_balance("order_lines", str(month), counts,
-                      ("superseded_by_reexport", "quarantined"))
-    except Exception:
-        # Same rule as for events: a version that does not balance is taken back.
-        rollback(spark, settings.ORDER_LINES_TABLE, previous_snapshot)
-        raise
+        raw_in_period = month_rows.count()
+        kept, superseded = transform_orders.keep_latest_export(month_rows)
+        superseded_count = superseded.count()
+        labelled = transform_orders.label_problems(reference.add_category(
+            transform_orders.add_money_columns(kept), products)).persist()
+        quarantined = labelled.filter(F.col("quarantine_reason").isNotNull())
+        valid = labelled.filter(F.col("quarantine_reason").isNull())
+        quarantined_count = quarantined.count()
+        check_quarantine_share("order_lines", str(month), quarantined_count,
+                               raw_in_period - superseded_count)
+        curated = transform_orders.curated_columns(valid)
+        previous_snapshot = current_snapshot_id(spark, settings.ORDER_LINES_TABLE)
+        try:
+            curated.writeTo(settings.ORDER_LINES_TABLE).overwrite(
+                month_condition("order_ts", month))
+            counts = {"raw_in_period": raw_in_period,
+                      "superseded_by_reexport": superseded_count,
+                      "quarantined": quarantined_count,
+                      "written": latest_added_records(spark, settings.ORDER_LINES_TABLE)}
+            check_balance("order_lines", str(month), counts,
+                          ("superseded_by_reexport", "quarantined"))
+        except Exception:
+            # Same rule as for events: a version that does not balance is taken back.
+            rollback(spark, settings.ORDER_LINES_TABLE, previous_snapshot)
+            raise
+        # Written while the labelled rows are still cached; with no
+        # quarantined rows (every period of the history) nothing is re-read.
+        bad_rows = quarantined if quarantined_count else None
+        key = F.concat_ws(":", "order_id", "line_no")
+        write_quarantine(spark, bad_rows, "order_lines",
+                         [str(each) for each in month.months], key, run_id,
+                         time_column="order_ts")
     finally:
-        labelled.unpersist()
+        if labelled is not None:
+            labelled.unpersist()
         month_rows.unpersist()
-    key = F.concat_ws(":", "order_id", "line_no")
-    write_quarantine(spark, quarantined, "order_lines", [str(each) for each in month.months],
-                     key, run_id, time_column="order_ts")
     record_counts(spark, "order_lines", str(month), counts, run_id)
     return counts
 
@@ -337,7 +353,7 @@ def quarantine_outside_history(spark, root, products, run_id):
     platform = (transform_events.read_platform(spark, platform_files).filter(
         ~transform_events.raw_time_filter("event_ts", settings.HISTORY_START, history_end,
                                           zoned=True)) if platform_files else None)
-    events = transform_events.add_category(transform_events.unify(legacy, platform), products)
+    events = reference.add_category(transform_events.unify(legacy, platform), products)
     write_quarantine(spark, outside_history(events, "event_ts"), "events", ["ALL"],
                      F.col("event_id"), run_id)
 
@@ -405,7 +421,7 @@ def apply_finance_corrections(spark, root, run_id):
     return corrections.apply(spark, root, run_id)
 
 
-def build_hourly_activity(spark, months, every_month):
+def build_hourly_activity(spark, periods, every_month):
     """
     Hourly activity for the months just rebuilt. A full rebuild computes it
     in one pass over both tables and replaces the table in one commit; a
@@ -418,7 +434,10 @@ def build_hourly_activity(spark, months, every_month):
         return {"hourly_rows_written": latest_added_records(spark,
                                                             settings.HOURLY_ACTIVITY_TABLE)}
     rows_written = 0
-    for month in [each for period in months for each in period.months]:
+    months = []
+    for period in periods:
+        months.extend(period.months)
+    for month in months:
         events = spark.table(settings.EVENTS_TABLE).filter(month_condition("event_ts", month))
         lines = spark.table(settings.ORDER_LINES_TABLE).filter(month_condition("order_ts", month))
         activity = marts.hourly_activity(events, lines)
