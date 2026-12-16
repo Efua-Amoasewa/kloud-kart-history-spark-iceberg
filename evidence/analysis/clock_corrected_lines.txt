@@ -1,0 +1,16 @@
+Order lines whose order time the gateway-clock fix moved back one hour
+(data_findings.md F-01), counted on the curated table after the re-tuned
+full rebuild 20261216T153446Z-all, on 16 December 2026:
+
+    SELECT count(*) AS lines, count(DISTINCT order_id) AS orders
+    FROM lake.curated.order_lines WHERE clock_corrected
+
+lines    1274179
+orders   724621
+
+Files on each partition spec of lake.curated.events at the same moment
+(before maintenance):
+
+    SELECT spec_id, count(*) AS files FROM lake.curated.events.files GROUP BY spec_id
+
+spec_id 1 (month and category)   3481 files
