@@ -2,11 +2,11 @@
 
 ## Target
 
-| Target (from the brief) | Measured with the final code | Met? |
+| Target (from the brief) | Measured | Met? |
 |---|---|---|
-| Full rebuild of the curated history in under 20 minutes on the lab machine | 1,155 s (19.3 min) and 1,235 s (20.6 min) in two runs | **Borderline:** met in one run by 45 s, missed in the other by 35 s |
-| One month reprocessed in under 3 minutes, without touching the others | 117 s, 124 s, 135 s (three different months); every other month proven unchanged | **Yes** |
-| Single-month result identical to the full rebuild | Identical row counts and row hashes, all 24 months, both tables | **Yes** |
+| Full rebuild of the curated history in under 20 minutes on the lab machine | 1,155 s (19.3 min, rebuild-5 code) and 1,235 s (20.6 min, final code) in two runs of the same work | **Borderline:** met in one run by 45 s, missed in the other by 35 s |
+| One month reprocessed in under 3 minutes, without touching the others | 117 s, 124 s, 135 s (three different months, final code); every other month's fingerprint unchanged | **Yes** |
+| Single-month result identical to the full rebuild | Identical row counts and hash fingerprints in every month (all 24, both tables) | **Yes** |
 
 ## Method
 
@@ -19,8 +19,8 @@
   * The Pandas baseline runs in the bundle's `pandas` service, pinned to 2 CPUs and 2 GB, no swap.
   * The limits were never changed.
   * Every run log records the environment it ran in (`environment` in each
-    `evidence/run_logs/*.json`). `cpus_visible` reports the host's 8 logical
-    CPUs; logs from the final code also record `container_cpu_quota`: 4.0.
+    run log's JSON in `evidence/run_logs/`). `cpus_visible` reports the
+    host's 8 logical CPUs; logs from the final code also record `container_cpu_quota`: 4.0.
 - **Data:** the `cohort_1` history from `generate_history.py` at scale 1.0:
   2,156,991,958 bytes in 9,257 files (9,255 Parquet, 2 CSV); 107,923,388
   events and 5,310,290 order lines.
@@ -37,9 +37,14 @@
   * Each full rebuild and month run is a fresh `spark-submit`, so cold.
   * Tuning steps run one after another in one session. The first step of a
     session runs cold; where a step was repeated, the warm repeat is reported.
-  * The laptop's timings vary by up to ±25% between identical runs
-    (OneDrive sync and a browser were running), so single runs are labelled
-    as such, and medians are given where a scenario ran more than once.
+  * The laptop's timings vary between identical runs (OneDrive sync and a
+    browser were running). The widest measured pair differs by ±20% around
+    its mean: the same final-settings step without adaptive execution took
+    71.5 s and 47.9 s in one session, while the pair with it on took 76.5 s
+    and 82.9 s (±4%), all in
+    `evidence/tuning/20261215T160144Z-tuning-2025-12.json`. So single runs
+    are labelled as such, and medians are given where a scenario ran more
+    than once.
 - **How to reproduce:** the commands in `README.md`. Tuning:
   `jobs/measure_tuning.py --month <m> --steps ...`. Layout:
   `jobs/measure_layout.py`. Baselines: `baseline/measure_baseline.py`.
@@ -49,17 +54,26 @@
 
 ## Results
 
-Every scenario measured with the final code. p95 is not given for scenarios
-with three runs or fewer: with so few runs it would be the worst run.
+Not every row comes from the final code. The **Code** column says which
+version ran:
+* *final*: the code after the review's fixes (`20261215T152726Z` in the
+  pipeline table below);
+* *rebuild 5*: the code just before those fixes, which does the same work
+  (`20261215T105157Z`);
+* *earlier script*: an earlier version of
+  `baseline/streaming_promo_report.py`.
 
-| Scenario | Runs | Median | p95 | Worst | Target met? |
-|---|---|---|---|---|---|
-| Full rebuild, 1x history, adaptive execution on | 2 | 1,195 s (19.9 min) | n/a | 1,235 s (20.6 min) | Borderline: 1 of 2 runs under 20 min |
-| Full rebuild, 1x, adaptive execution off | 1 | 1,393 s (23.2 min) | n/a | 1,393 s | No (setting rejected) |
-| One month, 1x (2025-12, 2026-02, 2026-03) | 3 | 124 s | n/a | 135 s | Yes (under 180 s) |
-| Full rebuild, 2x volume | 1 | 2,069 s (34.5 min) | n/a | 2,069 s | No (2x is beyond the brief's volume) |
-| One month, 2x volume (2025-12, 2026-03) | 2 | 204 s | n/a | 218 s | No (just over 180 s) |
-| Promotion report on the 2 GB laptop, 1x (single-machine alternative) | 3 | 141.7 s | n/a | 203.0 s | Finished every time (no target set) |
+p95 is not given for scenarios with three runs or fewer: with so few runs it
+would be the worst run.
+
+| Scenario | Code | Runs | Median | p95 | Worst | Target met? |
+|---|---|---|---|---|---|---|
+| Full rebuild, 1x history, adaptive execution on | rebuild 5 (1,155 s), final (1,235 s) | 2 | 1,195 s (19.9 min) | n/a | 1,235 s (20.6 min) | Borderline: 1 of 2 runs under 20 min |
+| Full rebuild, 1x, adaptive execution off | final | 1 | 1,393 s (23.2 min) | n/a | 1,393 s | No (setting rejected) |
+| One month, 1x (2025-12, 2026-02, 2026-03) | final | 3 | 124 s | n/a | 135 s | Yes (under 180 s) |
+| Full rebuild, 2x volume | rebuild 5 | 1 | 2,069 s (34.5 min) | n/a | 2,069 s | No (2x is beyond the brief's volume) |
+| One month, 2x volume (2025-12, 2026-03) | rebuild 5 | 2 | 204 s | n/a | 218 s | No (just over 180 s) |
+| Promotion report on the 2 GB laptop, 1x, 8-day chunks (single-machine alternative) | final (141.7 s), earlier script (107.6 s, 203.0 s) | 3 | 141.7 s | n/a | 203.0 s | Finished every time (no target set) |
 
 ### Where Adwoa's Pandas script fails (2 GB, 2 CPUs)
 
@@ -90,10 +104,26 @@ pipeline's business rules on the same 2 GB laptop:
 | Data | Chunk | Result | Wall time | Container peak | Script's own peak |
 |---|---|---|---|---|---|
 | 2% (dev) | 1 month | finished | 33.6 s | 467 MiB | not recorded |
+| 1x (history) | not recorded (first version of the script) | killed out of memory in its third month | 26.2 s | 2,048 MiB | not recorded |
 | 1x (history) | 1 month | killed in the 14th month | 106.9 s | 2,048 MiB | not recorded |
-| **1x (history)** | **8 days** | **finished, 74 promotions** | 203.0 s, 107.6 s, **141.7 s** (final code) | 1,461 / 1,484 / 2,048 MiB | 1,548 / **1,526 MiB** |
+| **1x (history)** | **8 days** | **finished, 74 promotions** | 203.0 s, 107.6 s (earlier script), **141.7 s** (final code) | 1,461 / 1,484 / 2,048 MiB | not recorded / 1,548 / **1,526 MiB** |
+| 1x (history) | 4 days | finished, 74 promotions | 136.6 s | 1,963 MiB | not recorded |
 | 2x (`--scale 2.0`, 4.13 GB) | 8 days | killed out of memory | 116.2 s | 2,048 MiB | 2,112 MiB |
-| **2x** | **4 days** | **finished, 74 promotions** | **231.7 s** | 1,744 MiB | **1,675 MiB** |
+| **2x** | **4 days** | **finished, 74 promotions** | 243.9 s, **231.7 s** | 2,048 / 1,744 MiB | not recorded / **1,675 MiB** |
+| 2x | 2 days | finished, 74 promotions | 268.2 s | 2,048 MiB | not recorded |
+
+Every run is in `evidence/baseline/` under its start time, for example
+`evidence/baseline/20261215T161512Z_streaming_history.json` for the 141.7 s
+run. Notes on the table:
+* Every run in this table except the 141.7 s one used an earlier version
+  of the script.
+* The 141.7 s run records `chunk_days` as null: no `--chunk-days` was
+  passed, so the script's default applied (`DEFAULT_CHUNK_DAYS = 8` in
+  `baseline/streaming_promo_report.py`). The 203.0 s run predates the
+  `chunk_days` field; the version committed just after it (commit `e1812d1`,
+  14:38 UTC on 14 December) had a fixed 8-day chunk.
+* The three finished 2x runs (4-, 2- and 4-day chunks) wrote byte-identical
+  promotion reports.
 
 It reads only the four to ten columns it needs, filters rows while scanning,
 and keeps only hourly totals. **Memory follows the chunk size, not the
@@ -130,8 +160,13 @@ Every run reconciled every raw row: 107,923,388 events (583 outside the
 history window, 429,495 re-sent duplicates removed) and 5,310,290 order
 lines (220,811 superseded by the November re-export). After each of the
 last three rebuilds, both tables were compared with their state before it:
-identical row for row in all 24 months
-(`evidence/equivalence/20261215T111118Z-...`, `...154808Z-...`, `...164402Z-...`).
+identical row counts and hash fingerprints in every month (all 24). A
+fingerprint is the sum of a 64-bit hash of every row's values, so it is very
+strong evidence, not a row-by-row diff
+(`jobs/check_month_matches_full.py`; results in
+`evidence/equivalence/20261215T111118Z-equivalence-2026-02.json`,
+`evidence/equivalence/20261215T154808Z-equivalence-2026-03.json` and
+`evidence/equivalence/20261215T164402Z-equivalence-2026-03.json`).
 
 ### Twice the volume (`--scale 2.0`, the generator's maximum)
 
@@ -167,8 +202,9 @@ with the same result.
 | 2026-03 at twice the volume | rebuild-5 code | 189 s (over target) | 98.0 s | corrections re-applied: 31.6 s |
 
 After the three final-code month runs, `jobs/check_month_matches_full.py`
-compared both tables with the full rebuild's snapshot: row counts and a
-hash of every row's values matched in all 24 months
+compared both tables with the full rebuild's snapshot: row counts and hash
+fingerprints (the sum of a 64-bit hash of every row's values; not a
+row-by-row diff) matched in all 24 months
 (`evidence/equivalence/20261215T155802Z-equivalence-2026-02.json`).
 
 ### Open-table operations
@@ -183,7 +219,9 @@ hash of every row's values matched in all 24 months
   | after_finance_corrections | 5,089,479 | GH₵113,676,706.20 | GH₵6,358,891,762.17 | GH₵2,034,473.57 |
 
   The difference is exactly Finance's GH₵347,582.51, all in one promotion.
-* **Maintenance**, with its effect (`evidence/run_logs/*-maintenance.json`):
+* **Maintenance**, with its effect
+  (`evidence/run_logs/20261215T083752Z-maintenance.json`,
+  `evidence/run_logs/20261215T160800Z-maintenance.json`):
 
   | Run | Compaction | Snapshot expiry | Orphan clean-up |
   |---|---|---|---|
@@ -212,7 +250,7 @@ On August 2025 (micro-batch month, 3,936 raw files):
 
 | Query / stage | Before | After | Change | Why |
 |---|---|---|---|---|
-| 16 MB splits with the default 4 MB open cost | 65.4 s at 128 MB | 112.7 s (warm) | +72% | each task held about 3 tiny files: 984 tasks |
+| 16 MB splits with the default 4 MB open cost | 65.4 s at 128 MB | 112.7 s (warm) | +72% | each task held about 4 tiny files: 3,936 files in 984 tasks |
 | Open cost 4 MB to 1 MB | 112.7 s | 75.9 s | -33% | 246 tasks |
 | Open cost 1 MB to 256 KB | 75.9 s | 64.1 s | -16% | 70 tasks |
 
@@ -286,7 +324,7 @@ On the live table, before and after the mid-lab partition change (ADR-005):
      revisit trigger is met.
   4. Not rebuilding in full at all: a month takes about two minutes, and
      nothing in the brief's day-to-day work needs a full rebuild.
-- **Variation between runs.** Identical runs differed by up to ±25%. Treat
+- **Variation between runs.** Identical runs differed by up to ±20% (see Method). Treat
   each total as ±5 minutes; the stage-level comparisons are firmer.
 - **The adaptive-execution result depends on scope.** On one month it was
   faster off; on a whole rebuild it was slower off. The whole-rebuild result

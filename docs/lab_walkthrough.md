@@ -3,7 +3,8 @@
 A guide to the solution, step by step. Each step says what problem it
 solves, which files hold it, how to run it, and what a reviewer is likely to
 ask, with the answer. The numbers are the cohort_1 full history unless a
-step says otherwise; every one comes from a file under `evidence/`.
+step says otherwise; every one comes from a file under `evidence/` or
+`reports/`.
 
 **The pipeline in one line:**
 
@@ -90,7 +91,7 @@ is graded.
 **Likely question:** *How did you find the one-hour clock error?* Every
 purchase click is followed seconds later by the order's timestamp. For app
 orders from March 2025 to April 2026 the gap is about 3,624 s instead of
-about 24 s (`gateway_clock_offset.csv`).
+about 24 s (`evidence/diagnosis/history/gateway_clock_offset.csv`).
 
 ## Step 5: Clean, de-duplicate and write the curated tables
 
@@ -119,9 +120,10 @@ about 24 s (`gateway_clock_offset.csv`).
 * *Why is the orchestrator one file with named stages?* Each stage is
   timed, logged and re-raised with its name, so a failure always says where
   it happened.
-* *What happens if a month's checks fail after it was written?* It is
-  rolled back to its previous snapshot automatically
-  (`stages.rollback`), and the run stops.
+* *What happens if a month's checks fail after it was written?* That
+  table is rolled back to its previous snapshot automatically
+  (`stages.rollback`; on a brand-new, empty table the month's rows are
+  deleted instead), and the run stops.
 
 ## Step 6: Finance's corrections, with before and after
 
@@ -133,7 +135,8 @@ show an auditor both versions.
 **Likely questions:**
 * *What were the awkward rows?* 2 exact repeats (applied once) and 5 order
   ids that don't exist (logged, not applied). All 1,891 rows get an outcome
-  in `lake.audit.corrections_log`.
+  in `lake.audit.corrections_log`; each run appends its own outcomes under
+  its run id, so earlier runs' records are kept.
 * *How do you show before/after?* The MERGE is one commit, tagged
   `before_finance_corrections` and `after_finance_corrections`:
   `SELECT ... FROM lake.curated.order_lines VERSION AS OF 'before_finance_corrections'`.
@@ -170,7 +173,8 @@ day cannot move it.
   minutes, every row reconciled. That test also found a memory flaw (a list
   held in the driver), which was fixed (`evidence/drills/`).
 * *So why use Spark at all?* The report alone fits one
-laptop when written carefully: 107.6-203.0 s on the 2 GB laptop in three runs.
+laptop when written carefully: 141.7 s on the 2 GB laptop with the final
+code, and 107.6 s and 203.0 s with earlier versions of the script.
 Spark is used for what the report script doesn't do: a curated, corrected,
 reconciled history that many people query with SQL, maintained in place.
 And it runs on one machine. Neither answer needs a cluster.
@@ -182,8 +186,9 @@ And it runs on one machine. Neither answer needs a cluster.
 
 **Likely question:** *Did you meet the targets?*
 * Single month: yes, 117-135 s against 180 s with the final code.
-* Full rebuild: borderline. The final code took 19.3 minutes in one run
-  and 20.6 in the other. The report says why (about three quarters of the
+* Full rebuild: borderline. The code just before the review's fixes took
+  19.3 minutes, and the final code, which does the same work, 20.6. The
+  report says why (about three quarters of the
   time goes on reading, checking, de-duplicating and writing the 108
   million events) and what would make it safe.
 
@@ -215,9 +220,14 @@ from 10.8 GB to 5.66 GB. Finance's tagged snapshots were kept.
 `evidence/drills/2026-12-14_kill_rehearsal.md`.
 
 **Likely question:** *If I kill your job mid-write, what does Adwoa see?*
-The previous version of that month. Each month is one atomic commit; the
-rehearsal showed the table still on its last good snapshot and no
-half-written month.
+The previous version of that period in the table being written. Within one
+table, a period (one month in a `--month` run, three months in a full
+rebuild) is replaced in one atomic commit; the rehearsal showed the table
+still on its last good snapshot and no half-written month. The tables are
+separate commits, though: events, then order lines, then Finance's
+corrections, then the marts. A kill between them leaves, for example, order
+lines without the corrections until the run is repeated
+(`runbooks/recovery.md`, section 0).
 
 ## Step 13: The improvement beyond the brief
 

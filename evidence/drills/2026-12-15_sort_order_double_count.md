@@ -7,7 +7,7 @@ change. It is recorded the same way, because it tested the same safety nets.
 
 | Time | Event | Source |
 |---|---|---|
-| 08:01 | `evolve_tables.py` added the correction columns, the `category` partition field, and a time sort order (`WRITE ORDERED BY event_ts`) | `evidence/run_logs/*-evolve.json` |
+| 08:04:22 | `evolve_tables.py` added the correction columns, the `category` partition field, and a time sort order (`WRITE ORDERED BY event_ts`) | `evidence/run_logs/20261215T080422Z-evolve.json` |
 | 08:05 | `--month 2026-07`: the write committed snapshot 9152955213969725585 (5,404,456 rows) | events `.history` |
 | 08:06:46 | The balance check failed: the observed raw count was 10,808,912, exactly twice the 5,404,456 written. The month was rolled back 0.2 s later to 4505186959725812894 | run log `20261215T080505Z-month-2026-07` |
 | 08:08:41 | `--month 2026-08`: written (8764628090504404377). The balance check failed the same way, and the rollback itself failed: "not an ancestor of the current state" | run log `20261215T080652Z-month-2026-08` |

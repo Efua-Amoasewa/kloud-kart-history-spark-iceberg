@@ -32,7 +32,7 @@ for programs. It ends with one verdict and the reasons for it:
 | Verdict | Meaning | What triggers it |
 |---|---|---|
 | **GREEN** | Use the numbers | Last run succeeded, every month reconciles, nothing below applies |
-| **AMBER** | Usable, with the listed caveats | Some of Finance's corrections could not be applied, or some promotions have at least 25% of their order lines still pending |
+| **AMBER** | Usable, with the listed caveats | Any of Finance's corrections came out `invalid`, `conflicting` or `above_line_value`, or some promotions have at least 25% of their order lines still pending. Corrections for order ids not in the history (`no_matching_line`) and repeated rows (`duplicate_row`) are listed but do not turn the verdict AMBER |
 | **RED** | Do not use; follow the runbook | The last pipeline run did not succeed, or any month does not reconcile |
 
 The page then lists:
@@ -61,11 +61,14 @@ Module 5B job, can therefore refuse to run on top of a broken build.
 ## What it cost
 
 * About 200 lines of Python (`jobs/trust_report.py`), using only built-in
-  Spark functions. It only reads tables and logs: it changes nothing, so it
-  is safe to run at any time, including while a pipeline job is running.
+  Spark functions. It only reads tables and logs, and writes only its two
+  files in `reports/`: it changes no table, so it is safe to run at any
+  time, including while a pipeline job is running.
 * It judges one dataset at a time (`--dataset`, the full history by
   default), so a development run can never decide the history's verdict.
 * Each run starts Spark and reads the audit tables and two small metadata
-  queries (see `evidence/run_logs/*-trust-report.json` for its runtime).
-* The thresholds (25% pending, which outcomes count as AMBER) are
-  judgement calls, set in one place at the top of the file.
+  queries. The latest run took 29 s from start to finish
+  (`evidence/run_logs/20261215T161805Z-trust-report.json`).
+* The thresholds are judgement calls. The 25% pending share is set at the
+  top of the file (`PENDING_SHARE_FLAG`); the outcomes that count as AMBER
+  are listed in its `verdict` function.

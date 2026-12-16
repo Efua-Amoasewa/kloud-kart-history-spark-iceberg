@@ -48,11 +48,11 @@ margin; stated as such), or **Later** (cannot exist yet).
 
 ## 3. Targets
 
-| Target | Measured with the final code | Status |
+| Target | Measured | Status |
 |---|---|---|
 | Full rebuild under 20 minutes | 1,235 s (20.6 min) with the final code; 1,155 s (19.3 min) just before the review's fixes, which did not change the work done | Borderline |
-| One month under 3 minutes, others untouched | 117-135 s (3 months); other months proven identical | Met |
-| Single-month result identical to a full rebuild | Reprocessed month identical in row counts and row hashes, other 23 months unchanged (`evidence/equivalence/`) | Met |
+| One month under 3 minutes, others untouched | 117-135 s (3 months, final code); other months' fingerprints unchanged | Met |
+| Single-month result identical to a full rebuild | Reprocessed month has identical row counts and hash fingerprints (a sum of 64-bit row hashes per month, not a row-by-row diff); other 23 months unchanged (`evidence/equivalence/`) | Met |
 
 ## 4. Rubric criteria
 
@@ -83,10 +83,10 @@ margin; stated as such), or **Later** (cannot exist yet).
 | Printing instead of a run log (trainer comment) | Clear | Every run writes `.log` and `.json` with times, counts, errors |
 | Values checked only for type, not range; nulls slipping through | Clear | Range and null checks with named quarantine reasons; a 1% alarm stops a run |
 | dtypes not pinned on reads | Clear | Explicit schemas on every Spark, pyarrow and pandas read |
-| Heuristics not labelled | Clear | The bulk-buyer cut-off, the 25% pending flag and the hash fingerprint are labelled in their output |
+| Heuristics not labelled | Clear | The 25% pending flag is labelled as a heuristic in the trust report's output. The bulk-buyer cut-off is labelled in `jobs/diagnose.py` (a `basis` column); the committed `evidence/diagnosis/history/bulk_buyers.csv` predates that column, so it appears from the next diagnosis run. The equivalence check is described as a hash fingerprint, not a row-by-row diff, in its docstring (`jobs/check_month_matches_full.py`) and in the docs; its JSON output does not carry that label |
 | Invariants only in comments | Clear | Reconciliation and equivalence are checks that stop the run |
 | Seeds or tuning values hidden as default arguments | Clear | Module-level constants; no default-argument settings |
-| Timings without the environment | Clear | Every run log records OS, CPU model, Python and PySpark versions; logs since the final review add the CPU quota; baseline and tuning evidence carry their own environment block |
+| Timings without the environment | Clear | Every run log records OS, CPU model, Python and PySpark versions; logs since the final review add the CPU quota. The five tuning files from 14 December carry no environment of their own; it is in the run log with the same run id in `evidence/run_logs/`. Tuning files from the final session on carry an `environment` block (the first is `evidence/tuning/20261215T160144Z-tuning-2025-12.json`). Baseline files record the OS, Python version and visible CPUs; only `evidence/baseline/20261215T161512Z_streaming_history.json` also records the CPU model and the pandas and pyarrow versions |
 | No lock file | Clear | `environment.lock.txt`, referenced in the README quick start |
 | Wrong or unverified versions and dates | Clear | Versions read from the container; dates explained |
 | Same fact stated differently in different places | Clear | Checked by an independent review and by search |
