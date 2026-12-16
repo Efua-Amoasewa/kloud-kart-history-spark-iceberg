@@ -1,0 +1,327 @@
+{
+  "run_id": "20261216T150827Z-all",
+  "command": "/home/jovyan/work/jobs/run_pipeline.py --all --dataset dev",
+  "cohort": "cohort_1",
+  "job": "run_pipeline",
+  "dataset": "dev",
+  "mode": "all",
+  "spark_overrides": [],
+  "started_at": "2026-12-16T15:08:27+00:00",
+  "finished_at": "2026-12-16T15:12:39+00:00",
+  "status": "succeeded",
+  "environment": {
+    "python": "3.13.14",
+    "pyspark": "4.1.2",
+    "os": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+    "cpu_model": "Intel(R) Core(TM) i7-10510U CPU @ 1.80GHz",
+    "cpus_visible": 8,
+    "container_cpu_quota": 4.0,
+    "spark_master": "local[4]",
+    "settings_shuffle_partitions": 16,
+    "settings_adaptive_execution": true,
+    "git_commit": "21f557e369385787959aad5de14885093e58550e",
+    "jobs_changed_since_commit": true
+  },
+  "stages": [
+    {
+      "stage": "plan",
+      "seconds": 0.0,
+      "status": "ok",
+      "counts": {}
+    },
+    {
+      "stage": "locate_dataset",
+      "seconds": 0.0,
+      "status": "ok",
+      "counts": {}
+    },
+    {
+      "stage": "check_raw_contracts",
+      "seconds": 8.3,
+      "status": "ok",
+      "counts": {
+        "files_checked": 9223,
+        "unrecognised_folders": 0
+      }
+    },
+    {
+      "stage": "start_spark",
+      "seconds": 8.4,
+      "status": "ok",
+      "counts": {}
+    },
+    {
+      "stage": "create_tables",
+      "seconds": 4.1,
+      "status": "ok",
+      "counts": {}
+    },
+    {
+      "stage": "evolve_add_correction_reason",
+      "seconds": 0.1,
+      "status": "ok",
+      "counts": {
+        "columns_added": 0
+      }
+    },
+    {
+      "stage": "evolve_partition_events_by_category",
+      "seconds": 0.1,
+      "status": "ok",
+      "counts": {
+        "partition_fields_added": 0
+      }
+    },
+    {
+      "stage": "evolve_keep_writes_unordered",
+      "seconds": 0.2,
+      "status": "ok",
+      "counts": {
+        "tables_unordered": 2
+      }
+    },
+    {
+      "stage": "load_reference",
+      "seconds": 18.3,
+      "status": "ok",
+      "counts": {
+        "products": 1200,
+        "promotions": 74,
+        "promotions_quarantined": 0
+      }
+    },
+    {
+      "stage": "events_2024-10..2024-12",
+      "seconds": 18.9,
+      "status": "ok",
+      "counts": {
+        "raw_in_period": 233984,
+        "quarantined": 0,
+        "duplicates_removed": 0,
+        "written": 233984
+      }
+    },
+    {
+      "stage": "order_lines_2024-10..2024-12",
+      "seconds": 10.5,
+      "status": "ok",
+      "counts": {
+        "raw_in_period": 10835,
+        "superseded_by_reexport": 0,
+        "quarantined": 0,
+        "written": 10835
+      }
+    },
+    {
+      "stage": "events_2025-01..2025-03",
+      "seconds": 7.2,
+      "status": "ok",
+      "counts": {
+        "raw_in_period": 209617,
+        "quarantined": 0,
+        "duplicates_removed": 0,
+        "written": 209617
+      }
+    },
+    {
+      "stage": "order_lines_2025-01..2025-03",
+      "seconds": 4.6,
+      "status": "ok",
+      "counts": {
+        "raw_in_period": 9874,
+        "superseded_by_reexport": 0,
+        "quarantined": 0,
+        "written": 9874
+      }
+    },
+    {
+      "stage": "events_2025-04..2025-06",
+      "seconds": 6.7,
+      "status": "ok",
+      "counts": {
+        "raw_in_period": 235245,
+        "quarantined": 0,
+        "duplicates_removed": 0,
+        "written": 235245
+      }
+    },
+    {
+      "stage": "order_lines_2025-04..2025-06",
+      "seconds": 5.0,
+      "status": "ok",
+      "counts": {
+        "raw_in_period": 11252,
+        "superseded_by_reexport": 0,
+        "quarantined": 0,
+        "written": 11252
+      }
+    },
+    {
+      "stage": "events_2025-07..2025-09",
+      "seconds": 66.4,
+      "status": "ok",
+      "counts": {
+        "raw_in_period": 247033,
+        "quarantined": 0,
+        "duplicates_removed": 0,
+        "written": 247033
+      }
+    },
+    {
+      "stage": "order_lines_2025-07..2025-09",
+      "seconds": 4.5,
+      "status": "ok",
+      "counts": {
+        "raw_in_period": 11589,
+        "superseded_by_reexport": 0,
+        "quarantined": 0,
+        "written": 11589
+      }
+    },
+    {
+      "stage": "events_2025-10..2025-12",
+      "seconds": 16.3,
+      "status": "ok",
+      "counts": {
+        "raw_in_period": 320164,
+        "quarantined": 0,
+        "duplicates_removed": 0,
+        "written": 320164
+      }
+    },
+    {
+      "stage": "order_lines_2025-10..2025-12",
+      "seconds": 3.5,
+      "status": "ok",
+      "counts": {
+        "raw_in_period": 19310,
+        "superseded_by_reexport": 4296,
+        "quarantined": 0,
+        "written": 15014
+      }
+    },
+    {
+      "stage": "events_2026-01..2026-03",
+      "seconds": 8.6,
+      "status": "ok",
+      "counts": {
+        "raw_in_period": 286207,
+        "quarantined": 0,
+        "duplicates_removed": 8242,
+        "written": 277965
+      }
+    },
+    {
+      "stage": "order_lines_2026-01..2026-03",
+      "seconds": 3.1,
+      "status": "ok",
+      "counts": {
+        "raw_in_period": 13005,
+        "superseded_by_reexport": 0,
+        "quarantined": 0,
+        "written": 13005
+      }
+    },
+    {
+      "stage": "events_2026-04..2026-06",
+      "seconds": 8.7,
+      "status": "ok",
+      "counts": {
+        "raw_in_period": 307085,
+        "quarantined": 0,
+        "duplicates_removed": 0,
+        "written": 307085
+      }
+    },
+    {
+      "stage": "order_lines_2026-04..2026-06",
+      "seconds": 3.2,
+      "status": "ok",
+      "counts": {
+        "raw_in_period": 14569,
+        "superseded_by_reexport": 0,
+        "quarantined": 0,
+        "written": 14569
+      }
+    },
+    {
+      "stage": "events_2026-07..2026-09",
+      "seconds": 6.9,
+      "status": "ok",
+      "counts": {
+        "raw_in_period": 325692,
+        "quarantined": 0,
+        "duplicates_removed": 0,
+        "written": 325692
+      }
+    },
+    {
+      "stage": "order_lines_2026-07..2026-09",
+      "seconds": 2.7,
+      "status": "ok",
+      "counts": {
+        "raw_in_period": 15589,
+        "superseded_by_reexport": 0,
+        "quarantined": 0,
+        "written": 15589
+      }
+    },
+    {
+      "stage": "quarantine_outside_history",
+      "seconds": 2.2,
+      "status": "ok",
+      "counts": {
+        "events": 46,
+        "order_lines": 0
+      }
+    },
+    {
+      "stage": "reconcile_totals",
+      "seconds": 2.5,
+      "status": "ok",
+      "counts": {
+        "raw_event_rows": 2165073,
+        "event_rows_in_months": 2165027,
+        "event_rows_outside_history": 46,
+        "raw_order_line_rows": 106023,
+        "order_line_rows_in_months": 106023,
+        "order_line_rows_outside_history": 0
+      }
+    },
+    {
+      "stage": "apply_finance_corrections",
+      "seconds": 6.5,
+      "status": "ok",
+      "counts": {
+        "applied": 28,
+        "duplicate_row": 2,
+        "no_matching_line": 5
+      }
+    },
+    {
+      "stage": "hourly_activity",
+      "seconds": 17.4,
+      "status": "ok",
+      "counts": {
+        "hourly_rows_written": 82008
+      }
+    },
+    {
+      "stage": "promo_performance",
+      "seconds": 5.2,
+      "status": "ok",
+      "counts": {
+        "promotions_scored": 74
+      }
+    }
+  ],
+  "spark_settings_effective": {
+    "spark.sql.shuffle.partitions": "16",
+    "spark.sql.adaptive.enabled": "true",
+    "spark.sql.files.maxPartitionBytes": "16m",
+    "spark.sql.files.openCostInBytes": "256k",
+    "spark.sql.sources.parallelPartitionDiscovery.threshold": "100000",
+    "spark.sql.session.timeZone": "UTC",
+    "spark.sql.parquet.compression.codec": "zstd"
+  }
+}
