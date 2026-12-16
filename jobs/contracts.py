@@ -8,6 +8,10 @@ any stage reads a file, this module opens the file's footer (a few kilobytes,
 not the data) and compares its columns and types with the expected schema in
 schemas.py. Any difference stops the run with the file name and the exact
 difference, which is what the "changed column" incident drill tests.
+
+The same footer also says how many rows have no timestamp (each row group's
+null count). Such a row belongs to no month, so the month filters would drop
+it without a trace: the check stops the run instead, naming the file.
 """
 
 import pyarrow as pa
@@ -74,18 +78,43 @@ def describe_differences(file_schema, expected):
     return problems
 
 
-def check_parquet_files(files, spark_schema, source_name):
+def rows_without_value(metadata, column):
     """
-    Check every file's footer against spark_schema.
+    Rows whose `column` is null, from the footer's row-group statistics.
+    None if a row group carries no null count, so the file cannot prove it.
+    """
+    position = metadata.schema.names.index(column)
+    missing = 0
+    for group in range(metadata.num_row_groups):
+        statistics = metadata.row_group(group).column(position).statistics
+        if statistics is None or not statistics.has_null_count:
+            return None
+        missing += statistics.null_count
+    return missing
+
+
+def check_parquet_files(files, spark_schema, source_name, time_column):
+    """
+    Check every file's footer against spark_schema, and that no row lacks
+    its time_column (the column that places a row in a month). time_column
+    None skips that test, for files whose rows have no month (the catalogue).
 
     Returns the number of files checked. Raises SchemaContractError listing
-    every non-matching file, so one run reports all problems at once.
+    every failing file, so one run reports all problems at once.
     """
     expected = expected_arrow_types(spark_schema)
     failures = []
     for file_path in files:
-        file_schema = pq.read_schema(file_path)
-        problems = describe_differences(file_schema, expected)
+        metadata = pq.read_metadata(file_path)
+        problems = describe_differences(metadata.schema.to_arrow_schema(), expected)
+        if not problems and time_column is not None:
+            missing = rows_without_value(metadata, time_column)
+            if missing is None:
+                problems.append(f"no null counts for '{time_column}' to prove every "
+                                f"row has one")
+            elif missing:
+                problems.append(f"{missing} rows have no '{time_column}', so they "
+                                f"belong to no month")
         if problems:
             failures.append(f"{file_path}: " + "; ".join(problems))
     if failures:
@@ -93,7 +122,7 @@ def check_parquet_files(files, spark_schema, source_name):
         hidden = len(failures) - MAX_FILES_SHOWN
         more = f"\n  ... and {hidden} more" if hidden > 0 else ""
         raise SchemaContractError(
-            f"{len(failures)} {source_name} file(s) do not match the expected schema. "
+            f"{len(failures)} {source_name} file(s) fail the contract. "
             f"Nothing was written. Fix the export or update schemas.py on purpose:\n  "
             f"{shown}{more}")
     return len(files)
