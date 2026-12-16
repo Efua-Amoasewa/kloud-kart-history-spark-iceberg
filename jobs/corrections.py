@@ -13,7 +13,9 @@ by row before anything changes:
     applied          the discount was changed
 
 Every row of the file gets exactly one outcome in lake.audit.corrections_log,
-so Finance can see what happened to each of their rows. The change itself is
+so Finance can see what happened to each of their rows. Each run appends its
+own outcomes under its run_id, so earlier runs' records are never lost; the
+latest run's rows say where the list stands now. The change itself is
 one MERGE, an atomic Iceberg commit tagged before and after, so an auditor can
 see the figures on both sides with time travel (VERSION AS OF the tag).
 """
@@ -25,7 +27,6 @@ import contracts
 import schemas
 import settings
 
-ORDER_ID_PATTERN = r"^KK-\d+$"
 TAG_BEFORE = "before_finance_corrections"
 TAG_AFTER = "after_finance_corrections"
 
@@ -44,11 +45,14 @@ def parse(raw):
             .withColumn("line_no_int", F.col("line_no").try_cast("int"))
             .withColumn("discount", F.col("correct_discount_ghs").try_cast(schemas.MONEY))
             .withColumn("raised_on_date", F.to_date("raised_on", "yyyy-MM-dd"))
-            .withColumn("valid", F.col("order_id").rlike(ORDER_ID_PATTERN)
-                        & F.col("line_no_int").isNotNull()
+            .withColumn("valid", F.col("order_id").rlike(settings.ORDER_ID_PATTERN)
+                        & (F.col("line_no_int") >= settings.MIN_LINE_NO)
                         & F.col("discount").isNotNull()
                         & (F.col("discount") >= 0)
-                        & F.col("raised_on_date").isNotNull()))
+                        # A correction is raised after the history starts and
+                        # never in the future.
+                        & F.col("raised_on_date").between(F.lit(settings.HISTORY_START),
+                                                          F.current_date())))
 
 
 def classify(parsed, order_lines):
@@ -112,7 +116,7 @@ def merge_corrections(spark, classified):
     to_apply.createOrReplaceTempView("corrections_to_apply")
     set_clauses = [
         "t.discount_ghs = c.new_discount",
-        "t.net_revenue_ghs = CAST(t.gross_ghs - c.new_discount AS DECIMAL(12,2))",
+        f"t.net_revenue_ghs = CAST(t.gross_ghs - c.new_discount AS {schemas.MONEY.simpleString()})",
     ]
     if has_column(spark, settings.ORDER_LINES_TABLE, "correction_reason"):
         set_clauses += ["t.correction_reason = c.reason", "t.corrected_on = c.raised_on"]
@@ -129,13 +133,14 @@ def tag_current_snapshot(spark, tag):
 
 
 def write_log(classified, run_id):
+    """Append this run's outcome for every file row (earlier runs' rows are kept)."""
     log = classified.select(
         "order_id", F.col("line_no_int").alias("line_no"),
         F.col("discount").alias("correct_discount_ghs"), "reason",
         F.col("raised_on_date").alias("raised_on"), "outcome",
         F.col("current_discount").alias("discount_before_ghs"),
         F.lit(run_id).alias("run_id"))
-    log.writeTo(settings.CORRECTIONS_LOG_TABLE).overwrite(F.lit(True))
+    log.writeTo(settings.CORRECTIONS_LOG_TABLE).append()
 
 
 def apply(spark, root, run_id):
@@ -146,7 +151,12 @@ def apply(spark, root, run_id):
     out as 'already_applied' and are not touched, so a rerun changes nothing.
     """
     parsed = parse(read_corrections(spark, root))
-    classified = classify(parsed, spark.table(settings.ORDER_LINES_TABLE)).cache()
+    outcomes = classify(parsed, spark.table(settings.ORDER_LINES_TABLE))
+    # Frozen in memory before the MERGE: a cached plan that reads the order
+    # lines would be recomputed after the MERGE changes them, and the log
+    # would then record every applied row as 'already_applied' with the new
+    # discount as the "before" value. Finance's file is a few thousand rows.
+    classified = spark.createDataFrame(outcomes.collect(), outcomes.schema)
     counts = {row["outcome"]: row["count"]
               for row in classified.groupBy("outcome").count().collect()}
     # Tags move only when something changes: a rerun with nothing to apply
@@ -156,5 +166,4 @@ def apply(spark, root, run_id):
         merge_corrections(spark, classified)
         tag_current_snapshot(spark, TAG_AFTER)
     write_log(classified, run_id)
-    classified.unpersist()
     return counts

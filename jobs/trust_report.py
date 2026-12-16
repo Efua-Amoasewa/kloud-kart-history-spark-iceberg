@@ -31,7 +31,9 @@ from pathlib import Path
 from pyspark.sql import functions as F
 
 import settings
-from runlog import RunLog, new_run_id, run_stage
+from runlog import RunLog
+from runlog import new_run_id
+from runlog import run_stage
 from spark_session import build_spark
 
 REPORT_DIR = Path(settings.WORK_ROOT) / "reports"
@@ -85,7 +87,10 @@ def quarantine(spark):
 
 
 def corrections(spark):
-    rows = spark.table(settings.CORRECTIONS_LOG_TABLE).groupBy("outcome").count().collect()
+    """Outcomes of the latest run that checked Finance's list (run ids sort by time)."""
+    log = spark.table(settings.CORRECTIONS_LOG_TABLE)
+    latest_run = log.agg(F.max("run_id").alias("run_id")).first()["run_id"]
+    rows = log.filter(F.col("run_id") == latest_run).groupBy("outcome").count().collect()
     return {row["outcome"]: row["count"] for row in rows}
 
 
@@ -192,6 +197,7 @@ def parse_args(argv=None):
 def run(args):
     run_id = new_run_id("trust-report")
     run_log = RunLog(run_id, {"job": "trust_report", "dataset": args.dataset}, quiet=args.quiet)
+    spark = None
     try:
         spark = run_stage(run_log, "start_spark", build_spark, f"kk-{run_id}", args.dataset)
         findings = run_stage(run_log, "collect", collect, spark, args.dataset)
@@ -199,6 +205,9 @@ def run(args):
     except Exception:
         run_log.finish("failed")
         raise
+    finally:
+        if spark is not None:
+            spark.stop()      # release the driver's memory and the UI port
     run_log.finish("succeeded")
     return outcome
 
