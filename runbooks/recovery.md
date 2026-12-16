@@ -10,28 +10,42 @@ docker compose exec spark spark-sql --conf spark.sql.session.timeZone=UTC
 
 ## 0. Facts to know before you start
 
-* **Nothing Adwoa reads is ever half-written.** Every write to a curated table
-  is one Iceberg commit: one *period* of events and one of order lines (a
-  single month in a `--month` run, three months in an `--all` rebuild), and
-  the corrections MERGE. A job killed mid-write leaves the table on its previous
-  snapshot. What it does leave behind is *orphan files*: data files written
-  but never committed. They are invisible to queries and only cost disk space
-  (section 4).
+* **Within one table, a period is replaced in one commit.** A *period* is
+  a single month in a `--month` run and three months in an `--all` rebuild.
+  A job killed mid-write leaves that table on its previous snapshot, so
+  Adwoa never sees half a period in one table. What it does leave behind is
+  *orphan files*: data files written but never committed. They are
+  invisible to queries and only cost disk space (section 4).
+* **Across tables there are gaps.** The events, the order lines, Finance's
+  corrections and the marts are separate commits, made one after another:
+  * between the events commit and the order-lines commit, the two tables
+    come from different builds of that period;
+  * between the order-lines commit and the corrections MERGE, a rebuilt
+    month shows the *recorded* discounts (for March 2026, FS2603A's revenue
+    is GH₵347,582.51 too high) until the MERGE commits;
+  * the marts are rebuilt last, so until then they describe the previous
+    build.
+
+  A run that stops in one of these gaps leaves that state behind (section 2
+  shows each one and what to do).
 * **Every run writes a log.** `evidence/run_logs/<run_id>.json` has the run's
   status, each stage's timing and counts, and the error if a stage failed.
   `<run_id>.log` has the full text.
 * **Rerunning is safe.** `run_pipeline.py --month` replaces exactly one month,
   `--all` replaces everything (three months per commit), and the corrections
   step skips lines that already carry Finance's discount.
-* **A month that fails its own checks puts itself back.** If a month's rows
-  don't balance, or more than 1% of them fail the value checks, the job rolls
-  that table back to its previous snapshot and stops with the reason.
+* **A period that fails its own checks puts itself back.** If a period's
+  rows don't balance, or more than 1% of them fail the value checks, the
+  events or order-lines job rolls that table back to its previous snapshot
+  and stops with the reason. On a brand-new, empty table there is no
+  previous snapshot, so the period's rows are deleted instead.
 * **Never touch `/home/jovyan/data`.** The raw exports are evidence.
 
 ## 1. Did the last run finish?
 
 The fastest first answer is the trust report. It reads the run logs and the
-audit tables, changes nothing, and is safe to run at any time:
+audit tables, changes no table (it writes only `reports/trust_report.md` and
+`reports/trust_report.json`), and is safe to run at any time:
 
 ```bash
 docker compose exec spark spark-submit /home/jovyan/work/jobs/trust_report.py
@@ -80,8 +94,8 @@ the command exit with code 2. For the detail:
 
 | The log's last stage was... | State of the tables | What to do |
 |---|---|---|
-| `check_raw_contracts` failed | Nothing written | A raw file's columns changed. Read the message: it names each file and column. **Do not** edit the file. Go to section 5. |
-| `events_<period>` or `order_lines_<period>` (a month, e.g. `events_2026-02`, or a full rebuild's quarter, e.g. `events_2026-01..2026-03`) | Periods before it rebuilt; that period and later still hold the previous build. If the stage failed a balance or quarantine check, it has already rolled itself back | Rerun the months of that period and after (section 3), or rerun `--all`. |
+| `check_raw_contracts` failed | Nothing written | A raw file's columns changed, or a file has rows with no timestamp (they would belong to no month). Read the message: it names each file and the problem. **Do not** edit the file. Go to section 5. |
+| `events_<period>` or `order_lines_<period>` (a month, e.g. `events_2026-02`, or a full rebuild's quarter, e.g. `events_2026-01..2026-03`) | Periods before it rebuilt; that period and later still hold the previous build. If the stage failed a balance or quarantine check, the job has already rolled that table back to its previous snapshot (on a brand-new, empty table it deleted the period's rows instead) | Rerun the months of that period and after (section 3), or rerun `--all`. |
 | `reconcile_totals` | All months written, but rows do not add up | Stop. Do not hand numbers to Nana. The message names the gap. Usually an event arrived later than `LATE_ARRIVAL_DAYS` in `jobs/settings.py`: raise it and rerun `--all`. |
 | `apply_finance_corrections` | Months rebuilt, corrections not yet re-applied | Rerun the same command; corrections run again and skip what is done. |
 | `hourly_activity` / `promo_performance` | Curated tables fine, marts stale | Rerun the same command. |
@@ -105,9 +119,14 @@ The job itself stops if they differ.
 docker compose exec spark spark-submit /home/jovyan/work/jobs/run_pipeline.py --month 2026-02
 ```
 
-* It reads only the exports that can hold that month and replaces that month
-  in `curated.events`, `curated.order_lines` and `marts.hourly_activity`, each
-  in one commit. Other months are not read or written.
+* It reads only the exports that can hold that month: the month's own event
+  folders plus the late-arrival folders after it (the next 10 days' platform
+  folders, `LATE_ARRIVAL_DAYS`, or the next month's folder for legacy
+  months), and every order export dated after the month starts, since a
+  later export can re-export the month. Filters on the event and order
+  times let the Parquet reader skip row groups outside the month.
+* It replaces that month in `curated.events`, `curated.order_lines` and
+  `marts.hourly_activity`, one commit per table. No other month is written.
 * It re-applies Finance's corrections, so corrected lines in that month keep
   their corrected discount, and it rescores every promotion.
 * Check the new run log says `succeeded`, then compare the month's totals
