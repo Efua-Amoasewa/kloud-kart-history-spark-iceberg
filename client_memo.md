@@ -35,8 +35,8 @@ across all 74 promotions, Black Fridays included. It looks like a reseller.
 | One cleaned, trusted history Adwoa can query | Done: all 113 million records accounted for | Data findings |
 | Every promotion against ordinary days | Done: all 74 | Promotion table |
 | Finance's corrections, before and after kept | Done: one sale (17 March 2026) corrected by GH₵347,582.51 | Corrections log |
-| Full rebuild in under 20 minutes | **Just met: 19.2 minutes** (an earlier run took 22.4) | Measurement report |
-| One month redone in under 3 minutes, others untouched | Done: about 2¼ minutes, others proven untouched | Measurement report |
+| Full rebuild in under 20 minutes | **Borderline: 19.3 minutes in one run, 20.6 in the other** | Measurement report |
+| One month redone in under 3 minutes, others untouched | Done: about 2 minutes, others proven untouched | Measurement report |
 | Adwoa's 90-day questions, reasons on corrected lines | Done without rebuilding history: her typical question in a third of the time | Decision note 5 |
 
 ## What I recommend
@@ -45,7 +45,7 @@ across all 74 promotions, Black Fridays included. It looks like a reseller.
    * Adwoa's question runs on her own 2 GB laptop in under four minutes
      once the report works through the history in pieces. Her current
      report dies because it loads everything at once.
-   * The full history is rebuilt on one ordinary machine in under 20
+   * The full history is rebuilt on one ordinary machine in about 20
      minutes. At twice today's volume the same machine rebuilds it in 35
      minutes and redoes a month in 3 to 4. Well before triple, plan for an
      ordinary machine with more processors, still one machine, not a cluster.
