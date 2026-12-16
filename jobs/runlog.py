@@ -29,7 +29,10 @@ import settings
 CGROUP_CPU_MAX = "/sys/fs/cgroup/cpu.max"
 # The repository is mounted from the host, so git sees another owner;
 # safe.directory lets it read the repository anyway (read-only commands).
-GIT_COMMAND = ["git", "-c", "safe.directory=*", "-C", settings.WORK_ROOT]
+# core.autocrlf=input matches the host's setting, so a file saved with
+# Windows line endings does not count as a change to the code.
+GIT_COMMAND = ["git", "-c", "safe.directory=*", "-c", "core.autocrlf=input",
+               "-C", settings.WORK_ROOT]
 
 
 class StageError(RuntimeError):
