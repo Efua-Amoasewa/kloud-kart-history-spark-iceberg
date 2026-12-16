@@ -50,7 +50,7 @@ margin; stated as such), or **Later** (cannot exist yet).
 
 | Target | Measured with the final code | Status |
 |---|---|---|
-| Full rebuild under 20 minutes | 1,155 s (19.3 min) and 1,235 s (20.6 min) in two runs | Borderline |
+| Full rebuild under 20 minutes | 1,235 s (20.6 min) with the final code; 1,155 s (19.3 min) just before the review's fixes, which did not change the work done | Borderline |
 | One month under 3 minutes, others untouched | 117-135 s (3 months); other months proven identical | Met |
 | Single-month result identical to a full rebuild | Reprocessed month identical in row counts and row hashes, other 23 months unchanged (`evidence/equivalence/`) | Met |
 
