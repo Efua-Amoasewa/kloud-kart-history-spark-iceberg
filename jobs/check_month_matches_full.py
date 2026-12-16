@@ -12,8 +12,9 @@ month, a fingerprint of every row: the row count and the sum of a 64-bit hash
 of all the row's values. Equal fingerprints for the reprocessed month mean,
 with overwhelming probability (a 64-bit hash; this is a fingerprint, not a
 row-by-row diff), the same rows with the same values; equal fingerprints for
-every other month mean they were not touched. Columns that legitimately differ between runs
-(the source file path is identical, so none today) would be listed in
+every other month mean they were not touched. Columns that legitimately
+differ between runs (the source file path is identical, so none today) would
+be listed in
 IGNORED_COLUMNS. Results go to evidence/equivalence/<run_id>.json.
 """
 
@@ -24,11 +25,17 @@ from pathlib import Path
 from pyspark.sql import functions as F
 
 import settings
-from runlog import RunLog, new_run_id, run_stage
+from runlog import RunLog
+from runlog import new_run_id
+from runlog import run_stage
 from spark_session import build_spark
 
 EVIDENCE_DIR = Path(settings.WORK_ROOT) / "evidence" / "equivalence"
 IGNORED_COLUMNS = ()
+# Written into every result file, so a reader of the JSON alone knows what
+# "identical" means here.
+COMPARISON_BASIS = ("per-month row count and sum of 64-bit xxhash64 row hashes: a "
+                    "fingerprint, not a row-by-row diff")
 
 
 def fingerprints(frame, time_column):
@@ -82,17 +89,22 @@ def run(args):
     run_id = new_run_id(f"equivalence-{args.month}")
     run_log = RunLog(run_id, {"job": "check_month_matches_full", "month": args.month},
                      quiet=args.quiet)
+    spark = None
     try:
         spark = run_stage(run_log, "start_spark", build_spark, f"kk-{run_id}")
         events = run_stage(run_log, "compare_events", compare, spark, settings.EVENTS_TABLE,
                            "event_ts", args.before, args.month)
         lines = run_stage(run_log, "compare_order_lines", compare, spark,
                           settings.ORDER_LINES_TABLE, "order_ts", args.before_lines, args.month)
-        result = {"run_id": run_id, "events": events, "order_lines": lines}
+        result = {"run_id": run_id, "basis": COMPARISON_BASIS, "events": events,
+                  "order_lines": lines}
         run_stage(run_log, "write_result", write_result, result)
     except Exception:
         run_log.finish("failed")
         raise
+    finally:
+        if spark is not None:
+            spark.stop()      # release the driver's memory and the UI port
     passed = all(part["reprocessed_month_identical"] and not part["months_that_differ"]
                  for part in (events, lines))
     run_log.finish("succeeded" if passed else "failed")

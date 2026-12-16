@@ -15,6 +15,7 @@ import json
 import logging
 import os
 import platform
+import subprocess
 import sys
 import time
 import traceback
@@ -26,6 +27,9 @@ import settings
 
 
 CGROUP_CPU_MAX = "/sys/fs/cgroup/cpu.max"
+# The repository is mounted from the host, so git sees another owner;
+# safe.directory lets it read the repository anyway (read-only commands).
+GIT_COMMAND = ["git", "-c", "safe.directory=*", "-C", settings.WORK_ROOT]
 
 
 class StageError(RuntimeError):
@@ -64,6 +68,21 @@ def container_cpu_quota():
     return round(int(quota) / int(period), 2)
 
 
+def git_state():
+    """
+    The commit the code ran from, and whether jobs/ differed from it (an
+    uncommitted change). Both None if git cannot be run.
+    """
+    try:
+        commit = subprocess.run(GIT_COMMAND + ["rev-parse", "HEAD"], capture_output=True,
+                                text=True, check=True).stdout.strip()
+        changed = subprocess.run(GIT_COMMAND + ["status", "--porcelain", "--", "jobs"],
+                                 capture_output=True, text=True, check=True).stdout.strip()
+    except (OSError, subprocess.CalledProcessError):
+        return {"git_commit": None, "jobs_changed_since_commit": None}
+    return {"git_commit": commit, "jobs_changed_since_commit": bool(changed)}
+
+
 def environment():
     """
     Machine and software facts recorded with every run's timings.
@@ -83,6 +102,7 @@ def environment():
         "spark_master": settings.SPARK_MASTER,
         "settings_shuffle_partitions": settings.SHUFFLE_PARTITIONS,
         "settings_adaptive_execution": settings.ADAPTIVE_EXECUTION,
+        **git_state(),
     }
 
 
@@ -106,6 +126,11 @@ class RunLog:
         if error:
             entry["error"] = error
         self.record["stages"].append(entry)
+        self.save()
+
+    def record_spark_settings(self, spark, keys):
+        """The values the running session actually uses (overrides included)."""
+        self.record["spark_settings_effective"] = {key: spark.conf.get(key) for key in keys}
         self.save()
 
     def finish(self, status):

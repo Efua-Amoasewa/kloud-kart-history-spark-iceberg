@@ -23,8 +23,11 @@ import evolve_tables
 import raw_sources
 import settings
 import stages
-from runlog import RunLog, new_run_id, run_stage
+from runlog import RunLog
+from runlog import new_run_id
+from runlog import run_stage
 from spark_session import build_spark
+from spark_session import tuning_config
 
 
 def parse_args(argv=None):
@@ -89,19 +92,22 @@ def build_periods(run_log, spark, root, periods, products, run_id):
 def run(args):
     label = "all" if args.all else f"month-{args.month}"
     run_id = new_run_id(label)
-    overrides = spark_overrides(args.spark_conf)
     run_log = RunLog(run_id, {"job": "run_pipeline", "dataset": args.dataset,
-                              "mode": label, "spark_overrides": overrides},
+                              "mode": label, "spark_overrides": args.spark_conf},
                      quiet=args.quiet)
     run_log.logger.info("run %s started: dataset=%s cohort=%s",
                         run_id, args.dataset, settings.COHORT)
+    spark = None
     try:
+        # Inside the try, so a mistyped --spark-conf still leaves a failed run log.
+        overrides = spark_overrides(args.spark_conf)
         months = run_stage(run_log, "plan", months_to_build, args)
         root = run_stage(run_log, "locate_dataset", raw_sources.dataset_root, args.dataset)
         run_stage(run_log, "check_raw_contracts", stages.check_raw_contracts, root, months,
                   args.all)
         spark = run_stage(run_log, "start_spark", build_spark, f"kk-{run_id}",
                           args.dataset, overrides)
+        run_log.record_spark_settings(spark, tuning_config())
         run_stage(run_log, "create_tables", stages.create_tables, spark)
         # The mid-lab changes, applied the same way on an existing warehouse
         # and on a clean clone (each is skipped if already in place).
@@ -124,8 +130,11 @@ def run(args):
         run_log.finish("failed")
         run_log.logger.error("run %s FAILED; see %s", run_id, run_log.json_path)
         raise
+    finally:
+        if spark is not None:
+            spark.stop()      # release the driver's memory and the UI port
     run_log.finish("succeeded")
-    run_log.logger.info("run %s succeeded in %.1fs; log %s",
+    run_log.logger.info("run %s succeeded; its stages took %.1fs in total; log %s",
                         run_id, run_log.total_seconds(), run_log.json_path)
     return run_log.record
 
