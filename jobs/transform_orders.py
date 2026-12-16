@@ -3,7 +3,7 @@ transform_orders.py -- raw order-line exports to one clean shape.
 
     read_legacy / read_platform  ->  unify  ->  correct_gateway_clock
         ->  in_window  ->  keep_latest_export  ->  add_money_columns
-        ->  add_category  ->  label_problems
+        ->  reference.add_category  ->  label_problems
 
 Built-in Spark functions only. Revenue stays DECIMAL from the export to the
 curated table. Corrections from Finance are applied later by corrections.py,
@@ -90,7 +90,7 @@ def keep_latest_export(lines):
     """
     One row per (order_id, line_no): the most recent export wins.
 
-    November 2025 was exported twice (data_findings.md F-02); the later
+    November 2025 was exported twice (data_findings.md F-03); the later
     re-export carries final statuses. Returns (kept, superseded) so the
     reconciliation can count the superseded copies.
     """
@@ -106,7 +106,7 @@ def correct_gateway_clock(lines):
     """
     Undo the payment gateway's one-hour clock error on app orders.
 
-    For app orders in the measured window (data_findings.md F-03), the
+    For app orders in the measured window (data_findings.md F-01), the
     recorded order time is one hour after the shopper's purchase click. The
     recorded time is kept in order_ts_recorded; order_ts is the corrected one.
     """
@@ -134,12 +134,6 @@ def add_money_columns(lines):
             .withColumn("status_is_final", F.col("status") != "pending"))
 
 
-def add_category(lines, products):
-    catalogue = products.select("product_id", "category",
-                                F.lit(True).alias("in_catalogue"))
-    return lines.join(F.broadcast(catalogue), on="product_id", how="left")
-
-
 def label_problems(lines):
     """
     quarantine_reason: null for a good line, else the first rule it breaks.
@@ -148,13 +142,16 @@ def label_problems(lines):
     gives null, not false, so without them a line with no quantity, price,
     discount or status would pass every check.
     """
-    required = ("quantity", "unit_price_ghs", "discount_ghs", "status")
+    required = ("quantity", "unit_price_ghs", "discount_ghs", "status", "channel")
     missing_value = F.lit(False)
     for column in required:
         missing_value = missing_value | F.col(column).isNull()
     reason = (
         F.when(F.col("order_id").isNull() | F.col("line_no").isNull(), F.lit("missing_key"))
-         .when(F.col("order_ts").isNull(), F.lit("missing_order_ts"))
+         .when(~F.col("order_id").rlike(settings.ORDER_ID_PATTERN),
+               F.lit("malformed_order_id"))
+         .when(F.col("line_no") < settings.MIN_LINE_NO, F.lit("line_no_out_of_range"))
+         .when(~F.col("channel").isin(*settings.KNOWN_CHANNELS), F.lit("unknown_channel"))
          .when(missing_value, F.lit("missing_value"))
          .when(F.col("customer_id").isNull(), F.lit("unreadable_customer_id"))
          .when(~F.col("customer_id").between(settings.MIN_CUSTOMER_ID, settings.MAX_CUSTOMER_ID),

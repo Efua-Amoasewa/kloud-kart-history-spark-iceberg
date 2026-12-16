@@ -5,7 +5,7 @@ Built-in Spark functions only (no Python UDFs on the hot path). Each step is
 a named function so the orchestrator, the tests and a reader can follow the
 same order:
 
-    read_legacy / read_platform  ->  unify  ->  add_category  ->  label_problems
+    read_legacy / read_platform  ->  unify  ->  reference.add_category  ->  label_problems
         ->  split valid / quarantined  ->  repeated_event_ids / drop_exact_resends
 
 Every row that does not reach the curated table leaves with a reason
@@ -26,6 +26,7 @@ CURATED_EVENT_COLUMNS = [
 ]
 
 PESEWAS_PER_CEDI = 100
+CEDI_DECIMALS = 2          # money is kept to the pesewa: two decimal places
 
 
 def raw_time_filter(column, start_day, end_day, zoned):
@@ -78,7 +79,7 @@ def unify_legacy(legacy):
         # The legacy clock had no zone; Kloud Kart's servers ran on Ghana time,
         # which is UTC+0, so the wall-clock value is already UTC.
         F.col("event_ts").cast("timestamp").alias("event_ts"),
-        F.round(F.col("price_ghs"), 2).cast(schemas.MONEY).alias("price_ghs"),
+        F.round(F.col("price_ghs"), CEDI_DECIMALS).cast(schemas.MONEY).alias("price_ghs"),
         "device", "city", "referrer", "order_id",
         F.lit(None).cast("string").alias("app_version"),
         F.lit("legacy").alias("source_system"),
@@ -106,7 +107,7 @@ def unify_platform(platform):
 
 
 def unify(legacy, platform):
-    """Both systems in one shape, with the curated event type (add_category adds the category)."""
+    """Both systems in one shape, with the curated event type (no category yet)."""
     frames = []
     if legacy is not None:
         frames.append(unify_legacy(legacy))
@@ -120,13 +121,6 @@ def unify(legacy, platform):
             .withColumn("event_date", F.to_date("event_ts")))
 
 
-def add_category(events, products):
-    """Product category from the catalogue (1,200 rows, so it is broadcast)."""
-    catalogue = products.select("product_id", "category",
-                                F.lit(True).alias("in_catalogue"))
-    return events.join(F.broadcast(catalogue), on="product_id", how="left")
-
-
 def label_problems(events):
     """
     Add quarantine_reason: null for a good row, else the first rule it breaks.
@@ -137,12 +131,16 @@ def label_problems(events):
     needs_product = F.col("event_type").isin("view", "cart_add", "wishlist", "purchase")
     reason = (
         F.when(F.col("event_id").isNull(), F.lit("missing_event_id"))
-         .when(F.col("event_ts").isNull(), F.lit("missing_event_ts"))
          .when(F.col("event_type").isNull(), F.lit("unknown_event_type"))
          .when(needs_product & F.col("product_id").isNull(), F.lit("missing_product"))
          .when(needs_product & F.col("in_catalogue").isNull(), F.lit("product_not_in_catalogue"))
          .when(F.col("price_ghs") < 0, F.lit("negative_price"))
-         .when(F.col("customer_id") < settings.MIN_CUSTOMER_ID, F.lit("invalid_customer_id"))
+         .when(F.col("price_ghs") > settings.MAX_UNIT_PRICE_GHS, F.lit("price_out_of_range"))
+         # A null customer is an anonymous shopper and passes (a test on null
+         # is null, not true).
+         .when((F.col("customer_id") < settings.MIN_CUSTOMER_ID)
+               | (F.col("customer_id") > settings.MAX_CUSTOMER_ID),
+               F.lit("invalid_customer_id"))
     )
     return events.withColumn("quarantine_reason", reason)
 
@@ -173,8 +171,10 @@ def drop_exact_resends(events, repeated):
     Keep one row per event_id.
 
     The platform re-sent events of 9-13 February 2026 in a later folder
-    (data_findings.md F-01). Copies are identical except for the file they
-    came from, so keeping the copy from the earliest file changes no value.
+    (data_findings.md F-05). The diagnosis found every copy identical in the
+    six columns it compares (session, customer, product, event type, time
+    and price; diagnose.duplicate_event_ids), so keeping the copy from the
+    earliest file changes none of the figures built from them.
     `repeated` comes from repeated_event_ids(); rows whose id is not in it
     pass straight through.
     """
