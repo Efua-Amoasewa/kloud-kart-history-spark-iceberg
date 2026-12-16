@@ -40,7 +40,8 @@ def hourly_events(events):
     ]
     hour = F.date_trunc("hour", "event_ts").alias("hour_ts")
     # Small (one row per hour and category, about 90,000 for two years) and
-    # read twice below, so it is cached for the job: the events are scanned once.
+    # read twice below, so it is cached: the events are scanned once. The
+    # cache lives until the job's Spark session stops at the end of the job.
     by_category = counted.groupBy(hour, "category").agg(*metrics).cache()
     all_categories = (by_category.groupBy("hour_ts")
                       .agg(*[F.sum(name).alias(name)
@@ -111,8 +112,8 @@ def window_hours(windows):
 def usable_baseline_windows(windows, promotions, activity):
     """
     Drop candidate windows that are not ordinary: any promotion overlaps
-    them, a day in them has no data at all (the cut-over weekend), or they
-    fall outside the history.
+    them, a day in them has no data at all or is a cut-over day
+    (settings.CUTOVER_DAYS, almost no data), or they fall outside the history.
     """
     promo_spans = promotions.select(F.col("starts_at").alias("other_start"),
                                     F.col("ends_at").alias("other_end"))
@@ -127,12 +128,15 @@ def usable_baseline_windows(windows, promotions, activity):
                        F.to_date(F.col("window_end") - F.expr("INTERVAL 1 SECOND")))))
                    .select("promo_code", "week_offset", "day"))
     missing_data = (window_days.join(days_with_data, on="day", how="left_anti")
-                    .select("promo_code", "week_offset").distinct())
+                    .select("promo_code", "week_offset"))
+    cutover = (window_days.filter(F.col("day").isin(*settings.CUTOVER_DAYS))
+               .select("promo_code", "week_offset"))
+    not_ordinary = missing_data.unionByName(cutover).distinct()
     history = ((F.to_date("window_start") >= F.lit(settings.HISTORY_START))
                & (F.to_date("window_end") <= F.date_add(F.lit(settings.HISTORY_END), 1)))
     return (windows.filter((F.col("week_offset") != 0) & history)
             .join(overlapping, on=["promo_code", "week_offset"], how="left_anti")
-            .join(missing_data, on=["promo_code", "week_offset"], how="left_anti"))
+            .join(not_ordinary, on=["promo_code", "week_offset"], how="left_anti"))
 
 
 def window_totals(windows, activity):

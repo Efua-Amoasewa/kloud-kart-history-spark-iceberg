@@ -255,7 +255,8 @@ def promo_report(promotions, activity, days_with_data):
                                for other_start, other_end in spans)
                 days = pd.date_range(start.normalize(),
                                      (end - pd.Timedelta(seconds=1)).normalize(), freq="D")
-                missing = any(day.date() not in days_with_data for day in days)
+                missing = any(day.date() not in days_with_data
+                              or day.date() in settings.CUTOVER_DAYS for day in days)
                 inside = (start.date() >= settings.HISTORY_START
                           and (end - pd.Timedelta(seconds=1)).date() <= settings.HISTORY_END)
                 if overlaps or missing or not inside:
