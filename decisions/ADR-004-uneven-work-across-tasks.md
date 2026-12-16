@@ -16,10 +16,10 @@ waits. The exports produce four different kinds of unevenness, each measured
 | Writing a month (untuned) | **1 task** wrote the whole month: 24.7 s (Oct 2024) and 30.3 s (Nov 2024), each reading 234-243 MiB of shuffle, while three CPUs idled | Iceberg's default `hash` write distribution groups rows by partition, and a month is one partition |
 | Reading legacy months | Slowest task **6.8x** the median (62.3 s against 9.1 s) | The legacy exporter wrote row groups of 1,048,576 rows. Spark cannot split a row group, so one task gets a million rows and another 88,000 |
 | Reading platform months | 4-5 tasks for a month on 4 CPUs: the fifth runs alone | 128 MB input splits over daily files of about 220,000 rows |
-| Reading micro-batch months | 984 tasks of ~3 files each for August 2025 | The early platform exporter wrote 96 files a day of about 1,200 rows. Spark's 4 MB "open cost" per file packs only ~3 into a 16 MB split |
+| Reading micro-batch months | 984 tasks of ~4 files each for August 2025 (3,936 files, `evidence/tuning/20261214T163800Z-tuning-2025-08.json`) | The early platform exporter wrote 96 small files a day (August 2025: about 1,400 rows each). Spark's 4 MB "open cost" per file packs only ~4 into a 16 MB split |
 
 The best-seller is a different kind of unevenness. It accounts for 14% of
-all product events (`evidence/diagnosis/*/product_skew.csv`), and it would
+all product events (`evidence/diagnosis/history/product_skew.csv`), and it would
 skew any step that shuffles by product. No step in this pipeline does:
 the category lookup is a broadcast join (1,200 products), and the hourly
 counts aggregate partially on each task before shuffling.
@@ -61,10 +61,29 @@ nothing by product.
 - **Why rejected:** For now. It shuffles every legacy row, about 3.5 million
   per month, to fix the decode of two or three large row groups. Legacy
   quarters are on average no slower than platform quarters: 66-99 s against
-  126-137 s in rebuild `20261214T161345Z`; in the final rebuild
+  126-138 s in rebuild `20261214T161345Z`; in the final rebuild
   (`20261215T152726Z`) 76.4-126.1 s (mean 95.7 s) against 97.4-120.7 s
-  (mean 109.5 s). The option stays,
-  off and documented, and is the first thing to test next (see below).
+  (mean 109.5 s). Both comparisons leave out July-September 2025 (226.6 s
+  and 216.9 s): it mixes the last legacy month with 8,555 platform
+  micro-batch files (`evidence/tuning/20261216T145620Z-listing.json`), so
+  it measures the small-file cost, not legacy row groups against platform
+  files.
+- **Measured when the revisit trigger was met (16 December):** November
+  2024, a legacy month, rebuilt four times in one session at the final
+  settings, alternating
+  (`evidence/tuning/20261216T145929Z-tuning-2024-11.json`):
+
+  | Run | Without the spread | With the spread |
+  |---|---|---|
+  | First | 51.7 s | 60.4 s |
+  | Second | 33.8 s | 49.4 s |
+  | Write stage: slowest task over median | 12.6x and 12.1x | 1.3x |
+
+  The spread removes the straggler, as intended, but the round-robin
+  shuffle of every legacy row costs more than the straggler did: the month
+  was 9-16 s slower each time. So it stays off. This is one month, not a
+  full rebuild; the result is clear enough that a 20-minute full rebuild
+  per setting was not spent on it.
 
 ### Alternative D: Compact the raw exports first
 
@@ -109,9 +128,11 @@ nothing by product.
   * More CPUs.
   * A slowest-over-median ratio above 3 on any stage in a new run's event
     log (`jobs/summarize_event_log.py`). **This trigger is now met** by the
-    final rebuild (11.2x). The next step is to measure Alternative C
-    (`SPREAD_LEGACY_ROW_GROUPS = True`) on a full rebuild and keep it only
-    if the legacy quarters get faster overall; it was not run in this lab.
+    final rebuild (11.2x). Alternative C was measured in response (above)
+    and made a legacy month slower, so the straggler is accepted. What
+    would change that: a cheaper way to split the legacy row groups, such
+    as a one-off rewrite of the legacy export into smaller row groups if
+    the raw files ever stop being evidence that must stay untouched.
 
 ## What this survives
 

@@ -11,15 +11,19 @@ laptop. Someone has suggested renting a cluster; someone else a bigger
 laptop. Nana wants to know which, if either, is true, at today's volume
 (about 4,000 orders a day) and at triple it, with no cloud budget. The
 measurements come from the provided containers with their pinned limits
-(`runtime_report.md`, `evidence/baseline/`, `evidence/run_logs/`):
+(`runtime_report.md`, `evidence/baseline/`, `evidence/run_logs/`; data
+sizes from `evidence/generation/history_generation.log` and
+`evidence/generation/scale_2.0_generation.log`, which count the Parquet
+files; the 2 CSV files, the promotion list and Finance's corrections, are
+in the file counts of the `evidence/baseline/` runs):
 
 | What | Today's volume (the history) | Twice the volume (`--scale 2.0`, the generator's maximum) |
 |---|---|---|
-| Data | 2.16 GB, 9,257 files, 113.2 million rows | 4.13 GB, 9,279 Parquet files |
+| Data | 2.16 GB, 9,257 files (9,255 Parquet, 2 CSV), 113.2 million rows | 4.13 GB, 9,281 files (9,279 Parquet, 2 CSV), 226.6 million rows |
 | Adwoa's script, 2 GB laptop | killed at 2,048 MiB after 44.2 s; survives at most 2.5% of the history | not run (it fails at 3% of today) |
-| Same question, written to work through the history in pieces, 2 GB laptop | finished: 107.6-203.0 s (141.7 s with the final code), script's own peak 1,526-1,548 MiB (8-day chunks) | killed with 8-day chunks; **finished with 4-day chunks: 231.7 s, 1,675 MiB** |
-| Full curated history, one machine, 4 CPUs / 6 GB | 1,155 s and 1,235 s (19.3 and 20.6 min) with the final work | **2,069 s (34.5 min)**, every row reconciled (216,001,964 events, 10,621,155 order lines) |
-| One month reprocessed | 117-135 s with the final code | 189-218 s |
+| Same question, written to work through the history in pieces, 2 GB laptop | finished with 8-day chunks: 141.7 s with the final code (107.6 s and 203.0 s with earlier versions), script's own peak 1,526-1,548 MiB; also finished with 4-day chunks (136.6 s) | killed with 8-day chunks; **finished with 4-day chunks: 231.7 s (1,675 MiB own peak) and 243.9 s**, and with 2-day chunks (268.2 s); all earlier versions of the script |
+| Full curated history, one machine, 4 CPUs / 6 GB | 1,155 s and 1,235 s (19.3 and 20.6 min): the code just before the review's fixes, then the final code, which do the same work | **2,069 s (34.5 min)** with the code just before the review's fixes, every row reconciled (216,001,964 events, 10,621,155 order lines) |
+| One month reprocessed | 117-135 s with the final code | 189-218 s with the code just before the review's fixes |
 
 ## Decision
 
@@ -63,7 +67,8 @@ cheaper alternative and as an independent cross-check of the promotion figures.
 - **How it would work:** The streaming version, scheduled, writes the
   promotion table.
 - **Why it is attractive:** It answers Nana's question on Adwoa's own 2 GB
-  laptop in about three and a half minutes, with nothing new to install.
+  laptop in 141.7 s with the final code, under two and a half minutes,
+  with nothing new to install.
 - **Why rejected:** Not as the system of record. The brief asks for more than
   one table:
   * a curated history everyone queries with SQL;

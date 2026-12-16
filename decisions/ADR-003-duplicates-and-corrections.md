@@ -7,8 +7,9 @@
 ## Context
 
 Three things in the exports would each change Nana's promotion numbers if
-they were taken at face value (counts from the full-history rebuild,
-`evidence/run_logs/20261214T150641Z-all.json`):
+they were taken at face value (counts from the final full-history rebuild,
+`evidence/run_logs/20261215T152726Z-all.json`; every successful full
+rebuild of the history counted the same):
 
 * **Re-sent clickstream.** The platform re-sent events of 9-13 February 2026
   into a later folder. 429,495 events appear twice. The copies are identical
@@ -18,7 +19,8 @@ they were taken at face value (counts from the full-history rebuild,
   present twice, and the copies are *not* identical: lines exported as
   `pending` in December carry their final status (delivered, cancelled or
   returned) in January. November includes Black Friday 2025, the largest
-  promotion in the history.
+  promotion in the history by orders (9,102,
+  `evidence/analysis/streaming_vs_spark.csv`).
 * **Finance's correction list.** 1,891 rows giving the discount that should
   have been recorded. 1,884 match an order line. 2 are exact repeats of
   another row. 5 name order ids that do not exist in the history (they read
@@ -51,8 +53,9 @@ MERGE, tagged before and after, leaving `discount_ghs_recorded` untouched.
 - **Why rejected:** Measured on December 2025, it shuffled every row of the
   month: 546 MiB of shuffle, 397 MiB of which spilled to disk
   (`evidence/tuning/`). The final version shuffles only ids and file names to
-  find the few repeated ids, then broadcasts that short list. Same result,
-  without moving whole rows.
+  find the few repeated ids, then joins that short list back without a
+  broadcast hint: Spark broadcasts it when it is small and uses a shuffled
+  join when it is not. Same result, without moving whole rows.
 
 ### Alternative C: Keep the earliest export of each order line
 
@@ -89,7 +92,8 @@ MERGE, tagged before and after, leaving `discount_ghs_recorded` untouched.
   * If a re-sent copy were ever *not* identical (a genuine edit sent under
     the same id), the earliest copy would win and the edit would be lost.
     The diagnosis checked this: every repeated id has exactly one distinct
-    content (`evidence/diagnosis/*/duplicate_event_ids.csv`).
+    content (`evidence/diagnosis/history/duplicate_event_ids.csv`, and the
+    same for the dev copy in `evidence/diagnosis/dev/duplicate_event_ids.csv`).
   * If a later export were ever *worse* than an earlier one, the latest-wins
     rule would pick the worse copy.
 - **What would make me revisit this:**

@@ -66,28 +66,37 @@ a clean clone reaches the same tables by the same route.
 - **Why it is attractive:** Finer pruning within a month.
 - **Why rejected:** It was tried. With a sort order, Spark runs each
   write's input twice, which doubled the pipeline's in-write row counts. The
-  balance check stopped the runs and rolled the months back
+  balance check stopped all three month runs. July and September were
+  rolled back automatically; August's rollback failed (it pointed at a
+  snapshot outside the table's lineage), and that bug was fixed afterwards
   (`evidence/drills/2026-12-15_sort_order_double_count.md`). ADR-004 had
   also measured sorted (range) writes as 17% slower.
 
 ## Consequences
 
 - **What this buys:** (measured, `evidence/layout/`, `evidence/equivalence/`)
-  * Both changes took **2.5 seconds** and added no snapshot: the current
-    snapshot ids were the same before and after, and all 677 data files
-    were untouched.
+  * Both changes took **2.4 seconds** (2.2 s for the columns, 0.2 s for the
+    partition field; `evidence/run_logs/20261215T080422Z-evolve.json`, whose
+    third step, the 0.1 s sort order, was later reverted). They added no
+    snapshot: the current snapshot ids were the same before and after, and
+    all 677 data files stayed on the original spec
+    (`evidence/evolution_before_snapshots.txt`,
+    `evidence/evolution_after_metadata_change.txt`).
   * Adwoa's 90-day, one-category query went from **3.41 s, 265 MB and 53
     files** to **1.24 s, 82 MB and 25 files**.
-  * After the change, every event in all 24 months is identical, row for
-    row, to before it. In the order lines only March 2026 differs: its
-    1,884 corrected lines now carry Finance's reason.
+  * After the change, every month of events has the same row count and
+    hash fingerprint as before it (a fingerprint, not a row-by-row diff;
+    `evidence/equivalence/20261215T082002Z-equivalence-2026-08.json`). In
+    the order lines only March 2026 differs: its 1,884 corrected lines now
+    carry Finance's reason.
 - **What this costs:**
   * Until maintenance runs, the table has two partition specs (624 files on
     the month spec, 125 on month plus category). The next scheduled
     compaction rewrote the older files into the new spec as part of its
-    normal work (all 130 files are spec 1 afterwards,
-    `evidence/run_logs/*-maintenance.json`). The requirement change itself
-    never rewrote them.
+    normal work (all 130 files are spec 1 afterwards; the compaction of
+    749 files into 130 is in
+    `evidence/run_logs/20261215T083752Z-maintenance.json`). The requirement
+    change itself never rewrote them.
   * Until maintenance runs, a query across all categories over a short
     time touches more, smaller files: the two-hour promotion query went from
     0.60 s, 50 MB and 6 files to 0.92 s, 90 MB and 35 files. After the next
