@@ -1,0 +1,17 @@
+Host CPU load sampled during full rebuild 20261216T153446Z-all (second re-tuned rebuild)
+Sampled at 2026-12-16T15:55:00Z with Get-Counter on the Windows host (3-second samples).
+Logical CPUs on the host: 8. The Spark container may use 4 (vmmemwsl is the WSL2 VM that runs it).
+
+Whole machine busy: 97% of all 8 logical CPUs
+
+Busiest processes (percent of ONE logical CPU; 100 = one full CPU):
+  vmmemwsl               322
+  msmpeng                280
+  mssense                 74
+  brave                   14
+  system                  14
+  com.docker.backend      10
+  brave                   10
+  audiodg                  6
+
+msmpeng is Microsoft Defender Antivirus and mssense is Defender for Endpoint, both managed by the organisation; they were left running.
