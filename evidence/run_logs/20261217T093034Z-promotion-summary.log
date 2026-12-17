@@ -1,0 +1,12 @@
+2026-12-17 09:30:34,872 INFO stage start_spark: started
+2026-12-17 09:30:35,242 INFO NumExpr defaulting to 8 threads.
+2026-12-17 09:30:41,012 INFO stage start_spark: ok in 6.1s 
+2026-12-17 09:30:41,013 INFO stage flash_sales_and_black_fridays: started
+2026-12-17 09:30:46,777 INFO stage flash_sales_and_black_fridays: ok in 5.7s {'flash_sales': 72}
+2026-12-17 09:30:46,778 INFO stage rest_of_day: started
+2026-12-17 09:30:55,016 INFO stage rest_of_day: ok in 8.2s {'promotions': 72}
+2026-12-17 09:30:55,018 INFO stage bulk_account: started
+2026-12-17 09:31:00,191 INFO stage bulk_account: ok in 5.2s 
+2026-12-17 09:31:00,193 INFO stage write_summary: started
+2026-12-17 09:31:00,216 INFO stage write_summary: ok in 0.0s 
+2026-12-17 09:31:00,590 INFO Closing down clientserver connection

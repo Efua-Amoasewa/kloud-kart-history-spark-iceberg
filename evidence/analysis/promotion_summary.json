@@ -1,0 +1,35 @@
+{
+  "flash_sales": {
+    "count": 72,
+    "with_a_baseline": 72,
+    "more_orders_than_baseline": 72,
+    "median_orders_ratio": 17.8,
+    "extra_net_revenue_ghs": 401492740.0,
+    "discount_ghs": 97846571.13
+  },
+  "black_fridays": {
+    "BLACKFRI24": {
+      "lift_orders_pct": 148.2,
+      "orders_ratio": 2.48
+    },
+    "BLACKFRI25": {
+      "lift_orders_pct": 87.3,
+      "orders_ratio": 1.87
+    }
+  },
+  "rest_of_day": {
+    "promotions": 72,
+    "sale_days_net_ghs": 100360683.39,
+    "ordinary_days_median_net_ghs": 102402888.5,
+    "difference_pct": -2.0
+  },
+  "bulk_account": {
+    "window_discount_all": 104566791.86,
+    "window_discount_bulk": 36906798.44,
+    "window_net_all": 447717219.07,
+    "window_net_bulk": 156973078.45,
+    "discount_share_pct": 35.3,
+    "net_revenue_share_pct": 35.1
+  },
+  "run_id": "20261217T093034Z-promotion-summary"
+}

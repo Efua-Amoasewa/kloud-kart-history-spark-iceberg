@@ -1,0 +1,58 @@
+{
+  "run_id": "20261217T093034Z-promotion-summary",
+  "command": "/home/jovyan/work/jobs/promotion_summary.py --quiet",
+  "cohort": "cohort_1",
+  "job": "promotion_summary",
+  "started_at": "2026-12-17T09:30:34+00:00",
+  "finished_at": "2026-12-17T09:31:00+00:00",
+  "status": "succeeded",
+  "environment": {
+    "python": "3.13.14",
+    "pyspark": "4.1.2",
+    "os": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+    "cpu_model": "Intel(R) Core(TM) i7-10510U CPU @ 1.80GHz",
+    "cpus_visible": 8,
+    "container_cpu_quota": 4.0,
+    "spark_master": "local[4]",
+    "settings_shuffle_partitions": 16,
+    "settings_adaptive_execution": true,
+    "git_commit": "55b29920c12e7328ca9f2883e4b37d7b29ff1cd8",
+    "jobs_changed_since_commit": false
+  },
+  "stages": [
+    {
+      "stage": "start_spark",
+      "seconds": 6.1,
+      "status": "ok",
+      "counts": {}
+    },
+    {
+      "stage": "flash_sales_and_black_fridays",
+      "seconds": 5.7,
+      "status": "ok",
+      "counts": {
+        "flash_sales": 72
+      }
+    },
+    {
+      "stage": "rest_of_day",
+      "seconds": 8.2,
+      "status": "ok",
+      "counts": {
+        "promotions": 72
+      }
+    },
+    {
+      "stage": "bulk_account",
+      "seconds": 5.2,
+      "status": "ok",
+      "counts": {}
+    },
+    {
+      "stage": "write_summary",
+      "seconds": 0.0,
+      "status": "ok",
+      "counts": {}
+    }
+  ]
+}
