@@ -1,7 +1,7 @@
 # ADR-002: Partition events by month and category, write zstd unsorted, and let maintenance compact and sort
 
 - **Status:** Accepted
-- **Date:** 2026-12-15
+- **Date:** 2026-12-15 (figures updated 2026-12-17, after the second review's re-measurement)
 - **Decision owner:** Esther Efua Acquandoh (data engineer)
 
 ## Context
@@ -14,8 +14,9 @@ The curated tables are read in three ways:
   one-day windows across all categories.
 * **Module 5B:** will append live events and read recent history.
 
-They are written in a full rebuild of about 20 minutes (19.3 and 20.6 in the
-final runs) against a 20-minute target, or in
+They are written in a full rebuild of 17.7-19.5 minutes on a warmed-up
+machine (23.3 straight after a restart, `runtime_report.md`) against a
+20-minute target, or in
 a 2-minute single-month run. The exports arrive as 9,257 files; 8,843 of the
 9,229 clickstream files are small micro-batch files, 96 a day
 (`evidence/diagnosis/history/files_per_folder.csv`). Every layout choice trades write time against read time
@@ -60,7 +61,7 @@ ones kept).
   68.8 MiB for Adwoa's query), and 12% smaller files, because sorted
   columns compress better.
 - **Why rejected:** In the write path only. It took 111.0 s against 63.5 s to
-  write, against a rebuild already at the edge of its target. In the pipeline it also
+  write, against a rebuild with little margin on its target. In the pipeline it also
   made Spark run each write's input twice, doubling the pipeline's in-write
   counts (`evidence/drills/2026-12-15_sort_order_double_count.md`). Instead
   maintenance sorts during compaction: the same read benefit, paid
@@ -97,19 +98,21 @@ ones kept).
     under a third, before compaction.
   * After maintenance, the 108 million events sit in 120 sorted files of
     1.53 GB (`evidence/run_logs/20261215T160800Z-maintenance.json`, down
-    from 3,421 files and 1.80 GB). Expiry with a 12-hour window cut the
+    from 3,421 files and 1.80 GB; the final code's rebuilds gave the same
+    files and bytes, `evidence/run_logs/20261217T091818Z-maintenance.json`). Expiry with a 12-hour window cut the
     bytes kept for time travel from 10.8 GB to 5.66 GB
     (`evidence/run_logs/20261215T083752Z-maintenance.json`).
 - **What this costs:**
   * Between a rebuild and the next maintenance run, the files are small.
     With the category partition, each writing task writes one file per
     category, so a full rebuild leaves about 3,400-3,500 event files;
-    compaction brought them to 120 in 368.1 s and 364.5 s in two runs
-    (`evidence/run_logs/20261215T112248Z-maintenance.json`,
-    `evidence/run_logs/20261215T160800Z-maintenance.json`).
+    compaction brought them to 120 in 368.1 s, 364.5 s and 387.3 s in three
+    runs (`evidence/run_logs/20261215T112248Z-maintenance.json`,
+    `evidence/run_logs/20261215T160800Z-maintenance.json`,
+    `evidence/run_logs/20261217T091818Z-maintenance.json`).
     Maintenance therefore belongs straight after any full rebuild.
   * A sorted compaction of the whole history takes about 6 minutes on the
-    category-partitioned table (364.5-368.1 s); before the category
+    category-partitioned table (364.5-387.3 s); before the category
     partition it took 12.4 minutes (743.7 s).
   * A query spanning many months but one hour of the day gets no help from
     partitioning.
@@ -122,7 +125,8 @@ ones kept).
   * Query logs showing mostly cross-category, short-window queries.
   * Module 5B's micro-batches leaving thousands of files per day between
     compactions. Then compaction moves to daily.
-  * The full-rebuild target becoming firm, which means switching to snappy.
+  * The full-rebuild target having to hold even straight after a restart,
+    which means switching to snappy.
 
 ## What this survives
 

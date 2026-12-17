@@ -1,14 +1,14 @@
 # ADR-003: Remove duplicates by key, keep the latest export, and apply Finance's corrections as one tagged MERGE
 
 - **Status:** Accepted
-- **Date:** 2026-12-14 (updated 2026-12-15 for Finance's reason columns)
+- **Date:** 2026-12-14 (updated 2026-12-15 for Finance's reason columns; run reference updated 2026-12-17)
 - **Decision owner:** Esther Efua Acquandoh (data engineer)
 
 ## Context
 
 Three things in the exports would each change Nana's promotion numbers if
 they were taken at face value (counts from the final full-history rebuild,
-`evidence/run_logs/20261215T152726Z-all.json`; every successful full
+`evidence/run_logs/20261217T075859Z-all.json`, the final code; every successful full
 rebuild of the history counted the same):
 
 * **Re-sent clickstream.** The platform re-sent events of 9-13 February 2026

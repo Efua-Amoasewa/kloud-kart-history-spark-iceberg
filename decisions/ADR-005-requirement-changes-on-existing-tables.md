@@ -1,7 +1,7 @@
 # ADR-005: Apply the mid-lab requirement changes as metadata on the existing tables
 
 - **Status:** Accepted
-- **Date:** 2026-12-15
+- **Date:** 2026-12-15 (figures updated 2026-12-17, after the second review's re-measurement)
 - **Decision owner:** Esther Efua Acquandoh (data engineer)
 
 ## Context

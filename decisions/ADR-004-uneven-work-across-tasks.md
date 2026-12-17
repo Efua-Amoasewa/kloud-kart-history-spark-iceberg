@@ -1,7 +1,7 @@
 # ADR-004: Size the work per task from the export's own file layout, and let every task write
 
 - **Status:** Accepted
-- **Date:** 2026-12-15
+- **Date:** 2026-12-15 (figures updated 2026-12-17, after the second review's re-measurement)
 - **Decision owner:** Esther Efua Acquandoh (data engineer)
 
 ## Context
@@ -61,7 +61,7 @@ nothing by product.
 - **Why rejected:** For now. It shuffles every legacy row, about 3.5 million
   per month, to fix the decode of two or three large row groups. Legacy
   quarters are on average no slower than platform quarters: 66-99 s against
-  126-138 s in rebuild `20261214T161345Z`; in the final rebuild
+  126-138 s in rebuild `20261214T161345Z`; in the 15 December rebuild
   (`20261215T152726Z`) 76.4-126.1 s (mean 95.7 s) against 97.4-120.7 s
   (mean 109.5 s). Both comparisons leave out July-September 2025 (226.6 s
   and 216.9 s): it mixes the last legacy month with 8,555 platform
@@ -112,7 +112,7 @@ nothing by product.
     a full rebuild leaves about 3,400 small event files instead of a few
     hundred of ~128 MB. The maintenance job compacts them to 120
     (`jobs/maintain_tables.py`, ADR-002).
-  * Legacy months keep one slow task. In the final rebuild the slowest task
+  * Legacy months keep one slow task. In the 15 December rebuild the slowest task
     of three stages took 11.2x, 3.2x and 9.1x the median (24.1 s against
     2.2 s in the worst), in the quarters with legacy files
     (`evidence/spark_ui/final_rebuild.json`); after the re-tuning, 10.7x,
@@ -129,7 +129,7 @@ nothing by product.
   * More CPUs.
   * A slowest-over-median ratio above 3 on any stage in a new run's event
     log (`jobs/summarize_event_log.py`). **This trigger is now met** by the
-    final rebuild (11.2x). Alternative C was measured in response (above)
+    15 December rebuild (11.2x). Alternative C was measured in response (above)
     and made a legacy month slower, so the straggler is accepted. What
     would change that: a cheaper way to split the legacy row groups, such
     as a one-off rewrite of the legacy export into smaller row groups if

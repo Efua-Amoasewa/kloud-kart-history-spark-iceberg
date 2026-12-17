@@ -1,7 +1,7 @@
 # ADR-001: Run Kloud Kart's history on one machine, with no cluster, in month-sized commits
 
 - **Status:** Accepted
-- **Date:** 2026-12-15
+- **Date:** 2026-12-15 (figures updated 2026-12-17, after the second review's re-measurement)
 - **Decision owner:** Esther Efua Acquandoh (data engineer)
 
 ## Context
@@ -21,9 +21,9 @@ in the file counts of the `evidence/baseline/` runs):
 |---|---|---|
 | Data | 2.16 GB, 9,257 files (9,255 Parquet, 2 CSV), 113.2 million rows | 4.13 GB, 9,281 files (9,279 Parquet, 2 CSV), 226.6 million rows |
 | Adwoa's script, 2 GB laptop | killed at 2,048 MiB after 44.2 s; survives at most 2.5% of the history | not run (it fails at 3% of today) |
-| Same question, written to work through the history in pieces, 2 GB laptop | finished with 8-day chunks: 141.7 s with the final code (107.6 s and 203.0 s with earlier versions), script's own peak 1,526-1,548 MiB; also finished with 4-day chunks (136.6 s) | killed with 8-day chunks; **finished with 4-day chunks: 231.7 s (1,675 MiB own peak) and 243.9 s**, and with 2-day chunks (268.2 s); all earlier versions of the script |
-| Full curated history, one machine, 4 CPUs / 6 GB | 1,155 s and 1,235 s (19.3 and 20.6 min): the code just before the review's fixes, then the final code, which do the same work | **2,069 s (34.5 min)** with the code just before the review's fixes, every row reconciled (216,001,964 events, 10,621,155 order lines) |
-| One month reprocessed | 117-135 s with the final code | 189-218 s with the code just before the review's fixes |
+| Same question, written to work through the history in pieces, 2 GB laptop | finished with 8-day chunks: 112.5 s with the final code (141.7 s, 107.6 s and 203.0 s with earlier versions), script's own peak 1,526-1,551 MiB; also finished with 4-day chunks (136.6 s) | killed with 8-day chunks; **finished with 4-day chunks: 231.7 s (1,675 MiB own peak) and 243.9 s**, and with 2-day chunks (268.2 s); all earlier versions of the script |
+| Full curated history, one machine, 4 CPUs / 6 GB | final code: 1,062 s and 1,172 s (17.7 and 19.5 min) once the machine is warmed up; 1,397 s (23.3 min) straight after a restart; 1,867 s (31.1 min) during an antivirus scan. Earlier code: 1,155 s (rebuild 5) | **2,069 s (34.5 min)** with the rebuild-5 code, every row reconciled (216,001,964 events, 10,621,155 order lines) |
+| One month reprocessed | 118-151 s with the final code | 189-218 s with the rebuild-5 code |
 
 ## Decision
 
@@ -67,7 +67,7 @@ cheaper alternative and as an independent cross-check of the promotion figures.
 - **How it would work:** The streaming version, scheduled, writes the
   promotion table.
 - **Why it is attractive:** It answers Nana's question on Adwoa's own 2 GB
-  laptop in 141.7 s with the final code, under two and a half minutes,
+  laptop in 112.5 s with the final code, under two minutes,
   with nothing new to install.
 - **Why rejected:** Not as the system of record. The brief asks for more than
   one table:
@@ -96,11 +96,13 @@ cheaper alternative and as an independent cross-check of the promotion figures.
   * No cloud spend, and no infrastructure to run.
   * Everything runs where Adwoa already works.
   * The figures that matter day to day (one month in about two minutes;
-    Adwoa's question on her laptop in under four) are met with room to
+    Adwoa's question on her laptop in about two) are met with room to
     spare.
 - **What this costs:**
-  * The full-rebuild target (20 minutes) is borderline: the final work took
-    19.3 minutes in one run and 20.6 in the other (`runtime_report.md`, Caveats).
+  * The full-rebuild target (20 minutes) has little margin: the final code
+    took 17.7 and 19.5 minutes on a warmed-up machine, but 23.3 straight
+    after a restart and 31.1 during an antivirus scan (`runtime_report.md`,
+    Caveats).
   * One machine means one at a time: a rebuild and maintenance cannot run
     together.
 - **What it costs the client if I am wrong:**
