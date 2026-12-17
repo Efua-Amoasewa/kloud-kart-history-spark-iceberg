@@ -25,7 +25,6 @@ from spark_session import build_spark
 
 EVIDENCE_DIR = Path(settings.WORK_ROOT) / "evidence" / "analysis"
 # Facts found by the diagnosis (data_findings.md), named once here:
-BULK_CUSTOMER_ID = 100_001            # the bulk account (bulk_buyers.csv, F-07)
 PLATFORM_CUTOVER = "2025-07-14"       # first day of the new storefront (F-02)
 REEXPORTED_PROMOTION = "BLACKFRI25"   # the promotion in the re-exported month (F-03)
 RESENT_FROM = "2026-02-09"            # first date of the re-sent events (F-05)
@@ -96,7 +95,7 @@ def bulk_buyer_effect(spark):
     return spark.sql(f"""
         SELECT promo_code, starts_at,
                SUM(net_revenue_ghs) AS net_all,
-               SUM(CASE WHEN customer_id = {BULK_CUSTOMER_ID} THEN net_revenue_ghs ELSE 0 END)
+               SUM(CASE WHEN customer_id = {settings.BULK_CUSTOMER_ID} THEN net_revenue_ghs ELSE 0 END)
                    AS net_bulk_account
         FROM promo_lines
         WHERE status IN ({REVENUE_STATUS_LIST}) AND {in_window('order_ts')}

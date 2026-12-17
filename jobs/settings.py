@@ -150,6 +150,12 @@ BASELINE_WEEKS_EACH_SIDE = 4
 # 87 events against about 120,000 on an ordinary day (data_findings.md,
 # "Looked wrong, is not wrong"). Not ordinary days, so never a baseline.
 CUTOVER_DAYS = (dt.date(2025, 7, 12), dt.date(2025, 7, 13))
+# The two Black Friday promotions share this code prefix; every other
+# promotion is a flash sale (two hours, one category).
+BLACK_FRIDAY_PREFIX = "BLACKFRI"
+# The one account that buys in bulk at normal prices (data_findings.md F-07,
+# evidence/diagnosis/history/bulk_buyers.csv).
+BULK_CUSTOMER_ID = 100_001
 
 # ------------------------------------------------------------- Spark tuning
 # Each value is settled by a measurement in runtime_report.md (evidence/tuning/).
