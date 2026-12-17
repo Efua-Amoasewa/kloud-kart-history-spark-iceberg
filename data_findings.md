@@ -63,8 +63,9 @@ budget on.
 
 - **What it is:** For app orders, the order system recorded each order an
   hour after the shopper's purchase click. It affected 1,274,179 lines
-  (724,621 orders), from the first true day of March 2025 to the last of
-  April 2026. Web and WhatsApp orders, and app orders outside that period,
+  (724,621 orders; counted on the curated table,
+  `evidence/analysis/clock_corrected_lines.txt`), from the first true day
+  of March 2025 to the last of April 2026. Web and WhatsApp orders, and app orders outside that period,
   are fine.
 - **How I detected it:** A shopper's purchase click and the order's
   timestamp should be seconds apart. The median gap, month by month and

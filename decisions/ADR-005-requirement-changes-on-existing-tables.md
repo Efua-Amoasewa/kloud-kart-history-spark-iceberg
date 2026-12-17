@@ -42,7 +42,9 @@ a clean clone reaches the same tables by the same route.
   changing the spec.
 - **Why it is attractive:** Adwoa's category filter would prune old months too.
 - **Why rejected:** As part of the change. Her questions are about the
-  last 90 days. Rewriting 624 files of older history to deliver the change
+  last 90 days. Rewriting the older history's files (all 677 event files
+  were on the old spec when the change was made,
+  `evidence/evolution_after_metadata_change.txt`) to deliver the change
   buys nothing for those queries and puts two years of data at risk on the
   day of the change. Old months move to the new spec when routine
   maintenance compacts them anyway, which is what happened at the next
@@ -90,13 +92,15 @@ a clean clone reaches the same tables by the same route.
     the order lines only March 2026 differs: its 1,884 corrected lines now
     carry Finance's reason.
 - **What this costs:**
-  * Until maintenance runs, the table has two partition specs (624 files on
-    the month spec, 125 on month plus category). The next scheduled
-    compaction rewrote the older files into the new spec as part of its
-    normal work (all 130 files are spec 1 afterwards; the compaction of
-    749 files into 130 is in
-    `evidence/run_logs/20261215T083752Z-maintenance.json`). The requirement
-    change itself never rewrote them.
+  * Until maintenance runs, the table has files on two partition specs:
+    months written before the change on the month spec, months rebuilt
+    after it on month plus category (749 files in all). The next scheduled
+    compaction rewrote them as part of its normal work: 749 files into 130
+    (`evidence/run_logs/20261215T083752Z-maintenance.json`). How many were
+    on each spec at that moment was not recorded. Every rebuild since writes
+    only the new spec: after the re-tuned rebuild all 3,481 event files
+    were on spec 1 (`evidence/analysis/clock_corrected_lines.txt`). The
+    requirement change itself never rewrote them.
   * Until maintenance runs, a query across all categories over a short
     time touches more, smaller files: the two-hour promotion query went from
     0.60 s, 50 MB and 6 files to 0.92 s, 90 MB and 35 files. After the next
