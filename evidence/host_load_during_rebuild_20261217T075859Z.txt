@@ -1,0 +1,25 @@
+Host CPU load sampled once a minute during full rebuild 20261217T075859Z-all (straight after the first one after a restart)
+Windows host, Get-Counter, 3-second samples. Percentages: total = share of all 8 logical CPUs;
+msmpeng (Microsoft Defender Antivirus) and vmmemwsl (the WSL2 VM that runs the Spark container) = percent of ONE logical CPU.
+
+time_utc,total_pct,msmpeng_pct,vmmemwsl_pct
+2026-12-17T07:58:59Z,51,5,185
+2026-12-17T07:59:59Z,71,32,344
+2026-12-17T08:00:59Z,62,9,391
+2026-12-17T08:01:59Z,62,4,397
+2026-12-17T08:02:59Z,59,2,395
+2026-12-17T08:03:59Z,66,7,400
+2026-12-17T08:04:59Z,73,3,382
+2026-12-17T08:05:59Z,75,15,384
+2026-12-17T08:06:59Z,47,3,201
+2026-12-17T08:07:59Z,70,11,359
+2026-12-17T08:08:59Z,62,7,433
+2026-12-17T08:10:00Z,58,3,412
+2026-12-17T08:11:00Z,57,4,398
+2026-12-17T08:12:00Z,60,4,386
+2026-12-17T08:13:00Z,67,4,392
+2026-12-17T08:14:00Z,98,28,215
+2026-12-17T08:15:00Z,61,2,395
+2026-12-17T08:16:00Z,57,2,399
+2026-12-17T08:17:00Z,99,68,188
+2026-12-17T08:18:00Z,73,3,400
