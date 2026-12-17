@@ -1,0 +1,24 @@
+2026-12-17 09:31:05,495 INFO stage start_spark: started
+2026-12-17 09:31:05,716 INFO NumExpr defaulting to 8 threads.
+2026-12-17 09:31:11,335 INFO stage start_spark: ok in 5.8s 
+2026-12-17 09:31:11,336 INFO stage register_promo_lines: started
+2026-12-17 09:31:14,146 INFO stage register_promo_lines: ok in 2.8s {'view': 'promo_lines'}
+2026-12-17 09:31:14,147 INFO stage clock_error_effect: started
+2026-12-17 09:31:35,449 INFO stage clock_error_effect: ok in 21.3s {'rows': 43}
+2026-12-17 09:31:35,450 INFO stage correction_effect: started
+2026-12-17 09:31:37,431 INFO stage correction_effect: ok in 2.0s {'rows': 1}
+2026-12-17 09:31:37,432 INFO stage bulk_buyer_effect: started
+2026-12-17 09:31:44,264 INFO stage bulk_buyer_effect: ok in 6.8s {'rows': 74}
+2026-12-17 09:31:44,265 INFO stage status_effect: started
+2026-12-17 09:31:49,094 INFO stage status_effect: ok in 4.8s {'rows': 74}
+2026-12-17 09:31:49,095 INFO stage vocabulary_effect: started
+2026-12-17 09:31:49,449 INFO stage vocabulary_effect: ok in 0.3s {'rows': 43}
+2026-12-17 09:31:49,450 INFO stage reexport_effect: started
+2026-12-17 09:31:49,638 INFO stage reexport_effect: ok in 0.2s {'rows': 1}
+2026-12-17 09:31:49,639 INFO stage resend_effect: started
+2026-12-17 09:31:49,833 INFO stage resend_effect: ok in 0.2s {'rows': 0}
+2026-12-17 09:31:49,834 INFO stage corrections_time_travel: started
+2026-12-17 09:31:56,105 INFO stage corrections_time_travel: ok in 6.3s {'rows': 2}
+2026-12-17 09:31:56,106 INFO stage write_summary: started
+2026-12-17 09:31:56,133 INFO stage write_summary: ok in 0.0s 
+2026-12-17 09:31:56,414 INFO Closing down clientserver connection
