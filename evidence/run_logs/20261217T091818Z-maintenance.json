@@ -1,0 +1,631 @@
+{
+  "run_id": "20261217T091818Z-maintenance",
+  "command": "/home/jovyan/work/jobs/maintain_tables.py --quiet",
+  "cohort": "cohort_1",
+  "job": "maintain_tables",
+  "dataset": "history",
+  "started_at": "2026-12-17T09:18:18+00:00",
+  "finished_at": "2026-12-17T09:26:21+00:00",
+  "status": "succeeded",
+  "environment": {
+    "python": "3.13.14",
+    "pyspark": "4.1.2",
+    "os": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+    "cpu_model": "Intel(R) Core(TM) i7-10510U CPU @ 1.80GHz",
+    "cpus_visible": 8,
+    "container_cpu_quota": 4.0,
+    "spark_master": "local[4]",
+    "settings_shuffle_partitions": 16,
+    "settings_adaptive_execution": true,
+    "git_commit": "b7416a5a5f4f2d8899b22cec29694c074a297cda",
+    "jobs_changed_since_commit": false
+  },
+  "stages": [
+    {
+      "stage": "start_spark",
+      "seconds": 5.2,
+      "status": "ok",
+      "counts": {}
+    },
+    {
+      "stage": "compact_curated.events",
+      "seconds": 387.3,
+      "status": "ok",
+      "counts": {
+        "before": {
+          "data_files": 3421,
+          "bytes": 1802498489,
+          "snapshots": 93,
+          "retained_files": 29655,
+          "retained_bytes": 22632021064
+        },
+        "after": {
+          "data_files": 120,
+          "bytes": 1525802910,
+          "snapshots": 94,
+          "retained_files": 29775,
+          "retained_bytes": 24157823974
+        },
+        "files_rewritten": 3421,
+        "files_added": 120
+      }
+    },
+    {
+      "stage": "manifests_curated.events",
+      "seconds": 1.8,
+      "status": "ok",
+      "counts": {
+        "manifests_rewritten": 12,
+        "manifests_added": 1
+      }
+    },
+    {
+      "stage": "expire_curated.events",
+      "seconds": 7.7,
+      "status": "ok",
+      "counts": {
+        "before": {
+          "data_files": 120,
+          "bytes": 1525802910,
+          "snapshots": 95,
+          "retained_files": 29775,
+          "retained_bytes": 24157823974
+        },
+        "after": {
+          "data_files": 120,
+          "bytes": 1525802910,
+          "snapshots": 95,
+          "retained_files": 29775,
+          "retained_bytes": 24157823974
+        },
+        "data_files_deleted": 0
+      }
+    },
+    {
+      "stage": "orphans_curated.events",
+      "seconds": 6.4,
+      "status": "ok",
+      "counts": {
+        "orphan_files": 49,
+        "dry_run": false,
+        "examples": [
+          "file:/home/jovyan/lake/warehouse/curated/events/metadata/v66.metadata.json",
+          "file:/home/jovyan/lake/warehouse/curated/events/metadata/v48.metadata.json",
+          "file:/home/jovyan/lake/warehouse/curated/events/metadata/v70.metadata.json",
+          "file:/home/jovyan/lake/warehouse/curated/events/metadata/v39.metadata.json",
+          "file:/home/jovyan/lake/warehouse/curated/events/metadata/v77.metadata.json"
+        ]
+      }
+    },
+    {
+      "stage": "compact_curated.order_lines",
+      "seconds": 18.9,
+      "status": "ok",
+      "counts": {
+        "before": {
+          "data_files": 369,
+          "bytes": 120108253,
+          "snapshots": 94,
+          "retained_files": 3666,
+          "retained_bytes": 1528830451
+        },
+        "after": {
+          "data_files": 24,
+          "bytes": 113352265,
+          "snapshots": 95,
+          "retained_files": 3689,
+          "retained_bytes": 1636906707
+        },
+        "files_rewritten": 368,
+        "files_added": 23
+      }
+    },
+    {
+      "stage": "manifests_curated.order_lines",
+      "seconds": 0.5,
+      "status": "ok",
+      "counts": {
+        "manifests_rewritten": 12,
+        "manifests_added": 1
+      }
+    },
+    {
+      "stage": "expire_curated.order_lines",
+      "seconds": 3.5,
+      "status": "ok",
+      "counts": {
+        "before": {
+          "data_files": 24,
+          "bytes": 113352265,
+          "snapshots": 96,
+          "retained_files": 3689,
+          "retained_bytes": 1636906707
+        },
+        "after": {
+          "data_files": 24,
+          "bytes": 113352265,
+          "snapshots": 96,
+          "retained_files": 3689,
+          "retained_bytes": 1636906707
+        },
+        "data_files_deleted": 0
+      }
+    },
+    {
+      "stage": "orphans_curated.order_lines",
+      "seconds": 2.1,
+      "status": "ok",
+      "counts": {
+        "orphan_files": 63,
+        "dry_run": false,
+        "examples": [
+          "file:/home/jovyan/lake/warehouse/curated/order_lines/metadata/v66.metadata.json",
+          "file:/home/jovyan/lake/warehouse/curated/order_lines/metadata/v48.metadata.json",
+          "file:/home/jovyan/lake/warehouse/curated/order_lines/metadata/v84.metadata.json",
+          "file:/home/jovyan/lake/warehouse/curated/order_lines/metadata/v70.metadata.json",
+          "file:/home/jovyan/lake/warehouse/curated/order_lines/metadata/v39.metadata.json"
+        ]
+      }
+    },
+    {
+      "stage": "compact_curated.products",
+      "seconds": 1.2,
+      "status": "ok",
+      "counts": {
+        "before": {
+          "data_files": 1,
+          "bytes": 19944,
+          "snapshots": 26,
+          "retained_files": 26,
+          "retained_bytes": 518544
+        },
+        "after": {
+          "data_files": 1,
+          "bytes": 19944,
+          "snapshots": 26,
+          "retained_files": 26,
+          "retained_bytes": 518544
+        },
+        "files_rewritten": 0,
+        "files_added": 0
+      }
+    },
+    {
+      "stage": "manifests_curated.products",
+      "seconds": 0.6,
+      "status": "ok",
+      "counts": {
+        "manifests_rewritten": 2,
+        "manifests_added": 1
+      }
+    },
+    {
+      "stage": "expire_curated.products",
+      "seconds": 2.1,
+      "status": "ok",
+      "counts": {
+        "before": {
+          "data_files": 1,
+          "bytes": 19944,
+          "snapshots": 27,
+          "retained_files": 26,
+          "retained_bytes": 518544
+        },
+        "after": {
+          "data_files": 1,
+          "bytes": 19944,
+          "snapshots": 27,
+          "retained_files": 26,
+          "retained_bytes": 518544
+        },
+        "data_files_deleted": 0
+      }
+    },
+    {
+      "stage": "orphans_curated.products",
+      "seconds": 1.2,
+      "status": "ok",
+      "counts": {
+        "orphan_files": 0,
+        "dry_run": false,
+        "examples": []
+      }
+    },
+    {
+      "stage": "compact_curated.promotions",
+      "seconds": 1.4,
+      "status": "ok",
+      "counts": {
+        "before": {
+          "data_files": 16,
+          "bytes": 43892,
+          "snapshots": 26,
+          "retained_files": 131,
+          "retained_bytes": 387576
+        },
+        "after": {
+          "data_files": 1,
+          "bytes": 4403,
+          "snapshots": 27,
+          "retained_files": 132,
+          "retained_bytes": 391979
+        },
+        "files_rewritten": 16,
+        "files_added": 1
+      }
+    },
+    {
+      "stage": "manifests_curated.promotions",
+      "seconds": 0.4,
+      "status": "ok",
+      "counts": {
+        "manifests_rewritten": 2,
+        "manifests_added": 1
+      }
+    },
+    {
+      "stage": "expire_curated.promotions",
+      "seconds": 1.6,
+      "status": "ok",
+      "counts": {
+        "before": {
+          "data_files": 1,
+          "bytes": 4403,
+          "snapshots": 28,
+          "retained_files": 132,
+          "retained_bytes": 391979
+        },
+        "after": {
+          "data_files": 1,
+          "bytes": 4403,
+          "snapshots": 28,
+          "retained_files": 132,
+          "retained_bytes": 391979
+        },
+        "data_files_deleted": 0
+      }
+    },
+    {
+      "stage": "orphans_curated.promotions",
+      "seconds": 0.7,
+      "status": "ok",
+      "counts": {
+        "orphan_files": 0,
+        "dry_run": false,
+        "examples": []
+      }
+    },
+    {
+      "stage": "compact_audit.quarantine",
+      "seconds": 1.6,
+      "status": "ok",
+      "counts": {
+        "before": {
+          "data_files": 5,
+          "bytes": 41616,
+          "snapshots": 205,
+          "retained_files": 48,
+          "retained_bytes": 446925
+        },
+        "after": {
+          "data_files": 1,
+          "bytes": 24127,
+          "snapshots": 206,
+          "retained_files": 49,
+          "retained_bytes": 471052
+        },
+        "files_rewritten": 5,
+        "files_added": 1
+      }
+    },
+    {
+      "stage": "manifests_audit.quarantine",
+      "seconds": 0.4,
+      "status": "ok",
+      "counts": {
+        "manifests_rewritten": 2,
+        "manifests_added": 1
+      }
+    },
+    {
+      "stage": "expire_audit.quarantine",
+      "seconds": 2.6,
+      "status": "ok",
+      "counts": {
+        "before": {
+          "data_files": 1,
+          "bytes": 24127,
+          "snapshots": 207,
+          "retained_files": 49,
+          "retained_bytes": 471052
+        },
+        "after": {
+          "data_files": 1,
+          "bytes": 24127,
+          "snapshots": 207,
+          "retained_files": 49,
+          "retained_bytes": 471052
+        },
+        "data_files_deleted": 0
+      }
+    },
+    {
+      "stage": "orphans_audit.quarantine",
+      "seconds": 1.5,
+      "status": "ok",
+      "counts": {
+        "orphan_files": 132,
+        "dry_run": false,
+        "examples": [
+          "file:/home/jovyan/lake/warehouse/audit/quarantine/metadata/v240.metadata.json",
+          "file:/home/jovyan/lake/warehouse/audit/quarantine/metadata/v168.metadata.json",
+          "file:/home/jovyan/lake/warehouse/audit/quarantine/metadata/v193.metadata.json",
+          "file:/home/jovyan/lake/warehouse/audit/quarantine/metadata/v242.metadata.json",
+          "file:/home/jovyan/lake/warehouse/audit/quarantine/metadata/v225.metadata.json"
+        ]
+      }
+    },
+    {
+      "stage": "compact_audit.row_reconciliation",
+      "seconds": 6.4,
+      "status": "ok",
+      "counts": {
+        "before": {
+          "data_files": 1144,
+          "bytes": 2311294,
+          "snapshots": 286,
+          "retained_files": 1144,
+          "retained_bytes": 2311294
+        },
+        "after": {
+          "data_files": 1,
+          "bytes": 7573,
+          "snapshots": 287,
+          "retained_files": 1145,
+          "retained_bytes": 2318867
+        },
+        "files_rewritten": 1144,
+        "files_added": 1
+      }
+    },
+    {
+      "stage": "manifests_audit.row_reconciliation",
+      "seconds": 0.9,
+      "status": "ok",
+      "counts": {
+        "manifests_rewritten": 89,
+        "manifests_added": 1
+      }
+    },
+    {
+      "stage": "expire_audit.row_reconciliation",
+      "seconds": 5.8,
+      "status": "ok",
+      "counts": {
+        "before": {
+          "data_files": 1,
+          "bytes": 7573,
+          "snapshots": 288,
+          "retained_files": 1145,
+          "retained_bytes": 2318867
+        },
+        "after": {
+          "data_files": 1,
+          "bytes": 7573,
+          "snapshots": 288,
+          "retained_files": 1145,
+          "retained_bytes": 2318867
+        },
+        "data_files_deleted": 0
+      }
+    },
+    {
+      "stage": "orphans_audit.row_reconciliation",
+      "seconds": 2.8,
+      "status": "ok",
+      "counts": {
+        "orphan_files": 189,
+        "dry_run": false,
+        "examples": [
+          "file:/home/jovyan/lake/warehouse/audit/row_reconciliation/metadata/v168.metadata.json",
+          "file:/home/jovyan/lake/warehouse/audit/row_reconciliation/metadata/v66.metadata.json",
+          "file:/home/jovyan/lake/warehouse/audit/row_reconciliation/metadata/v48.metadata.json",
+          "file:/home/jovyan/lake/warehouse/audit/row_reconciliation/metadata/v84.metadata.json",
+          "file:/home/jovyan/lake/warehouse/audit/row_reconciliation/metadata/v70.metadata.json"
+        ]
+      }
+    },
+    {
+      "stage": "compact_audit.corrections_log",
+      "seconds": 2.4,
+      "status": "ok",
+      "counts": {
+        "before": {
+          "data_files": 44,
+          "bytes": 223156,
+          "snapshots": 23,
+          "retained_files": 284,
+          "retained_bytes": 1181199
+        },
+        "after": {
+          "data_files": 1,
+          "bytes": 37081,
+          "snapshots": 24,
+          "retained_files": 285,
+          "retained_bytes": 1218280
+        },
+        "files_rewritten": 44,
+        "files_added": 1
+      }
+    },
+    {
+      "stage": "manifests_audit.corrections_log",
+      "seconds": 0.4,
+      "status": "ok",
+      "counts": {
+        "manifests_rewritten": 9,
+        "manifests_added": 1
+      }
+    },
+    {
+      "stage": "expire_audit.corrections_log",
+      "seconds": 2.2,
+      "status": "ok",
+      "counts": {
+        "before": {
+          "data_files": 1,
+          "bytes": 37081,
+          "snapshots": 25,
+          "retained_files": 285,
+          "retained_bytes": 1218280
+        },
+        "after": {
+          "data_files": 1,
+          "bytes": 37081,
+          "snapshots": 25,
+          "retained_files": 285,
+          "retained_bytes": 1218280
+        },
+        "data_files_deleted": 0
+      }
+    },
+    {
+      "stage": "orphans_audit.corrections_log",
+      "seconds": 1.0,
+      "status": "ok",
+      "counts": {
+        "orphan_files": 0,
+        "dry_run": false,
+        "examples": []
+      }
+    },
+    {
+      "stage": "compact_marts.hourly_activity",
+      "seconds": 2.8,
+      "status": "ok",
+      "counts": {
+        "before": {
+          "data_files": 108,
+          "bytes": 2262620,
+          "snapshots": 26,
+          "retained_files": 1275,
+          "retained_bytes": 25273282
+        },
+        "after": {
+          "data_files": 24,
+          "bytes": 1753382,
+          "snapshots": 27,
+          "retained_files": 1296,
+          "retained_bytes": 26815794
+        },
+        "files_rewritten": 105,
+        "files_added": 21
+      }
+    },
+    {
+      "stage": "manifests_marts.hourly_activity",
+      "seconds": 0.5,
+      "status": "ok",
+      "counts": {
+        "manifests_rewritten": 5,
+        "manifests_added": 1
+      }
+    },
+    {
+      "stage": "expire_marts.hourly_activity",
+      "seconds": 1.5,
+      "status": "ok",
+      "counts": {
+        "before": {
+          "data_files": 24,
+          "bytes": 1753382,
+          "snapshots": 28,
+          "retained_files": 1296,
+          "retained_bytes": 26815794
+        },
+        "after": {
+          "data_files": 24,
+          "bytes": 1753382,
+          "snapshots": 28,
+          "retained_files": 1296,
+          "retained_bytes": 26815794
+        },
+        "data_files_deleted": 0
+      }
+    },
+    {
+      "stage": "orphans_marts.hourly_activity",
+      "seconds": 2.8,
+      "status": "ok",
+      "counts": {
+        "orphan_files": 0,
+        "dry_run": false,
+        "examples": []
+      }
+    },
+    {
+      "stage": "compact_marts.promo_performance",
+      "seconds": 1.0,
+      "status": "ok",
+      "counts": {
+        "before": {
+          "data_files": 1,
+          "bytes": 13016,
+          "snapshots": 23,
+          "retained_files": 38,
+          "retained_bytes": 403275
+        },
+        "after": {
+          "data_files": 1,
+          "bytes": 13016,
+          "snapshots": 23,
+          "retained_files": 38,
+          "retained_bytes": 403275
+        },
+        "files_rewritten": 0,
+        "files_added": 0
+      }
+    },
+    {
+      "stage": "manifests_marts.promo_performance",
+      "seconds": 0.3,
+      "status": "ok",
+      "counts": {
+        "manifests_rewritten": 2,
+        "manifests_added": 1
+      }
+    },
+    {
+      "stage": "expire_marts.promo_performance",
+      "seconds": 1.7,
+      "status": "ok",
+      "counts": {
+        "before": {
+          "data_files": 1,
+          "bytes": 13016,
+          "snapshots": 24,
+          "retained_files": 38,
+          "retained_bytes": 403275
+        },
+        "after": {
+          "data_files": 1,
+          "bytes": 13016,
+          "snapshots": 24,
+          "retained_files": 38,
+          "retained_bytes": 403275
+        },
+        "data_files_deleted": 0
+      }
+    },
+    {
+      "stage": "orphans_marts.promo_performance",
+      "seconds": 0.6,
+      "status": "ok",
+      "counts": {
+        "orphan_files": 0,
+        "dry_run": false,
+        "examples": []
+      }
+    }
+  ]
+}

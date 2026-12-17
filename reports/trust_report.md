@@ -4,7 +4,7 @@
 
 ## Last pipeline run
 
-`20261215T155542Z-month-2026-03` (month-2026-03, history): **succeeded**, finished 2026-12-15T15:57:57+00:00
+`20261217T091118Z-month-2026-03` (month-2026-03, history): **succeeded**, finished 2026-12-17T09:13:16+00:00
 
 ## Reconciliation
 
@@ -20,7 +20,7 @@
 
 | Outcome | Rows |
 |---|---|
-| already_applied | 1,884 |
+| applied | 1,884 |
 | duplicate_row | 2 |
 | no_matching_line | 5 |
 
