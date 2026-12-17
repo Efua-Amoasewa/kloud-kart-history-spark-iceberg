@@ -1,0 +1,10 @@
+2026-12-17 09:13:22,276 INFO stage start_spark: started
+2026-12-17 09:13:22,611 INFO NumExpr defaulting to 8 threads.
+2026-12-17 09:13:28,808 INFO stage start_spark: ok in 6.5s 
+2026-12-17 09:13:28,809 INFO stage compare_events: started
+2026-12-17 09:16:43,040 INFO stage compare_events: ok in 194.2s {'table': 'lake.curated.events', 'before_snapshot': 2025493732945962628, 'reprocessed_month': '2026-03', 'reprocessed_month_identical': True, 'rows_in_reprocessed_month': 4951418, 'other_months_checked': 23, 'months_that_differ': []}
+2026-12-17 09:16:43,041 INFO stage compare_order_lines: started
+2026-12-17 09:16:56,967 INFO stage compare_order_lines: ok in 13.9s {'table': 'lake.curated.order_lines', 'before_snapshot': 772781247619767957, 'reprocessed_month': '2026-03', 'reprocessed_month_identical': True, 'rows_in_reprocessed_month': 233853, 'other_months_checked': 23, 'months_that_differ': []}
+2026-12-17 09:16:56,968 INFO stage write_result: started
+2026-12-17 09:16:56,995 INFO stage write_result: ok in 0.0s 
+2026-12-17 09:16:57,310 INFO Closing down clientserver connection

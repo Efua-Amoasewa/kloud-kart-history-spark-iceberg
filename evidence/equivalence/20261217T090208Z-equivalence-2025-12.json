@@ -1,0 +1,22 @@
+{
+  "run_id": "20261217T090208Z-equivalence-2025-12",
+  "basis": "per-month row count and sum of 64-bit xxhash64 row hashes: a fingerprint, not a row-by-row diff",
+  "events": {
+    "table": "lake.curated.events",
+    "before_snapshot": 7904228955357732864,
+    "reprocessed_month": "2025-12",
+    "reprocessed_month_identical": true,
+    "rows_in_reprocessed_month": 6785351,
+    "other_months_checked": 23,
+    "months_that_differ": []
+  },
+  "order_lines": {
+    "table": "lake.curated.order_lines",
+    "before_snapshot": 3339612781440057699,
+    "reprocessed_month": "2025-12",
+    "reprocessed_month_identical": true,
+    "rows_in_reprocessed_month": 321352,
+    "other_months_checked": 23,
+    "months_that_differ": []
+  }
+}
