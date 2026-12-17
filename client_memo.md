@@ -1,7 +1,7 @@
 # Memo to Nana
 
 **From:** Esther Efua Acquandoh
-**Date:** 15 December 2026
+**Date:** 17 December 2026
 **Subject:** What two years of promotions did, and whether you need a cluster
 
 ## What I found
@@ -11,9 +11,10 @@
   hours on ordinary days: typically about 18 times as many.
 * After discounts they brought in GH₵401.5 million more than those
   ordinary hours, for GH₵97.8 million of discount given.
-* The rest of each sale day was normal (1.6% below ordinary days), so
-  sales were not simply moved from later that day.
-* Both Black Fridays roughly doubled a normal day's orders.
+* The rest of each sale day was close to normal (2.0% below ordinary
+  days), so sales were not simply moved from later that day.
+* The two Black Fridays took 2.5 and 1.9 times the orders of the same hours
+  on ordinary days.
 
 So Marketing is right about revenue. Finance's question is about profit,
 which needs product costs I don't have.
@@ -35,18 +36,18 @@ across all 74 promotions, Black Fridays included. It looks like a reseller.
 | One cleaned, trusted history Adwoa can query | Done: all 113 million records accounted for | Data findings |
 | Every promotion against ordinary days | Done: all 74 | Promotion table |
 | Finance's corrections, before and after kept | Done: one sale (17 March 2026) corrected by GH₵347,582.51 | Corrections log |
-| Full rebuild in under 20 minutes | **Borderline: 19.3 minutes in one run, 20.6 in the other** | Measurement report |
-| One month redone in under 3 minutes, others untouched | Done: about 2 minutes, others proven untouched | Measurement report |
+| Full rebuild in under 20 minutes | **Done once the machine is warmed up: 17.7 and 19.5 minutes.** Straight after a restart it took 23 minutes, and 31 while the antivirus was scanning | Measurement report |
+| One month redone in under 3 minutes, others untouched | Done: 2 to 2.5 minutes, others proven untouched | Measurement report |
 | Adwoa's 90-day questions, reasons on corrected lines | Done without rebuilding history: her typical question in a third of the time | Decision note 5 |
 
 ## What I recommend
 
 1. **No cluster, and no bigger laptop for Adwoa.**
-   * Adwoa's question runs on her own 2 GB laptop in under four minutes
+   * Adwoa's question runs on her own 2 GB laptop in about two minutes
      once the report works through the history in pieces. Her current
      report dies because it loads everything at once.
-   * The full history is rebuilt on one ordinary machine in about 20
-     minutes. At twice today's volume the same machine rebuilds it in 35
+   * The full history is rebuilt on one ordinary machine in 18 to 20
+     minutes once it is warmed up. At twice today's volume the same machine rebuilds it in 35
      minutes and redoes a month in 3 to 4. Well before triple, plan for an
      ordinary machine with more processors, still one machine, not a cluster.
      I expect that to restore the targets but have not measured it

@@ -31,7 +31,7 @@ Every figure below comes from a file in `evidence/` or `reports/` and can be
 rerun:
 * the checks: `jobs/diagnose.py --dataset history`, output in `evidence/diagnosis/history/`;
 * the effects on promotions: `jobs/measure_effects.py`, output in `evidence/analysis/`;
-* the row counts: the pipeline's run log, `evidence/run_logs/20261215T152726Z-all.json`;
+* the row counts: the pipeline's run log, `evidence/run_logs/20261217T075859Z-all.json` (the final code; every full rebuild since 15 December gives the same counts);
 * the pending lines: `jobs/trust_report.py`, output in `reports/trust_report.json`.
 
 ## Reconciliation
@@ -211,7 +211,8 @@ budget on.
 - **How I detected it:** Line quantities of 20 or more, by customer: one
   account holds all of them.
 - **Scale:** GH₵2.39bn of the history's GH₵6.76bn line value. Inside the
-  promotion windows: 35.1% of net revenue and 35.3% of the discount given.
+  promotion windows: 35.1% of net revenue and 35.3% of the discount given
+  (`bulk_account` in `evidence/analysis/promotion_summary.json`).
   It appears in all 74 promotions, and is over half the revenue of 5.
 - **Effect on the client's number:** Not an error: these are real sales.
   But one account's buying moves revenue lift far more than shopper
@@ -317,8 +318,10 @@ budget on.
   product costs. Whether a 40% discount on appliances still made money
   cannot be told from this data.
 - **Sales pulled from other days.** On sale days, the promoted category's
-  revenue outside the sale hours was normal: GH₵100.4M against GH₵102.0M
-  on comparison days, 1.6% lower (`evidence/analysis/rest_of_day_and_bulk.sql`).
+  revenue outside the sale hours was close to normal: GH₵100.4M against
+  GH₵102.4M on comparison days, 2.0% lower (`rest_of_day` in
+  `evidence/analysis/promotion_summary.json`, from
+  `jobs/promotion_summary.py`; the cut-over days are not comparison days).
   That rules out sales simply moving within the day. It cannot rule out
   shoppers waiting days for the next sale.
 - **The final status of pending lines** (F-06), until a later export.
