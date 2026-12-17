@@ -4,7 +4,7 @@
 
 | Target (from the brief) | Measured | Met? |
 |---|---|---|
-| Full rebuild of the curated history in under 20 minutes on the lab machine | Four runs of the final code: 1,062 s (17.7 min) and 1,172 s (19.5 min) on a warmed-up, quiet laptop; 1,397 s (23.3 min) as the first run after a restart; 1,867 s (31.1 min) while the antivirus was scanning | **Met on a warmed-up, quiet laptop** (2 of 2 such runs). Missed straight after a restart and during an antivirus scan (see Caveats) |
+| Full rebuild of the curated history in under 20 minutes on the lab machine | Four runs of the final code: 1,062 s (17.7 min) and 1,172 s (19.5 min) on a warmed-up laptop; 1,397 s (23.3 min) as the first run after a restart; 1,867 s (31.1 min) while the antivirus was scanning | **Met on a warmed-up laptop** (2 of 2 such runs). Missed straight after a restart and during an antivirus scan (see Caveats) |
 | One month reprocessed in under 3 minutes, without touching the others | 151 s, 121 s, 118 s (2025-12, 2026-02, 2026-03, final code); every other month's fingerprint unchanged | **Yes** |
 | Single-month result identical to the full rebuild | Identical row counts and hash fingerprints in every month (all 24, both tables) | **Yes** |
 
@@ -30,7 +30,7 @@
     every stage from the contract check to the promotion table; only
     `spark-submit`'s own launch is outside it.
   * Stage times are the `seconds` of each stage in the same log. They add up
-    to the wall time to within a second.
+    to the wall time to within two seconds.
   * Baseline: wall time of the report script as a child process; memory from
     the container's cgroup and the script's own peak (see that section).
 - **Runs, warm or cold, and which figure is reported:**
@@ -74,8 +74,8 @@ would be the worst run.
 
 | Scenario | Code | Runs | Median | p95 | Worst | Target met? |
 |---|---|---|---|---|---|---|
-| Full rebuild, 1x history, every run | final | 4 | 1,284.5 s (21.4 min) | n/a | 1,867 s (31.1 min) | 2 of 4 under 20 min: both runs on a warmed-up, quiet laptop |
-| Full rebuild, 1x, warmed-up and quiet laptop | final | 2 | 1,117 s (18.6 min) | n/a | 1,172 s (19.5 min) | Yes |
+| Full rebuild, 1x history, every run | final | 4 | 1,284.5 s (21.4 min) | n/a | 1,867 s (31.1 min) | 2 of 4 under 20 min: both runs on a warmed-up laptop |
+| Full rebuild, 1x, warmed-up laptop | final | 2 | 1,117 s (18.6 min) | n/a | 1,172 s (19.5 min) | Yes |
 | Full rebuild, 1x history | 15 December (1,235 s), rebuild 5 (1,155 s) | 2 | 1,195 s (19.9 min) | n/a | 1,235 s (20.6 min) | Borderline, superseded by the final code |
 | Full rebuild, 1x, adaptive execution off | 15 December | 1 | 1,393 s (23.2 min) | n/a | 1,393 s | No (setting rejected) |
 | One month, 1x (2025-12, 2026-02, 2026-03) | final | 3 | 121 s | n/a | 151 s | Yes (under 180 s) |
@@ -160,8 +160,8 @@ operating system's file cache.
 | Rebuild 5 (`20261215T105157Z`) | mid-lab partition spec in place, repeated ids kept inside Spark (the 2x fix) | **1,155 s (19.3 min)** | 883.8 s (76.6%) | 135.0 s (11.7%) |
 | 15 December code (`20261215T152726Z`) | the first review's fixes (rollback, null checks; no change to the work done) | 1,235 s (20.6 min) | 942.0 s (76.3%) | 167.7 s (13.6%) |
 | 15 December code, adaptive execution off (`20261215T162041Z`) | `--spark-conf spark.sql.adaptive.enabled=false` | 1,393 s (23.2 min) | 1,064.2 s | 205.8 s |
-| **Final code** (`20261216T151455Z`) | the second review's fixes, files listed in the driver, no re-read of an empty quarantine | **1,062 s (17.7 min)** | 804.9 s (75.8%) | 131.9 s (12.4%) |
-| Final code, during an antivirus scan (`20261216T153446Z`) | same code; Microsoft Defender used about 3 of the 8 logical CPUs throughout (`evidence/host_load_during_rebuild_20261216T153446Z.txt`) | 1,867 s (31.1 min) | 1,459.2 s | 217.3 s |
+| **Final code** (`20261216T151455Z`) | the second review's fixes, files listed in the driver, no re-read of an empty quarantine; the raw files in the file cache from runs just before it (host load not recorded) | **1,062 s (17.7 min)** | 804.9 s (75.8%) | 131.9 s (12.4%) |
+| Final code, during an antivirus scan (`20261216T153446Z`) | same code; in a sample taken 20 minutes in, Microsoft Defender used about 3 of the 8 logical CPUs (`evidence/host_load_during_rebuild_20261216T153446Z.txt`) | 1,867 s (31.1 min) | 1,459.2 s | 217.3 s |
 | Final code, first run after a restart (`20261217T073346Z`) | same code; Defender quiet (at most 47% of one CPU, `evidence/host_load_during_rebuild_20261217T073346Z.txt`), but every raw file read from disk | 1,397 s (23.3 min) | 1,113.0 s | 159.2 s |
 | **Final code**, straight after it (`20261217T075859Z`) | same code; the raw files now in the file cache, Defender quiet (`evidence/host_load_during_rebuild_20261217T075859Z.txt`) | **1,172 s (19.5 min)** | 878.9 s (75.0%) | 151.4 s (12.9%) |
 
@@ -171,7 +171,7 @@ run-to-run variation, which is why the comparisons below lean on
 stage-level evidence and not on totals alone. The four final-code runs show
 two of its causes:
 * **Another program using the CPUs.** During the antivirus scan the whole
-  run took 1.76 times as long as the quiet run before it.
+  run took 1.76 times as long as the run before it.
 * **A cold file cache.** Just after a restart, the quarters with the most
   files slowed most (July-September 2025, 8,555 files: 245.5 s against
   146.0 s in the next run, with the same code and the antivirus quiet in
@@ -181,8 +181,8 @@ two of its causes:
 
 Every run reconciled every raw row: 107,923,388 events (583 outside the
 history window, 429,495 re-sent duplicates removed) and 5,310,290 order
-lines (220,811 superseded by the November re-export). After each of the
-last three rebuilds, both tables were compared with their state before it:
+lines (220,811 superseded by the November re-export). After each of three
+rebuilds on 15 December, both tables were compared with their state before it:
 identical row counts and hash fingerprints in every month (all 24). A
 fingerprint is the sum of a 64-bit hash of every row's values, so it is very
 strong evidence, not a row-by-row diff
@@ -258,7 +258,7 @@ row-by-row diff) matched in the reprocessed month and in all 23 others
   |---|---|---|---|
   | `20261215T083752Z`, expiry window 12 h | events 749 to 130 files (1.77 GB to 1.53 GB, sorted by time) in 743.7 s | events 89 to 19 snapshots, 4,957 unreferenced data files deleted; retained bytes 10.8 GB to 5.66 GB | dry run: 0 |
   | `20261215T160800Z`, default one-week window | events 3,421 to 120 files in 364.5 s; order lines 369 to 24 | nothing old enough to expire | 176 orphan files removed: superseded table-metadata versions (`vN.metadata.json`) left by earlier commits. No orphan data files: the killed and rolled-back writes had left none |
-| `20261217T091818Z`, final code, all nine tables (483 s in all) | events 3,421 to 120 files (1.68 GiB to 1.42 GiB) in 387.3 s; order lines 369 to 24; the reconciliation table 1,144 to 1; the hourly mart 108 to 24 | nothing old enough to expire | 433 orphan files removed across the tables |
+  | `20261217T091818Z`, final code, all nine tables (483 s in all) | events 3,421 to 120 files (1.68 GiB to 1.42 GiB) in 387.3 s; order lines 369 to 24; the reconciliation table 1,144 to 1; the hourly mart 108 to 24 | nothing old enough to expire | 433 orphan files removed across the tables |
 
 ## Before / after
 
@@ -282,7 +282,7 @@ Two later measurements, from the second review (16 December):
 
 | Query / stage | Before | After | Change | Why (Spark UI evidence) |
 |---|---|---|---|---|
-| Listing July-September 2025's 8,555 raw files: Spark's distributed listing (threshold 32) against listing in the driver (threshold 100,000), alternating, no data read (`evidence/tuning/20261216T145620Z-listing.json`) | 86.2 s, 66.4 s | 3.1 s, 2.4 s | -96% | the final rebuild's log had a 62.0 s stage of 8,555 tasks that read nothing (`evidence/spark_ui/final_rebuild.json`, stage 156); the re-tuned rebuild has none |
+| Listing July-September 2025's 8,555 raw files: Spark's distributed listing (threshold 32) against listing in the driver (threshold 100,000), alternating, no data read (`evidence/tuning/20261216T145620Z-listing.json`) | 86.2 s, 66.4 s | 3.1 s, 2.4 s | -96% | the 15 December rebuild's log had a 62.0 s stage of 8,555 tasks that read nothing (`evidence/spark_ui/final_rebuild.json`, stage 156); the re-tuned rebuild has none |
 | Spreading legacy row groups, November 2024, final settings, alternating (`evidence/tuning/20261216T145929Z-tuning-2024-11.json`) | 51.7 s, 33.8 s | 60.4 s, 49.4 s | slower, rejected | the write's slowest task fell from 12.6x and 12.1x the median to 1.3x, but the round-robin shuffle of every legacy row cost more |
 
 On August 2025 (micro-batch month, 3,936 raw files):
@@ -309,7 +309,7 @@ From the event logs (`jobs/summarize_event_log.py`):
   * **Read stragglers.** A legacy read stage's slowest task took 62.3 s
     against a median of 9.1 s (6.8x). The legacy exporter wrote row groups
     of 1,048,576 rows, which no task can split.
-* **Final code** (`evidence/spark_ui/final_rebuild.json`): the one-task
+* **15 December code** (`evidence/spark_ui/final_rebuild.json`): the one-task
   writes are gone (the three longest write stages ran 155, 20 and 41
   tasks), but stragglers remain. Their slowest tasks took 11.2x, 3.2x and
   9.1x the median (24.1 s against 2.2 s in the worst), in the quarters with
@@ -323,10 +323,10 @@ From the event logs (`jobs/summarize_event_log.py`):
   66.4-86.2 s against 2.4-3.1 s in alternating trials
   (`evidence/tuning/20261216T145620Z-listing.json`). July-September 2025
   fell from 216.9 s to 130.2 s.
-* **Re-tuned code** (`evidence/spark_ui/retuned_rebuild.json`): no listing
-  job is left. The three longest write stages ran 155, 41 and 21 tasks;
-  their slowest tasks took 10.7x, 9.6x and 1.3x the median (19.9 s against
-  1.9 s in the worst).
+* **Final code** (`evidence/spark_ui/retuned_rebuild.json`): no listing
+  job is left. The same three write stages (155, 20 and 41 tasks) had
+  slowest tasks of 10.7x, 2.1x and 9.6x the median (19.9 s against 1.9 s
+  in the worst).
 
 ### File layout experiments
 
@@ -359,10 +359,11 @@ On the live table, before and after the mid-lab partition change (ADR-005):
 
 ## Caveats
 
-- **The full-rebuild target holds on a warmed-up, quiet laptop, not
+- **The full-rebuild target holds on a warmed-up laptop, not
   always.** The final code took 17.7 and 19.5 minutes in those conditions,
   23.3 minutes as the first run after a restart and 31.1 minutes during an
-  antivirus scan. The 15 December code took 19.3 and 20.6 minutes, and
+  antivirus scan. The code before the second review took 19.3 (rebuild 5)
+  and 20.6 (15 December) minutes, and
   earlier versions 22-26. About three quarters of a rebuild goes on reading,
   checking, de-duplicating and writing the 107.9 million events (75.8% in
   the 17.7-minute run). The July-September 2025 quarter, with its 8,555
@@ -387,6 +388,7 @@ On the live table, before and after the mid-lab partition change (ADR-005):
   decides, because that is what the target measures.
 - **The 72-minute figure for the first version is a projection** from its
   first two months, not a measurement.
-- **Warm against cold.** In-session tuning steps after the first are warm;
-  full rebuilds and month runs are cold.
+- **Warm against cold.** In-session tuning steps after the first are warm.
+  Spark starts cold in every full rebuild and month run, but the operating
+  system's file cache may still hold the raw files (see Results).
 - **Triple the volume** is covered in ADR-001.

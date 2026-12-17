@@ -125,8 +125,9 @@ ones kept).
   * Query logs showing mostly cross-category, short-window queries.
   * Module 5B's micro-batches leaving thousands of files per day between
     compactions. Then compaction moves to daily.
-  * The full-rebuild target having to hold even straight after a restart,
-    which means switching to snappy.
+  * The full-rebuild target having to hold even straight after a restart.
+    That would need faster writes (snappy) or more cores; neither was
+    measured for that case.
 
 ## What this survives
 

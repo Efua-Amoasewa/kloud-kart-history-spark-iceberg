@@ -50,7 +50,7 @@ margin; stated as such), or **Later** (cannot exist yet).
 
 | Target | Measured | Status |
 |---|---|---|
-| Full rebuild under 20 minutes | Final code: 1,062 s (17.7 min) and 1,172 s (19.5 min) on a warmed-up, quiet laptop; 1,397 s (23.3 min) straight after a restart; 1,867 s (31.1 min) during an antivirus scan (`runtime_report.md`, every run's host load in `evidence/host_load_during_rebuild_*.txt`) | Met on a warmed-up laptop; Borderline overall |
+| Full rebuild under 20 minutes | Final code: 1,062 s (17.7 min) and 1,172 s (19.5 min) on a warmed-up laptop; 1,397 s (23.3 min) straight after a restart; 1,867 s (31.1 min) during an antivirus scan (`runtime_report.md`, host load for three of the four runs in `evidence/host_load_during_rebuild_*.txt`) | Met on a warmed-up laptop; Borderline overall |
 | One month under 3 minutes, others untouched | 118-151 s (3 months, final code); other months' fingerprints unchanged | Met |
 | Single-month result identical to a full rebuild | Reprocessed month has identical row counts and hash fingerprints (a sum of 64-bit row hashes per month, not a row-by-row diff); other 23 months unchanged (`evidence/equivalence/`) | Met |
 

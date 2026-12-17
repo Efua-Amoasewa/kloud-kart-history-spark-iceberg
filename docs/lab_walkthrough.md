@@ -186,7 +186,7 @@ And it runs on one machine. Neither answer needs a cluster.
 
 **Likely question:** *Did you meet the targets?*
 * Single month: yes, 118-151 s against 180 s with the final code.
-* Full rebuild: yes on a warmed-up, quiet laptop: 17.7 and 19.5 minutes.
+* Full rebuild: yes on a warmed-up laptop: 17.7 and 19.5 minutes.
   Not straight after a restart (23.3 minutes, the raw files read from
   disk) or during an antivirus scan (31.1 minutes); all four runs are in
   the report. The code before the second review took 19.3 and 20.6.
@@ -212,8 +212,8 @@ and all 677 files were untouched. Only the history's last three months
 
 **Run:** `spark-submit /home/jovyan/work/jobs/maintain_tables.py`
 
-**Likely question:** *What did maintenance actually do?* After the final
-rebuild, events went from 3,421 files to 120 sorted ones in 364.5 s (and
+**Likely question:** *What did maintenance actually do?* After the 15
+December rebuild, events went from 3,421 files to 120 sorted ones in 364.5 s (and
 again in 387.3 s after the final code's rebuilds, now covering all nine
 tables), and 176 leftover metadata files were removed. In the first run, 4,957
 unreferenced old files were deleted and the bytes kept for time travel fell

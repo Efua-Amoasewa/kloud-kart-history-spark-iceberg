@@ -31,7 +31,7 @@ Every figure below comes from a file in `evidence/` or `reports/` and can be
 rerun:
 * the checks: `jobs/diagnose.py --dataset history`, output in `evidence/diagnosis/history/`;
 * the effects on promotions: `jobs/measure_effects.py`, output in `evidence/analysis/`;
-* the row counts: the pipeline's run log, `evidence/run_logs/20261217T075859Z-all.json` (the final code; every full rebuild since 15 December gives the same counts);
+* the row counts: the pipeline's run log, `evidence/run_logs/20261217T075859Z-all.json` (the final code; every successful full rebuild of the history counted the same);
 * the pending lines: `jobs/trust_report.py`, output in `reports/trust_report.json`.
 
 ## Reconciliation
