@@ -115,7 +115,8 @@ nothing by product.
   * Legacy months keep one slow task. In the final rebuild the slowest task
     of three stages took 11.2x, 3.2x and 9.1x the median (24.1 s against
     2.2 s in the worst), in the quarters with legacy files
-    (`evidence/spark_ui/final_rebuild.json`).
+    (`evidence/spark_ui/final_rebuild.json`); after the re-tuning, 10.7x,
+    9.6x and 1.3x (`evidence/spark_ui/retuned_rebuild.json`).
 - **What it costs the client if I am wrong:**
   * The target-time figures in `runtime_report.md` would not hold on a
     machine with more CPUs without retuning.

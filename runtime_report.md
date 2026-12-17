@@ -150,6 +150,8 @@ operating system's file cache.
 | Rebuild 5 (`20261215T105157Z`) | mid-lab partition spec in place, repeated ids kept inside Spark (the 2x fix) | **1,155 s (19.3 min)** | 883.8 s (76.6%) | 135.0 s (11.7%) |
 | **Final code** (`20261215T152726Z`) | the review's fixes (rollback, null checks; no change to the work done) | **1,235 s (20.6 min)** | 942.0 s (76.3%) | 167.7 s (13.6%) |
 | Final code, adaptive execution off (`20261215T162041Z`) | `--spark-conf spark.sql.adaptive.enabled=false` | 1,393 s (23.2 min) | 1,064.2 s | 205.8 s |
+| **Re-tuned** (`20261216T151455Z`) | the second review's fixes, files listed in the driver, no re-read of an empty quarantine | **1,062 s (17.7 min)** | 804.9 s (75.8%) | 131.9 s (12.4%) |
+| Re-tuned, during an antivirus scan (`20261216T153446Z`) | same code; Microsoft Defender used about 3 of the 8 logical CPUs throughout (`evidence/host_load_during_rebuild_20261216T153446Z.txt`) | 1,867 s (31.1 min) | 1,459.2 s | 217.3 s |
 
 Rebuild 2 had faster code than rebuild 1 but took longer, and rebuild 5
 and the final-code run did the same work 80 s apart. That is the laptop's run-to-run
@@ -275,8 +277,19 @@ From the event logs (`jobs/summarize_event_log.py`):
   tasks), but stragglers remain. Their slowest tasks took 11.2x, 3.2x and
   9.1x the median (24.1 s against 2.2 s in the worst), in the quarters with
   legacy files. That is the legacy row-group effect ADR-004 chose to leave
-  alone; its revisit trigger (a ratio above 3) is now met, and ADR-004
-  records the next step.
+  alone; its revisit trigger (a ratio above 3) was met, and ADR-004 records
+  the measurement that followed (the spread made a legacy month slower).
+* **A hidden listing job.** The same log has a stage of 8,555 tasks that
+  read no data and took 62.0 s (stage 156), just before July-September
+  2025. Above 32 paths, Spark lists a read's files with a distributed job,
+  one task per file. Raising that threshold lists them in the driver:
+  66.4-86.2 s against 2.4-3.1 s in alternating trials
+  (`evidence/tuning/20261216T145620Z-listing.json`). July-September 2025
+  fell from 216.9 s to 130.2 s.
+* **Re-tuned code** (`evidence/spark_ui/retuned_rebuild.json`): no listing
+  job is left. The three longest write stages ran 155, 41 and 21 tasks;
+  their slowest tasks took 10.7x, 9.6x and 1.3x the median (19.9 s against
+  1.9 s in the worst).
 
 ### File layout experiments
 
