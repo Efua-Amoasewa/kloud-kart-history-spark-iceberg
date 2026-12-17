@@ -67,8 +67,8 @@ Module 5B job, can therefore refuse to run on top of a broken build.
 * It judges one dataset at a time (`--dataset`, the full history by
   default), so a development run can never decide the history's verdict.
 * Each run starts Spark and reads the audit tables and two small metadata
-  queries. The latest run took 29 s from start to finish
-  (`evidence/run_logs/20261215T161805Z-trust-report.json`).
+  queries. The latest run took 23 s from start to finish
+  (`evidence/run_logs/20261217T092653Z-trust-report.json`).
 * The thresholds are judgement calls. The 25% pending share is set at the
   top of the file (`PENDING_SHARE_FLAG`); the outcomes that count as AMBER
   are listed in its `verdict` function.

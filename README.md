@@ -88,6 +88,7 @@ is `Copy-Item`, and in Git Bash prefix `docker compose exec` with
 | File layout experiments | `spark-submit /home/jovyan/work/jobs/measure_layout.py` |
 | Tuning steps on one month | `spark-submit /home/jovyan/work/jobs/measure_tuning.py --month 2025-12` |
 | Time listing the micro-batch quarter's files | `spark-submit /home/jovyan/work/jobs/measure_listing.py` |
+| The promotion figures the client memo quotes | `spark-submit /home/jovyan/work/jobs/promotion_summary.py` |
 | Compare the Spark promotion table with the single-machine report | `spark-submit /home/jovyan/work/jobs/compare_with_streaming.py --streaming-report evidence/baseline/<stamp>_streaming_history_report.csv` |
 | Prove a month run matches the full rebuild | `spark-submit /home/jovyan/work/jobs/check_month_matches_full.py --month <m> --before <events snapshot> --before-lines <order_lines snapshot>` |
 | Trust report (the improvement) | `spark-submit /home/jovyan/work/jobs/trust_report.py` |
@@ -128,6 +129,7 @@ docker compose --profile baseline run --rm --entrypoint python pandas \
 | `jobs/measure_layout.py` | File-layout experiments, and timing Adwoa's queries on the live table |
 | `jobs/measure_tuning.py` | Before/after tuning steps on one month |
 | `jobs/measure_listing.py` | Times listing the 8,555 July-September 2025 micro-batch files with Spark's default listing threshold against a raised one; output `evidence/tuning/<run_id>-listing.json` |
+| `jobs/promotion_summary.py` | The memo's promotion figures (flash-sale totals, Black Friday lifts, the rest of each sale day, the bulk account's share); output `evidence/analysis/promotion_summary.json` |
 | `jobs/compare_with_streaming.py` | Joins the Spark promotion table with the single-machine report, promotion by promotion; output `evidence/analysis/streaming_vs_spark.csv` |
 | `jobs/check_month_matches_full.py` | Proves a single-month run equals the full rebuild |
 | `jobs/summarize_event_log.py` | Per-stage figures from a Spark event log |
@@ -145,6 +147,7 @@ docker compose --profile baseline run --rm --entrypoint python pandas \
 | `evidence/evolution_before_snapshots.txt` | Snapshot ids of both curated tables just before the mid-lab changes |
 | `evidence/evolution_after_metadata_change.txt` | The same tables just after them: unchanged snapshot ids, all 677 event files still on the first partition spec, and the order lines' new reason columns |
 | `evidence/final_rebuild_before_snapshots.txt` | Snapshot ids of both curated tables before rebuild 5 (`20261215T105157Z`), used by its equivalence check |
+| `evidence/host_load_during_rebuild_20261216T153446Z.txt`, `evidence/host_load_during_rebuild_20261217T073346Z.txt`, `evidence/host_load_during_rebuild_20261217T075859Z.txt` | The Windows host's CPU load during three of the final code's full rebuilds (the antivirus and the Spark VM, once a minute for the two on 17 December) |
 | `evidence/retuned_rebuild_before_snapshots.txt` | Snapshot ids of both curated tables before the re-tuned final rebuilds of 16 December, used by their equivalence check |
 | `evidence/final_session_2026-12-15.log` | Timeline of the final measurement session on 15 December (UTC): snapshot ids before and after the final rebuild, the exit code of each step, then the rebuild with adaptive execution off and its equivalence check |
 | `environment.lock.txt` | Exact package versions of the pinned image |

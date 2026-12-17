@@ -173,8 +173,8 @@ day cannot move it.
   minutes, every row reconciled. That test also found a memory flaw (a list
   held in the driver), which was fixed (`evidence/drills/`).
 * *So why use Spark at all?* The report alone fits one
-laptop when written carefully: 141.7 s on the 2 GB laptop with the final
-code, and 107.6 s and 203.0 s with earlier versions of the script.
+laptop when written carefully: 112.5 s on the 2 GB laptop with the final
+code, and 141.7 s, 107.6 s and 203.0 s with earlier versions of the script.
 Spark is used for what the report script doesn't do: a curated, corrected,
 reconciled history that many people query with SQL, maintained in place.
 And it runs on one machine. Neither answer needs a cluster.
@@ -185,12 +185,16 @@ And it runs on one machine. Neither answer needs a cluster.
 `runtime_report.md`, ADR-004.
 
 **Likely question:** *Did you meet the targets?*
-* Single month: yes, 117-135 s against 180 s with the final code.
-* Full rebuild: borderline. The code just before the review's fixes took
-  19.3 minutes, and the final code, which does the same work, 20.6. The
-  report says why (about three quarters of the
-  time goes on reading, checking, de-duplicating and writing the 108
-  million events) and what would make it safe.
+* Single month: yes, 118-151 s against 180 s with the final code.
+* Full rebuild: yes on a warmed-up, quiet laptop: 17.7 and 19.5 minutes.
+  Not straight after a restart (23.3 minutes, the raw files read from
+  disk) or during an antivirus scan (31.1 minutes); all four runs are in
+  the report. The code before the second review took 19.3 and 20.6.
+* *What made it faster?* Spark's own event log showed a 62-second job of
+  8,555 tasks that read no data: Spark listing the micro-batch quarter's
+  files one task per file. Listing them in the driver takes 2-3 seconds
+  (`evidence/tuning/20261216T145620Z-listing.json`). The order-line stage
+  also stopped re-reading each period just to write an empty quarantine.
 
 ## Step 10: The mid-lab requirement changes
 
@@ -209,8 +213,9 @@ and all 677 files were untouched. Only the history's last three months
 **Run:** `spark-submit /home/jovyan/work/jobs/maintain_tables.py`
 
 **Likely question:** *What did maintenance actually do?* After the final
-rebuild, events went from 3,421 files to 120 sorted ones in 364.5 s, and
-176 leftover metadata files were removed. In the first run, 4,957
+rebuild, events went from 3,421 files to 120 sorted ones in 364.5 s (and
+again in 387.3 s after the final code's rebuilds, now covering all nine
+tables), and 176 leftover metadata files were removed. In the first run, 4,957
 unreferenced old files were deleted and the bytes kept for time travel fell
 from 10.8 GB to 5.66 GB. Finance's tagged snapshots were kept.
 
